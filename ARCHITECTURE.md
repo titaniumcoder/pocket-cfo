@@ -1013,6 +1013,17 @@ gone, the estimate simply enters the same due-month → income-month map. The da
 renders it as a grey row beside the real invoices, and the Income panel's total prices
 only what no invoice exists for yet.
 
+**A planned vacation is workdays that will not be billed.** `budget.json` lists them under
+`vacations`: a `from` day, an optional `until` (a single day when absent) and a required
+`reason`, never overlapping. A vacation costs exactly its workdays — weekends and public
+holidays are not work to lose — at the standard rate, and only the ones still ahead of the
+forecast: a day already past is untracked, and so is already counted as vacation taken.
+The Expected section lists each vacation as its own row, and the estimated invoice of its
+worked month leaves the same days out, through the same count, so the two forecasts never
+disagree. The flat `annualVacationDays` allowance is a guess at the days not yet planned,
+so planned days come out of it: in the year view the flat row is the allowance less the
+days taken and the days planned, never both on top of each other.
+
 What the invoices already cover is decided per client by a **coverage frontier**: the
 latest extent over the client's issued invoices. The extent of one invoice — the rule
 lives in `invoice.CoverageEnd` next to the schema, where the invoicing page reads it

@@ -135,5 +135,5 @@ func ValidateBudget(f BudgetFile) error {
 		}
 		seenLoan[l.Name] = true
 	}
-	return nil
+	return validateVacations(f.Vacations)
 }

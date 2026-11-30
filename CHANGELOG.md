@@ -8,6 +8,10 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+### Added
+
+- Planned vacations in `budget.json`: a `vacations` list of `from`, optional `until` (a single day when left out) and an optional `reason`. `pocket-cfo-ctl validate` refuses an `until` before its `from` and overlapping vacations.
+
 ## [5.1.0] - 2026-11-22
 
 ### Removed

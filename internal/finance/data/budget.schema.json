@@ -15,6 +15,11 @@
     "loans": {
       "type": "array",
       "items": { "$ref": "#/$defs/loan" }
+    },
+    "vacations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/vacation" },
+      "description": "Planned vacations. Every workday (not a weekend, not a public holiday) inside one is taken off the expected income of its month and off that worked month's estimated invoice, and counts against the flat annualVacationDays allowance. No two may overlap."
     }
   },
   "$defs": {
@@ -106,6 +111,27 @@
         "note": {
           "type": "string",
           "description": "Free-text context. Not used in any computation."
+        }
+      }
+    },
+    "vacation": {
+      "type": "object",
+      "required": ["from"],
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "The first day off, inclusive (e.g. \"2026-12-07\")."
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "The last day off, inclusive (e.g. \"2026-12-12\"). Absent -> a single day off, until = from. Never before from."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Free text shown next to the vacation's dates in the Expected section. Not used in any computation."
         }
       }
     },

@@ -145,5 +145,16 @@
         }
       ]
     }
+  ],
+  "vacations": [
+    {
+      "from": "2026-12-07",
+      "until": "2026-12-12",
+      "reason": "Christmas"
+    },
+    {
+      "from": "2026-12-24",
+      "reason": "Christmas Eve"
+    }
   ]
 }

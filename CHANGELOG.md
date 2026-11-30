@@ -14,6 +14,10 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 - The Expected section lists each planned vacation still ahead with its dates, reason and the income it costs (its workdays, without weekends and public holidays, at the standard rate). In the year view these days come out of the flat `annualVacationDays` allowance instead of being deducted on top of it.
 - A planned vacation also lowers the estimated invoice for the month it falls in, and so the Personal income and funding balance two months later.
 
+### Fixed
+
+- On the last day of a month the balance no longer treats the month as finished: it keeps weighing planned expenses until the next month starts.
+
 ## [5.1.0] - 2026-11-22
 
 ### Removed

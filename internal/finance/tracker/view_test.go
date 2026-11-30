@@ -44,3 +44,13 @@ func TestFreeWorkdaysNoneTakenIsZero(t *testing.T) {
 		t.Errorf("freeWorkdays = %d, want 0", got)
 	}
 }
+
+func TestAMonthIsNotOverOnItsLastDay(t *testing.T) {
+	start := day("2026-11-01")
+	if pastPeriod(start, time.Date(2026, 11, 30, 23, 59, 0, 0, time.UTC), 1) {
+		t.Error("the evening of the 30th still belongs to a November in progress")
+	}
+	if !pastPeriod(start, day("2026-12-01"), 1) {
+		t.Error("November is over once December starts")
+	}
+}

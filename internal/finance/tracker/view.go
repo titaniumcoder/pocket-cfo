@@ -595,7 +595,7 @@ func (f *Figures) computeFundingBalance(t *Tracker, ctx context.Context, year in
 // today. A finished period is weighed by what was actually spent; the current
 // one and any future one by the plan.
 func pastPeriod(start, now time.Time, months int) bool {
-	return start.AddDate(0, months, 0).AddDate(0, 0, -1).Before(now)
+	return !start.AddDate(0, months, 0).After(now)
 }
 
 func (f *Figures) privateExpenseCents(start, now time.Time, months int) int {

@@ -8,6 +8,8 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+## [5.2.2] - 2026-12-01
+
 ### Removed
 
 - The Expected total row: the Income row below it already shows the same figure.
@@ -751,7 +753,8 @@ Re-tag of 0.3.0 with no changes.
 - A zero-month recurring category previews its next occurrence.
 - Leftover Invoicer branding and the `GITHUB_REPO` bug from the merge; the finance tracker's GitHub login link pointed at a nonexistent route.
 
-[Unreleased]: https://github.com/titaniumcoder/pocket-cfo/compare/v5.2.1...HEAD
+[Unreleased]: https://github.com/titaniumcoder/pocket-cfo/compare/v5.2.2...HEAD
+[5.2.2]: https://github.com/titaniumcoder/pocket-cfo/compare/v5.2.1...v5.2.2
 [5.2.1]: https://github.com/titaniumcoder/pocket-cfo/compare/v5.2.0...v5.2.1
 [5.2.0]: https://github.com/titaniumcoder/pocket-cfo/compare/v5.1.0...v5.2.0
 [5.1.0]: https://github.com/titaniumcoder/pocket-cfo/compare/v5.0.0...v5.1.0

@@ -85,7 +85,3 @@ func laterOf(a, b time.Time) time.Time {
 	}
 	return b
 }
-
-func (f Figures) ShowExpectedTotal() bool {
-	return f.ShowVacation || len(f.ExpectedVacations) > 0
-}

@@ -44,9 +44,6 @@ func TestAPlannedVacationCostsItsWorkdaysWithoutTheHoliday(t *testing.T) {
 	if got := f.ExpectedCents - f.ExpectedNetCents; got != 240000 {
 		t.Errorf("expected total is %d cents below expected, want 240000", got)
 	}
-	if !f.ShowExpectedTotal() {
-		t.Error("a planned vacation should bring out the Expected total row")
-	}
 }
 
 func TestOnlyTheVacationDaysStillAheadAreDeducted(t *testing.T) {
@@ -62,7 +59,7 @@ func TestAVacationInAnotherMonthLeavesThisMonthAlone(t *testing.T) {
 	var f Figures
 	expectedFor(t, &f, day("2027-01-01"), day("2027-01-31"), day("2026-11-30"), december2026Christmas())
 
-	if len(f.ExpectedVacations) != 0 || f.ExpectedCents != f.ExpectedNetCents || f.ShowExpectedTotal() {
+	if len(f.ExpectedVacations) != 0 || f.ExpectedCents != f.ExpectedNetCents {
 		t.Errorf("January lost money to a December vacation: %+v", f)
 	}
 }
@@ -140,10 +137,13 @@ func TestRenderPageListsPlannedVacationsUnderExpected(t *testing.T) {
 	RenderPage(rec, f)
 	body := rec.Body.String()
 
-	for _, want := range []string{"07.12.–12.12.26 · Christmas", "32 h &times; 75", "Expected total"} {
+	for _, want := range []string{`<div class="row vacation"><span class="label">07.12.–12.12.26 · Christmas</span>`, "32 h &times; 75"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %q", want)
 		}
+	}
+	if strings.Contains(body, "Expected total") {
+		t.Error("Income already carries the expected total — no second row for it")
 	}
 	if strings.Contains(body, ">Vacation<") {
 		t.Error("the flat Vacation row should stay hidden without a remaining allowance")

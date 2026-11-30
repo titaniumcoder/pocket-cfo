@@ -379,9 +379,6 @@ var templates = `
       {{range .ExpectedVacations}}
       <div class="row vacation"><span class="label">{{.Label}}</span><span class="mid">{{.Hours}} h &times; {{$.ExpectedRate}}</span><span class="amt neg">&minus;{{eur .AmountCents}}<span class="stack-m">({{.Hours}}h)</span></span></div>
       {{end}}
-      {{if .ShowExpectedTotal}}
-      <div class="row sub"><span class="label">Expected total</span><span class="mid">{{.ExpectedNetHours}} h &times; {{.ExpectedRate}}</span><span class="amt goodamt">{{eur .ExpectedNetCents}}<span class="stack-m">({{.ExpectedNetHours}}h)</span></span></div>
-      {{end}}
       {{end}}
       {{end}}
       {{end}}

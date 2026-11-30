@@ -41,11 +41,6 @@ func TestRenderPageExpectedRowsIncludeHourUnit(t *testing.T) {
 		t.Errorf("Vacation row missing 'h' in calculation mid span; body:\n%s", body)
 	}
 
-	// Expected total row mid column must include 'h'
-	if !strings.Contains(body, `<span class="mid">152 h &times; 75</span>`) {
-		t.Errorf("Expected total row missing 'h' in calculation mid span; body:\n%s", body)
-	}
-
 	// Total (Income) row mid column must include 'h' and compact hours
 	if !strings.Contains(body, `<span class="mid">152 h &times; 75</span>`) {
 		t.Errorf("Total row missing 'h' or compact format in calculation mid span; body:\n%s", body)

@@ -305,7 +305,7 @@ func TestRenderPageHidesEmptyTrackedAndTotalWhenNoVacation(t *testing.T) {
 		t.Error("empty tracked section should not render")
 	}
 	if strings.Contains(body, "Expected total") {
-		t.Error("expected total row should only render with vacation")
+		t.Error("the Income row already carries the expected total")
 	}
 	if strings.Contains(body, ">Total<") {
 		t.Error("standalone Total section should not render")
@@ -362,7 +362,7 @@ func TestRenderPageInvoicedRowsLiveInTheBudgetPanel(t *testing.T) {
 	}
 }
 
-func TestRenderPageShowsExpectedTotalWithVacation(t *testing.T) {
+func TestRenderPageHasNoExpectedTotalRowEvenWithVacation(t *testing.T) {
 	f := Figures{
 		LastUpdated:           "—",
 		Mode:                  "year",
@@ -386,8 +386,8 @@ func TestRenderPageShowsExpectedTotalWithVacation(t *testing.T) {
 	RenderPage(rec, f)
 
 	body := rec.Body.String()
-	if !strings.Contains(body, "Expected total") {
-		t.Error("expected total row should render with vacation")
+	if strings.Contains(body, "Expected total") {
+		t.Error("the Income row already carries the expected total")
 	}
 	if strings.Contains(body, ">Total<") {
 		t.Error("standalone Total section should not render")

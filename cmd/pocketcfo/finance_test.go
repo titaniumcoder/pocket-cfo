@@ -709,6 +709,20 @@ func TestHandleStatic(t *testing.T) {
 	}
 }
 
+func TestAStylesheetIsRevalidatedSoAReleaseRestylesThePage(t *testing.T) {
+	s := newTestClientServer(t)
+	t.Chdir(t.TempDir())
+	mustMkdirAll(t, staticDir)
+	mustWriteFile(t, filepath.Join(staticDir, "app.css"), "body{}")
+	r := httptest.NewRequest(http.MethodGet, "/static/app.css", nil)
+	r.SetPathValue("file", "app.css")
+	w := httptest.NewRecorder()
+	s.handleStatic(w, r)
+	if got := w.Header().Get("Cache-Control"); got != "no-cache" {
+		t.Errorf("Cache-Control = %q, want no-cache — a cached app.css hides a release's styling", got)
+	}
+}
+
 // adminFinanceRequest is authorizedRequest against an arbitrary path: the
 // spending page is admin-only, so every menu test below needs a push session.
 func adminFinanceRequest(t *testing.T, s *server, path string) *http.Request {

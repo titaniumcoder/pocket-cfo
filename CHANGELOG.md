@@ -8,6 +8,14 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+### Removed
+
+- The Expected total row: the Income row below it already shows the same figure.
+
+### Fixed
+
+- Stylesheets are revalidated on every page load, so a release's styling shows without a hard refresh.
+
 ## [5.2.1] - 2026-12-01
 
 ### Changed

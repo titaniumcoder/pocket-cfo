@@ -56,6 +56,14 @@ func (v plannedVacation) workdaysIn(from, to time.Time, holidays map[string]bool
 	return countWorkdays(from, to, holidays)
 }
 
+func vacationWorkdays(vacations []plannedVacation, from, to time.Time, holidays map[string]bool) int {
+	days := 0
+	for _, v := range vacations {
+		days += v.workdaysIn(from, to, holidays)
+	}
+	return days
+}
+
 func (v plannedVacation) label() string {
 	return v.dateRange() + " · " + v.reason
 }

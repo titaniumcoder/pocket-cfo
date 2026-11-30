@@ -123,11 +123,12 @@ func (t *Tracker) estimatedInvoices(ctx context.Context, incomeMonths []yearMont
 	}
 
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, t.Loc)
+	vacations := t.plannedVacations(ctx)
 
 	out := map[yearMonth][]EstimatedInvoice{}
 	for i, im := range incomeMonths {
 		wm := worked[i]
-		cents := t.monthEstimateCents(wm, projects, ydByYear[wm.Year], holidaysByYear[wm.Year], today)
+		cents := t.monthEstimateCents(wm, projects, ydByYear[wm.Year], holidaysByYear[wm.Year], today, vacations)
 		if cents != 0 {
 			out[im] = append(out[im], EstimatedInvoice{WorkedMonth: wm, Cents: cents})
 		}
@@ -185,7 +186,7 @@ func distinctYears(months []yearMonth) []int {
 // billable client that tracked work in the month is already invoiced
 // through its end: with one client billed whole and another not, the
 // untracked days belong to whoever is still unbilled.
-func (t *Tracker) monthEstimateCents(ym yearMonth, projects map[int]Project, yd *YearData, holidays map[string]bool, today time.Time) int {
+func (t *Tracker) monthEstimateCents(ym yearMonth, projects map[int]Project, yd *YearData, holidays map[string]bool, today time.Time, vacations []plannedVacation) int {
 	if yd == nil {
 		return 0
 	}
@@ -225,16 +226,20 @@ func (t *Tracker) monthEstimateCents(ym yearMonth, projects map[int]Project, yd 
 		// unbilled remainder after the frontier is priced by day: every
 		// workday it holds is work the next invoice will carry, whether
 		// its hours are tracked yet or not.
-		days := countWorkdays(projected.AddDate(0, 0, 1), monthEnd, holidays)
+		from := projected.AddDate(0, 0, 1)
+		days := countWorkdays(from, monthEnd, holidays) - vacationWorkdays(vacations, from, monthEnd, holidays)
 		return trackedCents + round(float64(days)*t.HoursPerDay*float64(rateCents))
 	}
 
 	remaining, todayIsWorkday := workdayInfo(monthStart, monthEnd, today, holidays)
 	days := remaining
 	todayTracked := yd.Days[today.Format("2006-01-02")]
+	from := today.AddDate(0, 0, 1)
 	if todayIsWorkday && !todayTracked {
 		days++
+		from = today
 	}
+	days -= vacationWorkdays(vacations, laterOf(monthStart, from), monthEnd, holidays)
 	return trackedCents + round(float64(days)*t.HoursPerDay*float64(rateCents))
 }
 

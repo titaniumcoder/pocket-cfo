@@ -526,3 +526,51 @@ func TestUnlinkedProjectsAreMarkedAndIgnoredOnesAreNot(t *testing.T) {
 		t.Errorf("Unlinked = %+v, want the no-recipient warning", byName["Unlinked"])
 	}
 }
+
+func withVacations(t *testing.T, trk *Tracker, vacations string) {
+	t.Helper()
+	trk.Budget = newTestBudget(t, map[string]string{"budget.json": `{"groups":[],"vacations":` + vacations + `}`})
+}
+
+func TestAPlannedVacationLowersAFutureMonthsEstimate(t *testing.T) {
+	b := &fakeBackend{}
+	client := b.transport()
+	trk := &Tracker{
+		Toggl:       &Toggl{WorkspaceID: "ws", HTTP: client},
+		Holidays:    &Holidays{HTTP: client},
+		HoursPerDay: 8,
+		Loc:         time.UTC,
+		RateCents:   7500,
+		Personal:    testParams(),
+	}
+	withVacations(t, trk, `[{"from":"2026-12-07","until":"2026-12-12","reason":"Christmas"}]`)
+
+	_, estimates := trk.fundingIncome(context.Background(), []yearMonth{{2027, time.February}}, date(2026, 10, 13), 0, nil)
+	if got := estimates[yearMonth{2027, time.February}][0].Cents; got != 1080000 {
+		t.Errorf("estimate = %d, want 1080000 — December's 23 workdays less the 5 off", got)
+	}
+}
+
+func TestAPlannedVacationLowersTheCurrentMonthsEstimateFromTodayOn(t *testing.T) {
+	trk := estimateTracker("2026-10-05", `[{"id":1,"name":"Alpha"}]`)
+	trk.Invoiced = ComputeInvoiced(nil)
+	withVacations(t, trk, `[{"from":"2026-10-05","until":"2026-10-16","reason":"Autumn"}]`)
+
+	_, estimates := trk.fundingIncome(context.Background(), []yearMonth{{2026, time.December}}, date(2026, 10, 13), 0, nil)
+	if got := estimates[yearMonth{2026, time.December}][0].Cents; got != 750000 {
+		t.Errorf("estimate = %d, want 750000 — the 13th to the 16th are off, the days before were never projected", got)
+	}
+}
+
+func TestAPlannedVacationAfterTrackingUntilIsNotPriced(t *testing.T) {
+	trk := estimateTracker("2026-10-05", `[{"id":1,"name":"Alpha","client_id":7}]`)
+	trk.Invoiced = ComputeInvoiced([]InvoicedFact{
+		{Number: "0001", ClientID: 7, IssueDate: date(2026, 9, 30), DueDate: date(2026, 10, 31), TotalCents: 500000, TrackingUntil: date(2026, 10, 15)},
+	})
+	withVacations(t, trk, `[{"from":"2026-10-19","until":"2026-10-23","reason":"Autumn"}]`)
+
+	_, estimates := trk.fundingIncome(context.Background(), []yearMonth{{2026, time.December}}, date(2026, 10, 13), 0, nil)
+	if got := estimates[yearMonth{2026, time.December}][0].Cents; got != 360000 {
+		t.Errorf("estimate = %d, want 360000 — 11 workdays after tracking_until, 5 of them off", got)
+	}
+}

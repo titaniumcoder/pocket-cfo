@@ -116,7 +116,7 @@
     },
     "vacation": {
       "type": "object",
-      "required": ["from"],
+      "required": ["from", "reason"],
       "additionalProperties": false,
       "properties": {
         "from": {
@@ -131,7 +131,8 @@
         },
         "reason": {
           "type": "string",
-          "description": "Free text shown next to the vacation's dates in the Expected section. Not used in any computation."
+          "minLength": 1,
+          "description": "Why you are off (e.g. \"Christmas\"), shown next to the vacation's dates in the Expected section. Not used in any computation."
         }
       }
     },

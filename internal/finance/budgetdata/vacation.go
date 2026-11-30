@@ -25,13 +25,6 @@ func (v Vacation) Days() (first, last time.Time, err error) {
 	return first, last, nil
 }
 
-func (v Vacation) ReasonText() string {
-	if v.Reason == nil {
-		return ""
-	}
-	return *v.Reason
-}
-
 func validateVacations(vacations []Vacation) error {
 	sorted := make([]Vacation, len(vacations))
 	copy(sorted, vacations)
@@ -39,6 +32,9 @@ func validateVacations(vacations []Vacation) error {
 		first, last, err := v.Days()
 		if err != nil {
 			return err
+		}
+		if v.Reason == "" {
+			return fmt.Errorf("vacation from %s has no reason", v.From)
 		}
 		if last.Before(first) {
 			return fmt.Errorf("vacation from %s has its until %s before it", v.From, v.LastDay())

@@ -128,6 +128,7 @@ type Figures struct {
 	Estimated map[yearMonth][]EstimatedInvoice
 
 	ShowExpected     bool
+	expectedDays     int
 	ExpectedRange    string
 	ExpectedHours    string
 	ExpectedRate     string
@@ -253,7 +254,7 @@ func (t *Tracker) compute(ctx context.Context, year int, start, end time.Time, l
 	}
 
 	expectedNetHours, _, expectedOK := result.computeExpected(t, year, start, end, today, todayTracked, herr, todayErr, holidaySet, rateCents, t.plannedVacations(ctx))
-	result.ShowExpected = !today.After(end)
+	result.ShowExpected = result.hasExpectedWork(today, end)
 
 	unbilledCents, unbilledHours := result.computeUnbilled(t, projects, yd, year, start, end)
 	result.computeTotal(trackedHours, trackedCents, expectedNetHours, expectedOK, rateCents, unbilledCents, unbilledHours)
@@ -454,6 +455,7 @@ func (f *Figures) computeExpected(t *Tracker, year int, start, end, today time.T
 	if expStart.Before(start) {
 		expStart = start
 	}
+	f.expectedDays = days
 	expectedHours := float64(days) * t.HoursPerDay
 
 	plannedHoursByVacation := make([]float64, len(vacations))
@@ -508,6 +510,10 @@ func (f *Figures) computeExpected(t *Tracker, year int, start, end, today time.T
 		f.ExpectedRange = "—"
 	}
 	return expectedNetHours, expectedNetCentsByMonth, true
+}
+
+func (f *Figures) hasExpectedWork(today, end time.Time) bool {
+	return !today.After(end) && f.expectedDays > 0
 }
 
 func clippedMonth(year int, m time.Month, start, end time.Time, loc *time.Location) (monthStart, monthEnd time.Time) {

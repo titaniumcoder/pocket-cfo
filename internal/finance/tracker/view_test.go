@@ -54,3 +54,19 @@ func TestAMonthIsNotOverOnItsLastDay(t *testing.T) {
 		t.Error("November is over once December starts")
 	}
 }
+
+func TestNoWorkdayLeftShowsNoExpectedSection(t *testing.T) {
+	var f Figures
+	trk := &Tracker{HoursPerDay: 8, Loc: time.UTC}
+	lastDay := time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC)
+	f.computeExpected(trk, 2026, time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC), lastDay, lastDay, true, nil, nil, nil, 7500, nil)
+	if f.hasExpectedWork(lastDay, lastDay) {
+		t.Error("the last day, already tracked, leaves 0 h × 75 — nothing to expect")
+	}
+
+	f = Figures{}
+	f.computeExpected(trk, 2026, time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC), lastDay, lastDay, false, nil, nil, nil, 7500, nil)
+	if !f.hasExpectedWork(lastDay, lastDay) {
+		t.Error("an untracked last workday is still work to expect")
+	}
+}

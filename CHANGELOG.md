@@ -12,6 +12,10 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 - Planned vacation rows in the Expected section are set smaller, in italics and indented, so they read as details under the expected income.
 
+### Fixed
+
+- The Expected section no longer shows a `0 h × 75` line when no workday is left in the period (for example on the last day of a month once it is tracked).
+
 ## [5.2.0] - 2026-12-01
 
 ### Added

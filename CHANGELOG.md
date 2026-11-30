@@ -11,6 +11,7 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 ### Added
 
 - Planned vacations in `budget.json`: a `vacations` list of `from`, optional `until` (a single day when left out) and a `reason`. `pocket-cfo-ctl validate` refuses a vacation without a reason, an `until` before its `from`, and overlapping vacations.
+- The Expected section lists each planned vacation still ahead with its dates, reason and the income it costs (its workdays, without weekends and public holidays, at the standard rate). In the year view these days come out of the flat `annualVacationDays` allowance instead of being deducted on top of it.
 
 ## [5.1.0] - 2026-11-22
 

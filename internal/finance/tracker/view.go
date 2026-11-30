@@ -136,6 +136,8 @@ type Figures struct {
 	ExpectedNetHours string
 	ExpectedNetCents int
 
+	ExpectedVacations []VacationRow
+
 	ShowVacation          bool
 	VacationTotal         int
 	VacationTaken         int
@@ -250,7 +252,7 @@ func (t *Tracker) compute(ctx context.Context, year int, start, end time.Time, l
 		result.Currency = CurrencySymbol(currency)
 	}
 
-	expectedNetHours, _, expectedOK := result.computeExpected(t, year, start, end, today, todayTracked, herr, todayErr, holidaySet, rateCents)
+	expectedNetHours, _, expectedOK := result.computeExpected(t, year, start, end, today, todayTracked, herr, todayErr, holidaySet, rateCents, t.plannedVacations(ctx))
 	result.ShowExpected = !today.After(end)
 
 	unbilledCents, unbilledHours := result.computeUnbilled(t, projects, yd, year, start, end)
@@ -434,7 +436,7 @@ func (f *Figures) computeInvoicedRows(t *Tracker, year int, start, end time.Time
 	}
 }
 
-func (f *Figures) computeExpected(t *Tracker, year int, start, end, today time.Time, todayTracked bool, herr, todayErr error, holidaySet map[string]bool, rateCents int) (expectedNetHours float64, expectedNetCentsByMonth map[time.Month]int, ok bool) {
+func (f *Figures) computeExpected(t *Tracker, year int, start, end, today time.Time, todayTracked bool, herr, todayErr error, holidaySet map[string]bool, rateCents int, vacations []plannedVacation) (expectedNetHours float64, expectedNetCentsByMonth map[time.Month]int, ok bool) {
 	expectedCentsByMonth := map[time.Month]int{}
 	expectedNetCentsByMonth = map[time.Month]int{}
 	if herr != nil || todayErr != nil {
@@ -453,32 +455,39 @@ func (f *Figures) computeExpected(t *Tracker, year int, start, end, today time.T
 		expStart = start
 	}
 	expectedHours := float64(days) * t.HoursPerDay
-	vacationHours := float64(f.VacationRemaining) * t.HoursPerDay
-	expectedNetHours = expectedHours - vacationHours
-	if expectedNetHours < 0 {
-		expectedNetHours = 0
-		vacationHours = expectedHours
-	}
-	vacationHoursLeft := vacationHours
+
+	plannedHoursByVacation := make([]float64, len(vacations))
+	plannedHoursByMonth := map[time.Month]float64{}
+	monthHoursByMonth := map[time.Month]float64{}
+	var plannedHours float64
 	for m := start.Month(); m <= end.Month(); m++ {
-		monthStart := time.Date(year, m, 1, 0, 0, 0, 0, t.Loc)
-		monthEnd := monthStart.AddDate(0, 1, -1)
-		if monthStart.Before(start) {
-			monthStart = start
-		}
-		if monthEnd.After(end) {
-			monthEnd = end
-		}
+		monthStart, monthEnd := clippedMonth(year, m, start, end, t.Loc)
 		monthRemaining, monthTodayIsWorkday := workdayInfo(monthStart, monthEnd, today, holidaySet)
 		monthDays := monthRemaining
 		if monthTodayIsWorkday && !todayTracked {
 			monthDays++
 		}
-		monthHours := float64(monthDays) * t.HoursPerDay
-		monthVacationHours := math.Min(vacationHoursLeft, monthHours)
+		monthHoursByMonth[m] = float64(monthDays) * t.HoursPerDay
+		forecastFrom := laterOf(monthStart, expStart)
+		for i, v := range vacations {
+			h := float64(v.workdaysIn(forecastFrom, monthEnd, holidaySet)) * t.HoursPerDay
+			plannedHoursByVacation[i] += h
+			plannedHoursByMonth[m] += h
+			plannedHours += h
+		}
+	}
+
+	vacationHours := math.Max(0, float64(f.VacationRemaining)*t.HoursPerDay-plannedHours)
+	vacationHours = math.Min(vacationHours, expectedHours-plannedHours)
+	expectedNetHours = expectedHours - plannedHours - vacationHours
+
+	vacationHoursLeft := vacationHours
+	for m := start.Month(); m <= end.Month(); m++ {
+		monthHours := monthHoursByMonth[m]
+		monthVacationHours := math.Min(vacationHoursLeft, monthHours-plannedHoursByMonth[m])
 		vacationHoursLeft -= monthVacationHours
 		expectedCentsByMonth[m] = round(monthHours * float64(rateCents))
-		expectedNetCentsByMonth[m] = round((monthHours - monthVacationHours) * float64(rateCents))
+		expectedNetCentsByMonth[m] = round((monthHours - plannedHoursByMonth[m] - monthVacationHours) * float64(rateCents))
 	}
 
 	f.ExpectedHours = formatCompactHours(expectedHours)
@@ -486,12 +495,12 @@ func (f *Figures) computeExpected(t *Tracker, year int, start, end, today time.T
 	f.ExpectedCents = sumMonthCents(expectedCentsByMonth)
 	f.ExpectedNetHours = formatCompactHours(expectedNetHours)
 	f.ExpectedNetCents = sumMonthCents(expectedNetCentsByMonth)
-	if f.VacationRemaining > 0 && vacationHours > 0 {
-		f.ShowVacation = true
+
+	plannedCents := f.listPlannedVacations(vacations, plannedHoursByVacation, rateCents)
+	f.ShowVacation = f.VacationRemaining > 0 && vacationHours > 0
+	if f.ShowVacation {
 		f.VacationHoursDeducted = formatCompactHours(vacationHours)
-		f.VacationCentsDeducted = f.ExpectedCents - f.ExpectedNetCents
-	} else {
-		f.ShowVacation = false
+		f.VacationCentsDeducted = f.ExpectedCents - f.ExpectedNetCents - plannedCents
 	}
 	if days > 0 {
 		f.ExpectedRange = expStart.Format("02.01.") + " - " + end.Format("02.01.06")
@@ -499,6 +508,35 @@ func (f *Figures) computeExpected(t *Tracker, year int, start, end, today time.T
 		f.ExpectedRange = "—"
 	}
 	return expectedNetHours, expectedNetCentsByMonth, true
+}
+
+func clippedMonth(year int, m time.Month, start, end time.Time, loc *time.Location) (monthStart, monthEnd time.Time) {
+	monthStart = time.Date(year, m, 1, 0, 0, 0, 0, loc)
+	monthEnd = monthStart.AddDate(0, 1, -1)
+	if monthStart.Before(start) {
+		monthStart = start
+	}
+	if monthEnd.After(end) {
+		monthEnd = end
+	}
+	return monthStart, monthEnd
+}
+
+func (f *Figures) listPlannedVacations(vacations []plannedVacation, hours []float64, rateCents int) (totalCents int) {
+	f.ExpectedVacations = nil
+	for i, v := range vacations {
+		if hours[i] <= 0 {
+			continue
+		}
+		cents := round(hours[i] * float64(rateCents))
+		totalCents += cents
+		f.ExpectedVacations = append(f.ExpectedVacations, VacationRow{
+			Label:       v.label(),
+			Hours:       formatCompactHours(hours[i]),
+			AmountCents: cents,
+		})
+	}
+	return totalCents
 }
 
 func (f *Figures) computeTotal(trackedHours float64, trackedCents int, expectedNetHours float64, expectedOK bool, rateCents, unbilledCents int, unbilledHours float64) {

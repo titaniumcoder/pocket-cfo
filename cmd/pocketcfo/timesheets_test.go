@@ -1,11 +1,18 @@
 package main
 
 import (
+	"io"
 	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
+	"time"
+
+	"github.com/titaniumcoder/pocket-cfo/internal/llm"
 )
 
 const timesheetAnswer = `{"client_name":"Musterfirma","recipient_number":2,"period_from":"2026-11-01","period_to":"2026-11-30",
@@ -122,5 +129,147 @@ func TestAStatementHasNoTimesheetPage(t *testing.T) {
 	meta := waitForStatus(t, s, "parsed")
 	if w := uploadsRequest(t, s, http.MethodGet, "/uploads/"+meta.ID, "admin", nil, ""); w.Code != http.StatusNotFound {
 		t.Errorf("GET /uploads/<statement> = %d, want 404", w.Code)
+	}
+}
+
+func sequenceParserStub(t *testing.T, answers ...string) (*llm.Client, *[]string) {
+	t.Helper()
+	var mu sync.Mutex
+	var prompts []string
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		mu.Lock()
+		prompts = append(prompts, string(raw))
+		answer := answers[min(calls, len(answers)-1)]
+		calls++
+		mu.Unlock()
+		w.Header().Set("Content-Type", "text/event-stream")
+		io.WriteString(w, "data: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":"+jsonString(answer)+"},\"finish_reason\":null}]}\n\n")
+		io.WriteString(w, "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n")
+		io.WriteString(w, "data: [DONE]\n\n")
+	}))
+	t.Cleanup(srv.Close)
+	client, err := llm.NewClient(llm.ClientConfig{Key: "sk-test", BaseURL: srv.URL, Model: "stub/model"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return client, &prompts
+}
+
+func postForm(t *testing.T, s *server, path string, form url.Values) *httptest.ResponseRecorder {
+	t.Helper()
+	return uploadsRequest(t, s, http.MethodPost, path, "admin", strings.NewReader(form.Encode()), "application/x-www-form-urlencoded")
+}
+
+func waitIdle(t *testing.T, s *server, id string) uploadMeta {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		if !s.uploadJobs.running(id) {
+			meta, err := s.uploads.load(id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if meta.Status != thinkingStatus {
+				return meta
+			}
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("the timesheet never went idle")
+	return uploadMeta{}
+}
+
+const cleanSheet = `{"client_name":"Musterfirma","recipient_number":2,"period_from":"2026-11-01","period_to":"2026-11-30","entries":[{"hours":136}],"total_hours":136}`
+
+func TestAfterTheReadTheModelProposesTheTitleAndTheDraftIsReady(t *testing.T) {
+	s := timesheetServer(t, "", nil)
+	var prompts *[]string
+	s.llm, prompts = sequenceParserStub(t, cleanSheet, `{"message":"136 h on one line, as last time.","changes":{"title":"Example Project / November 2026"}}`)
+	meta := uploadTimesheet(t, s, "november.pdf", []byte("%PDF"))
+	session := meta.Timesheet
+	if session.Draft == nil || session.Draft.Number != "INV-0000000003" || *session.Draft.Lines[0].Quantity != 13600 {
+		t.Fatalf("draft = %+v", session.Draft)
+	}
+	if session.Draft.Title != "Example Project / November 2026" {
+		t.Errorf("title = %q, want the model's period title", session.Draft.Title)
+	}
+	if !session.ReadyToCommit() {
+		t.Errorf("open = %+v", session.OpenQuestions())
+	}
+	if len(*prompts) != 2 || !strings.Contains((*prompts)[1], "INV-0000000002") {
+		t.Errorf("the turn must see the client's earlier invoices; prompts = %d", len(*prompts))
+	}
+	page := uploadsRequest(t, s, http.MethodGet, "/uploads/"+meta.ID, "admin", nil, "")
+	if !strings.Contains(page.Body.String(), "136 h on one line, as last time.") {
+		t.Error("the model's message is not on the page")
+	}
+}
+
+func TestPickingAClientStartsTheDraft(t *testing.T) {
+	s := timesheetServer(t, "", nil)
+	s.llm, _ = sequenceParserStub(t, `{"client_name":"MF","recipient_number":null,"entries":[{"hours":10}]}`, `{"message":"Ready."}`)
+	meta := uploadTimesheet(t, s, "november.pdf", []byte("%PDF"))
+	open := meta.Timesheet.OpenQuestions()
+	if meta.Timesheet.Draft != nil || len(open) != 1 || open[0].Kind != "client" {
+		t.Fatalf("session = %+v", meta.Timesheet)
+	}
+	w := postForm(t, s, "/uploads/"+meta.ID+"/answer", url.Values{"question": {open[0].ID}, "answer": {"Musterfirma GmbH (#2)"}})
+	if w.Code != http.StatusSeeOther {
+		t.Fatalf("answer = %d %s", w.Code, w.Body)
+	}
+	meta = waitIdle(t, s, meta.ID)
+	if meta.Timesheet.Draft == nil || meta.Timesheet.Draft.Recipient.Number != 2 || meta.Timesheet.Facts.RecipientNumber != 2 {
+		t.Fatalf("draft = %+v", meta.Timesheet.Draft)
+	}
+	last := meta.Timesheet.Turns[len(meta.Timesheet.Turns)-1]
+	if last.Text != "Ready." {
+		t.Errorf("last turn = %+v, want the model's answer after the pick", last)
+	}
+}
+
+func TestAClientWithoutInvoicesGetsNoDraftOnThePage(t *testing.T) {
+	s := timesheetServer(t, "", nil)
+	writeJSON(t, recipientsDir+"/0003.json", map[string]any{
+		"number": 3, "legal_name": "Fresh GmbH", "email": "fresh@example.com",
+		"is_business": true, "language": "de", "payment_terms_days": 14,
+		"address": map[string]any{"line1": "Street 1", "postal_code": "1000", "city": "Vienna", "country_code": "AT"},
+	})
+	s.llm, _ = sequenceParserStub(t, `{"recipient_number":3,"entries":[{"hours":10}]}`)
+	meta := uploadTimesheet(t, s, "november.pdf", []byte("%PDF"))
+	if meta.Timesheet.Draft != nil || !strings.Contains(meta.Timesheet.Stopped, "Fresh GmbH has no invoice yet") {
+		t.Errorf("session = %+v", meta.Timesheet)
+	}
+	w := postForm(t, s, "/uploads/"+meta.ID+"/say", url.Values{"text": {"hello"}})
+	if w.Code != http.StatusConflict {
+		t.Errorf("say without a draft = %d, want 409", w.Code)
+	}
+}
+
+func TestAMessageRunsATurnAndTheModelCannotChangeTheRate(t *testing.T) {
+	s := timesheetServer(t, "", nil)
+	s.llm, _ = sequenceParserStub(t, cleanSheet, `{"message":"ok"}`,
+		`{"message":"Split as asked.","changes":{"lines":[{"description":"Beispielprojekt - Betrieb und Weiterentwicklung","hours":100,"unit_price":1},{"description":"Support","hours":36}]}}`)
+	meta := uploadTimesheet(t, s, "november.pdf", []byte("%PDF"))
+	w := postForm(t, s, "/uploads/"+meta.ID+"/say", url.Values{"text": {"36 of those were support"}})
+	if w.Code != http.StatusSeeOther {
+		t.Fatalf("say = %d %s", w.Code, w.Body)
+	}
+	meta = waitIdle(t, s, meta.ID)
+	lines := meta.Timesheet.Draft.Lines
+	if len(lines) != 2 || *lines[0].UnitPrice != 7500 || *lines[1].UnitPrice != 7500 || *lines[1].Quantity != 3600 {
+		t.Errorf("lines = %+v", lines)
+	}
+}
+
+func TestNothingCanBeSaidWhileTheModelIsThinking(t *testing.T) {
+	s := timesheetServer(t, "", nil)
+	s.llm, _ = sequenceParserStub(t, cleanSheet, `{"message":"ok"}`)
+	meta := uploadTimesheet(t, s, "november.pdf", []byte("%PDF"))
+	s.uploadJobs.start(meta.ID)
+	defer s.uploadJobs.done(meta.ID)
+	if w := postForm(t, s, "/uploads/"+meta.ID+"/say", url.Values{"text": {"hi"}}); w.Code != http.StatusConflict {
+		t.Errorf("say while thinking = %d, want 409", w.Code)
 	}
 }

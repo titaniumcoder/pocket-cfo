@@ -634,3 +634,13 @@ table.data td.email a.billing-email { display: block; }
 .timesheet-facts dt { color: var(--muted); }
 .timesheet-facts dd { margin: 0; }
 .timesheet-doubts { margin: 0 0 .85rem; padding-left: 1.2rem; color: var(--muted); font-size: .88rem; }
+.chat { list-style: none; margin: 0 0 .85rem; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+.chat-turn p { margin: 0 0 .25rem; }
+.chat-app { align-self: flex-start; max-width: 85%; }
+.chat-you { align-self: flex-end; max-width: 85%; text-align: right; font-weight: 500; }
+.chat-note { align-self: center; color: var(--muted); font-size: .8rem; }
+.chat-question { border-left: 3px solid var(--blue); padding-left: .6rem; margin: .25rem 0; }
+.chat-question.chat-settled { border-left-color: var(--muted); opacity: .75; }
+.chat-options { flex-wrap: wrap; gap: .35rem; }
+.chat-free { display: none; }
+.chat-say input[type=text] { flex: 1; }

@@ -2,14 +2,21 @@ package main
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
+	"time"
 
+	"github.com/titaniumcoder/pocket-cfo/internal/draft"
 	"github.com/titaniumcoder/pocket-cfo/internal/llm"
+	"github.com/titaniumcoder/pocket-cfo/internal/schema/invoice"
+	"github.com/titaniumcoder/pocket-cfo/internal/schema/notes"
 	"github.com/titaniumcoder/pocket-cfo/internal/stats"
 	"github.com/titaniumcoder/pocket-cfo/internal/timesheet"
 	"github.com/titaniumcoder/pocket-cfo/internal/webui"
@@ -19,9 +26,9 @@ const timesheetKind = "timesheet"
 
 var timesheetExtension = regexp.MustCompile(`(?i)\.(csv|txt|pdf|xlsx|png|jpe?g|webp|gif|heic)$`)
 
-type timesheetUpload struct {
-	Facts timesheet.Facts `json:"facts"`
-}
+type timesheetUpload = timesheet.Session
+
+const thinkingStatus = "thinking"
 
 func uploadKind(form string) string {
 	if form == timesheetKind {
@@ -79,7 +86,12 @@ func (s *server) readTimesheet(ctx context.Context, meta *uploadMeta) error {
 	if err != nil {
 		return err
 	}
-	meta.Timesheet = &timesheetUpload{Facts: facts}
+	session := &timesheetUpload{Facts: facts}
+	session.Begin(s.timesheetStart(facts.RecipientNumber, clients))
+	meta.Timesheet = session
+	if session.Draft != nil {
+		s.takeTurn(ctx, meta)
+	}
 	return nil
 }
 
@@ -101,11 +113,13 @@ func timesheetParts(name string, original []byte, clients string) ([]llm.Part, e
 }
 
 type timesheetView struct {
-	Header  webui.Header
-	Upload  uploadMeta
-	Facts   timesheet.Facts
-	Client  string
-	Parsing bool
+	Header   webui.Header
+	Upload   uploadMeta
+	Facts    timesheet.Facts
+	Client   string
+	Parsing  bool
+	Session  *timesheetUpload
+	Thinking bool
 }
 
 func (s *server) handleTimesheet(w http.ResponseWriter, r *http.Request) {
@@ -126,6 +140,8 @@ func (s *server) handleTimesheet(w http.ResponseWriter, r *http.Request) {
 	if meta.Timesheet != nil {
 		view.Facts = meta.Timesheet.Facts
 		view.Client = s.clientName(view.Facts.RecipientNumber)
+		view.Session = meta.Timesheet
+		view.Thinking = meta.Status == thinkingStatus || s.uploadJobs.running(meta.ID)
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := s.timesheetTmpl.Execute(w, view); err != nil {
@@ -147,4 +163,206 @@ func (s *server) clientName(number int) string {
 		}
 	}
 	return fmt.Sprintf("#%d", number)
+}
+
+func (s *server) timesheetStart(recipientNumber int, clients []timesheet.Client) timesheet.Start {
+	start := timesheet.Start{Clients: clients}
+	if recipientNumber == 0 {
+		return start
+	}
+	in, err := s.draftInputs(recipientNumber)
+	if err != nil {
+		start.NoDraft = "I could not start a draft: " + err.Error()
+		return start
+	}
+	inv, err := draft.FromLastInvoice(in)
+	if errors.Is(err, draft.ErrNoHistory) {
+		start.NoDraft = fmt.Sprintf("%s has no invoice yet, so there is nothing to continue from. Write the first one by hand.", in.Recipient.LegalName)
+		return start
+	}
+	if err != nil {
+		start.NoDraft = "I could not start a draft: " + err.Error()
+		return start
+	}
+	start.Draft = inv
+	start.History = recentHistory(in.Invoices, recipientNumber, 3)
+	return start
+}
+
+func recentHistory(invoices []*invoice.InvoiceJson, recipientNumber, n int) []timesheet.Past {
+	var theirs []*invoice.InvoiceJson
+	for _, inv := range invoices {
+		if inv.Recipient.Number == recipientNumber {
+			theirs = append(theirs, inv)
+		}
+	}
+	sort.SliceStable(theirs, func(i, j int) bool {
+		if !theirs[i].IssueDate.Equal(theirs[j].IssueDate.Time) {
+			return theirs[i].IssueDate.After(theirs[j].IssueDate.Time)
+		}
+		return theirs[i].Number > theirs[j].Number
+	})
+	var out []timesheet.Past
+	for i := 0; i < len(theirs) && i < n; i++ {
+		out = append(out, timesheet.PastOf(theirs[i]))
+	}
+	return out
+}
+
+func (s *server) draftInputs(recipientNumber int) (draft.Inputs, error) {
+	in := draft.Inputs{Today: time.Now()}
+	var err error
+	if in.Invoices, err = stats.LoadInvoices(invoicesDir); err != nil {
+		return in, err
+	}
+	recipients, err := stats.LoadRecipients(recipientsDir)
+	if err != nil {
+		return in, err
+	}
+	found := false
+	for _, r := range recipients {
+		if r.Number == recipientNumber {
+			in.Recipient, found = r, true
+		}
+	}
+	if !found {
+		return in, fmt.Errorf("there is no client %d", recipientNumber)
+	}
+	if err := readJSON(filepath.Join(dataDir, "issuer.json"), &in.Issuer); err != nil {
+		return in, err
+	}
+	var cat notes.NotesJson
+	if err := readJSON(catalogNotesPath(), &cat); err != nil {
+		return in, err
+	}
+	in.Catalog = &cat
+	return in, nil
+}
+
+func readJSON(path string, into any) error {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(raw, into); err != nil {
+		return fmt.Errorf("parse %s: %w", path, err)
+	}
+	return nil
+}
+
+func (s *server) takeTurn(ctx context.Context, meta *uploadMeta) {
+	session := meta.Timesheet
+	out, err := s.llm.Complete(ctx, []llm.Message{
+		{Role: "system", Content: timesheet.TurnPrompt},
+		{Role: "user", Content: session.TurnMessage(s.clientName(session.Facts.RecipientNumber))},
+	}, nil)
+	if err != nil {
+		session.Say(timesheet.FromNote, "The model did not answer: "+err.Error())
+		return
+	}
+	reply, err := timesheet.DecodeReply(out.Message.Content)
+	if err != nil {
+		session.Say(timesheet.FromNote, "The model's answer made no sense to me: "+err.Error())
+		return
+	}
+	session.TakeReply(reply)
+}
+
+func (s *server) startTurn(meta uploadMeta) {
+	if s.llm == nil || !s.uploadJobs.start(meta.ID) {
+		return
+	}
+	meta.Status = thinkingStatus
+	s.saveMetaOrLog(meta)
+	go func() {
+		defer s.uploadJobs.done(meta.ID)
+		ctx, cancel := context.WithTimeout(context.Background(), uploadTimeout)
+		defer cancel()
+		s.takeTurn(ctx, &meta)
+		meta.Status = "parsed"
+		s.saveMetaOrLog(meta)
+	}()
+}
+
+func (s *server) timesheetFor(w http.ResponseWriter, r *http.Request) (uploadMeta, bool) {
+	meta, ok := s.uploadFor(w, r)
+	if !ok {
+		return meta, false
+	}
+	if meta.Kind != timesheetKind || meta.Timesheet == nil {
+		http.Error(w, "that upload is not a read timesheet", http.StatusConflict)
+		return meta, false
+	}
+	if s.uploadJobs.running(meta.ID) {
+		http.Error(w, "still working on that timesheet; wait for it to finish", http.StatusConflict)
+		return meta, false
+	}
+	if meta.Timesheet.Committed != "" {
+		http.Error(w, "that timesheet is already committed as "+meta.Timesheet.Committed, http.StatusConflict)
+		return meta, false
+	}
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return meta, false
+	}
+	return meta, true
+}
+
+func (s *server) handleTimesheetAnswer(w http.ResponseWriter, r *http.Request) {
+	meta, ok := s.timesheetFor(w, r)
+	if !ok {
+		return
+	}
+	session := meta.Timesheet
+	answered, err := session.Answer(r.FormValue("question"), r.FormValue("answer"))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	needsApp := answered.NeedsApp
+	if answered.Question.Kind == timesheet.KindClient {
+		clients, err := s.timesheetClients()
+		if err != nil {
+			serverError(w, r, "reading the clients", err)
+			return
+		}
+		c, ok := timesheet.ClientFromOption(answered.Question.Answer, clients)
+		if !ok {
+			http.Error(w, "pick one of the listed clients", http.StatusBadRequest)
+			return
+		}
+		session.Facts.RecipientNumber = c.Number
+		session.Begin(s.timesheetStart(c.Number, clients))
+		needsApp = session.Draft != nil
+	}
+	s.saveTimesheet(w, r, meta, needsApp)
+}
+
+func (s *server) handleTimesheetSay(w http.ResponseWriter, r *http.Request) {
+	meta, ok := s.timesheetFor(w, r)
+	if !ok {
+		return
+	}
+	text := strings.TrimSpace(r.FormValue("text"))
+	if text == "" {
+		http.Error(w, "an empty message says nothing", http.StatusBadRequest)
+		return
+	}
+	if meta.Timesheet.Draft == nil {
+		http.Error(w, "there is no draft to talk about yet", http.StatusConflict)
+		return
+	}
+	meta.Timesheet.Say(timesheet.FromYou, text)
+	s.saveTimesheet(w, r, meta, true)
+}
+
+func (s *server) saveTimesheet(w http.ResponseWriter, r *http.Request, meta uploadMeta, needsApp bool) {
+	if err := s.uploads.saveMeta(meta); err != nil {
+		serverError(w, r, "saving the timesheet", err)
+		return
+	}
+	if needsApp {
+		s.startTurn(meta)
+	}
+	http.Redirect(w, r, "/uploads/"+meta.ID+"#chat", http.StatusSeeOther)
 }

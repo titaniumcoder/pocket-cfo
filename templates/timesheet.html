@@ -46,6 +46,44 @@
     {{end}}
     {{end}}
   </section>
+
+  {{with .Session}}
+  <section class="panel timesheet-chat" id="chat">
+    <h2 class="section-title">Conversation</h2>
+    <ol class="chat">
+      {{range .Turns}}
+      <li class="chat-turn chat-{{.From}}">
+        {{if .Text}}<p>{{.Text}}</p>{{end}}
+        {{range .Questions}}
+        <div class="chat-question{{if .Resolved}} chat-settled{{end}}">
+          <p>{{.Text}}</p>
+          {{if .Resolved}}
+            {{if .Answer}}<p class="muted">→ {{.Answer}}</p>{{else}}<p class="muted">settled</p>{{end}}
+          {{else if not $.Thinking}}
+          <form method="post" action="/uploads/{{$.Upload.ID}}/answer" class="inline-form chat-options">
+            <input type="hidden" name="question" value="{{.ID}}">
+            {{range .Options}}<button type="submit" name="answer" value="{{.}}">{{.}}</button>{{end}}
+            {{if ne .Kind "client"}}<input type="text" name="answer" placeholder="{{if .Options}}or type an answer{{else}}your answer{{end}}"{{if .Options}} form="free-{{.ID}}"{{end}}>{{end}}
+            {{if not .Options}}<button type="submit">Answer</button>{{end}}
+          </form>
+          {{if and .Options (ne .Kind "client")}}
+          <form id="free-{{.ID}}" method="post" action="/uploads/{{$.Upload.ID}}/answer" class="inline-form chat-free"><input type="hidden" name="question" value="{{.ID}}"></form>
+          {{end}}
+          {{end}}
+        </div>
+        {{end}}
+      </li>
+      {{end}}
+    </ol>
+    {{if $.Thinking}}<p class="stale-note" data-uploads-busy>Thinking; the page refreshes itself when the answer is in.</p>{{end}}
+    {{if and .Draft (not .Stopped) (not $.Thinking) (not .Committed)}}
+    <form method="post" action="/uploads/{{$.Upload.ID}}/say" class="inline-form chat-say">
+      <input type="text" name="text" placeholder="Type a message…" required>
+      <button type="submit">Send</button>
+    </form>
+    {{end}}
+  </section>
+  {{end}}
 </main>
 </body>
 </html>

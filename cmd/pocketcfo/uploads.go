@@ -305,6 +305,8 @@ func (s *server) registerUploads(mux *http.ServeMux) {
 	mux.HandleFunc("POST /uploads", s.handleUploadPost)
 	mux.HandleFunc("GET /uploads/status", s.handleUploadsStatus)
 	mux.HandleFunc("GET /uploads/{id}", s.handleTimesheet)
+	mux.HandleFunc("POST /uploads/{id}/answer", s.handleTimesheetAnswer)
+	mux.HandleFunc("POST /uploads/{id}/say", s.handleTimesheetSay)
 	mux.HandleFunc("POST /uploads/{id}/category", s.handleUploadCategory)
 	mux.HandleFunc("POST /uploads/{id}/confirm", s.handleUploadConfirm)
 	mux.HandleFunc("POST /uploads/{id}/parse", s.handleUploadParse)

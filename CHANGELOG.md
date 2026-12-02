@@ -18,6 +18,10 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 - The uploads page takes timesheets: a client's PDF, Excel (.xlsx) or photographed hour
   sheet is read into client, period and hours, shown on its own page with every doubt the
   reading raised, such as a stated total the lines do not add up to.
+- A read timesheet opens a short conversation on its page: the app starts a draft from
+  the client's last invoice, asks how to settle what is unclear, and you answer by
+  clicking an option or typing. Every doubt must be checked by you, and the model can
+  change only the title and the lines' descriptions and hours, never a rate.
 
 ## [5.2.2] - 2026-12-01
 

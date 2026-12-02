@@ -41,6 +41,19 @@ func (ls LocalizedString) Get(lang InvoiceJsonLanguage) (string, bool) {
 	return *p, true
 }
 
+func (ls *LocalizedString) Set(lang InvoiceJsonLanguage, text string) {
+	switch lang {
+	case InvoiceJsonLanguageDe:
+		ls.De = &text
+	case InvoiceJsonLanguageEn:
+		ls.En = &text
+	case InvoiceJsonLanguageFr:
+		ls.Fr = &text
+	case InvoiceJsonLanguageBg:
+		ls.Bg = &text
+	}
+}
+
 func TaxRegimes() []TaxRegime {
 	out := make([]TaxRegime, 0, len(enumValues_TaxRegime))
 	for _, v := range enumValues_TaxRegime {

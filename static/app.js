@@ -133,7 +133,7 @@ document.addEventListener('DOMContentLoaded', function () {
       .then(function (data) {
         if (!data) return;
         var busy = (data.uploads || []).some(function (u) {
-          return u.status === 'pending' || u.status === 'parsing';
+          return u.status === 'pending' || u.status === 'parsing' || u.status === 'thinking';
         });
         if (!busy) { clearInterval(timer); location.reload(); }
       })

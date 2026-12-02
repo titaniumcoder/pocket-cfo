@@ -1282,6 +1282,54 @@ API's Put path always had. This is the write path §11 removed, in its one legit
 form: not the agent writing to the data repo it could edit anyway, but the app recording
 what only a human's phone could capture.
 
+### 12.1 Timesheets
+
+The inbox takes a second kind of upload: a client's own hour sheet, as a PDF, an `.xlsx`
+or a photo of a signed paper sheet. It ends as a draft invoice committed to
+`data/invoices/`, and everything between happens on the upload's own page,
+`/uploads/{id}`, in three parts: what was read from the sheet, a conversation, and the
+proposed invoice.
+
+**The first read.** The model sees the document once, with the client list, and returns
+the client, the period, one entry per line and the total the sheet itself states.
+`internal/timesheet` keeps hours as integer hundredths, the same unit as an invoice
+line's `quantity`, and checks what it can without the model: the client must exist, the
+dates must parse, and the lines must add up to the stated total. Each miss becomes a
+*doubt*, never a guess. A spreadsheet is turned into cell text with `archive/zip` and
+`encoding/xml` before the model sees it, because `.xlsx` is just zipped XML and no
+dependency is needed to read it. Later turns never see the document again: you have the
+sheet in front of you, so a misread value is corrected in the top part of the page, not
+re-read.
+
+**The draft continues the client's last invoice.** `internal/draft` (also behind
+`pocket-cfo-ctl new`, §3.3) copies that invoice's title, lines, rates, currency and
+language, gives it the next number and today's dates, and refreshes the snapshots and
+the tax block. A client with no invoice yet is refused, and the page says so: its first
+invoice is written by hand.
+
+**This is not the in-app chat coming back.** The conversation belongs to one upload and
+can change one draft, through an allowlist. The model may return a new title and the
+billed lines' descriptions and hours, and nothing else: no rate, price, amount, date or
+client is in the shape it answers with, so a misread or invented figure cannot reach
+money. Rates come from the last invoice, and you can still change one, the dates and
+the client yourself, directly on the page. Go asks the questions that must be answered,
+and the model cannot close them: one per doubt, which only you can mark checked, which
+client when none matched, and how the hours split when the last invoice billed several
+lines. Confirm stays disabled while any question is open.
+
+**Committing.** Confirm reads the invoice numbers from the data repo itself, not from
+the mounted checkout, which can lag behind. If someone committed the draft's number in
+the meantime, the draft moves to the next number and asks for another confirm. The file
+is checked against the schema and `validate.BeforeTranslation`: the §4.3 rules with only
+the invoice's own language required. A line the conversation reworded has no Bulgarian
+text, and the data repo's pipeline translates before its full `validate`, exactly as for
+a hand-written draft. The write goes through the same Contents client and
+`GITHUB_DATA_TOKEN` gate as the statement confirm, and it renders like any other draft.
+Flipping `status` to `issued` stays a hand edit.
+
+Email intake was considered and left out: receiving mail (SES receiving, S3/SNS, MIME
+parsing) would cost more than the whole flow above.
+
 ## 13. What is built, and what is deliberately not
 
 Steps 1–8 of the original build order are done and released: schema and `money`,

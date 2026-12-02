@@ -30,7 +30,9 @@ A freelancer's finance tracker and invoicing tool in one Go binary, MIT licensed
   git; see [`docs/AGENT-API.md`](docs/AGENT-API.md).
 - **An uploads inbox** (`/uploads`, administrators only) — CSV, PDF and photo statements
   parsed into transactions by an OpenAI-compatible endpoint, reviewed, and committed to
-  the data repo via the GitHub Contents API. See ARCHITECTURE.md §12.
+  the data repo via the GitHub Contents API. The same inbox takes a client's timesheet
+  (PDF, .xlsx or a photo), reads its hours, settles the details in a short conversation
+  and commits a draft invoice continued from that client's last one. See ARCHITECTURE.md §12.
 
 Clone it, `make generate`, `go run ./cmd/pocketcfo`, and it serves the fabricated sample
 data in `data/`. That is enough to look around, and not enough to run a business — for

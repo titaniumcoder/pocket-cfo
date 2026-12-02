@@ -186,6 +186,7 @@ func mustPageTemplate(path string) *template.Template {
 }
 
 var templateFuncs = template.FuncMap{
+	"add": func(a, b int) int { return a + b },
 	// The dashboard's amounts carry no currency symbol: every figure shown
 	// is euro, while the invoice PDF keeps its own currency field.
 	"money": render.FormatAmount,

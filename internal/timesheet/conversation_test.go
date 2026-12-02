@@ -182,3 +182,15 @@ func TestTheTurnMessageCarriesTheStateTheModelNeeds(t *testing.T) {
 		}
 	}
 }
+
+func TestChangingTheClientRetiresTheOldDraftsQuestionsButKeepsDoubts(t *testing.T) {
+	s := started(t, twoLineDraft(), Facts{StatedTotal: ptr(Hours(13600)), Doubts: []string{"smudge"}})
+	if len(s.OpenQuestions()) != 2 {
+		t.Fatalf("open = %+v, want the split and the doubt", s.OpenQuestions())
+	}
+	s.Begin(Start{Draft: oneLineDraft(), History: []Past{{Number: "INV-0000000001"}}})
+	open := s.OpenQuestions()
+	if len(open) != 1 || open[0].Kind != KindDoubt {
+		t.Errorf("open = %+v, want only the one doubt, asked once", open)
+	}
+}

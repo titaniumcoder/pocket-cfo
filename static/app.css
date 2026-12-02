@@ -644,3 +644,7 @@ table.data td.email a.billing-email { display: block; }
 .chat-options { flex-wrap: wrap; gap: .35rem; }
 .chat-free { display: none; }
 .chat-say input[type=text] { flex: 1; }
+.timesheet-facts dd input, .timesheet-facts dd select { font: inherit; }
+input.hours { width: 6.5rem; text-align: right; font: inherit; }
+input.wide { width: 100%; min-width: 12rem; font: inherit; box-sizing: border-box; }
+.timesheet-invoice tfoot td { border-top: 1px solid var(--sub-border); }

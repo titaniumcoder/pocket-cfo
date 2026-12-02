@@ -22,6 +22,10 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
   the client's last invoice, asks how to settle what is unclear, and you answer by
   clicking an option or typing. Every doubt must be checked by you, and the model can
   change only the title and the lines' descriptions and hours, never a rate.
+- The timesheet page has three parts: what was read from the sheet at the top, where
+  you correct any misread value or pick another client; the conversation in the middle;
+  and the proposed invoice at the bottom, with its title, dates, hours and rates
+  editable and the totals worked out.
 
 ## [5.2.2] - 2026-12-01
 

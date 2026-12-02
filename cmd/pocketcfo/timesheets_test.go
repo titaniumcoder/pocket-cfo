@@ -273,3 +273,63 @@ func TestNothingCanBeSaidWhileTheModelIsThinking(t *testing.T) {
 		t.Errorf("say while thinking = %d, want 409", w.Code)
 	}
 }
+
+func TestCorrectingTheSheetUpdatesTheDraftAndLetsTheModelReact(t *testing.T) {
+	s := timesheetServer(t, "", nil)
+	var prompts *[]string
+	s.llm, prompts = sequenceParserStub(t, timesheetAnswer, `{"message":"ok"}`, `{"message":"Noted the correction."}`)
+	meta := uploadTimesheet(t, s, "november.pdf", []byte("%PDF"))
+	w := postForm(t, s, "/uploads/"+meta.ID+"/facts", url.Values{
+		"client": {"2"}, "period_from": {"2026-11-01"}, "period_to": {"2026-11-30"},
+		"stated_total": {""}, "entry-0": {"60"}, "entry-1": {"79,5"},
+	})
+	if w.Code != http.StatusSeeOther {
+		t.Fatalf("facts = %d %s", w.Code, w.Body)
+	}
+	meta = waitIdle(t, s, meta.ID)
+	if got := *meta.Timesheet.Draft.Lines[0].Quantity; got != 13950 {
+		t.Errorf("quantity = %d, want the corrected 139.50 h on the one line", got)
+	}
+	if len(*prompts) != 3 || !strings.Contains((*prompts)[2], "sheet line 2 from 74.00 to 79.50 h") {
+		t.Errorf("the model must hear about the correction; prompts = %d", len(*prompts))
+	}
+}
+
+func TestPickingAnotherClientInTheTopSectionRestartsTheDraft(t *testing.T) {
+	s := timesheetServer(t, "", nil)
+	s.llm, _ = sequenceParserStub(t, cleanSheet, `{"message":"ok"}`)
+	meta := uploadTimesheet(t, s, "november.pdf", []byte("%PDF"))
+	postForm(t, s, "/uploads/"+meta.ID+"/facts", url.Values{"client": {"1"}})
+	meta = waitIdle(t, s, meta.ID)
+	if meta.Timesheet.Draft.Recipient.Number != 1 || meta.Timesheet.Facts.RecipientNumber != 1 {
+		t.Errorf("draft recipient = %d", meta.Timesheet.Draft.Recipient.Number)
+	}
+}
+
+func TestTheDraftCanBeEditedDirectly(t *testing.T) {
+	s := timesheetServer(t, "", nil)
+	s.llm, _ = sequenceParserStub(t, cleanSheet, `{"message":"ok"}`)
+	meta := uploadTimesheet(t, s, "november.pdf", []byte("%PDF"))
+	w := postForm(t, s, "/uploads/"+meta.ID+"/draft", url.Values{
+		"title": {"Musterfirma / November 2026"}, "issue_date": {"2026-12-01"}, "due_date": {"2026-12-31"},
+		"description-0": {"Betrieb"}, "hours-0": {"136"}, "rate-0": {"80,00"},
+	})
+	if w.Code != http.StatusSeeOther {
+		t.Fatalf("draft = %d %s", w.Code, w.Body)
+	}
+	meta, _ = s.uploads.load(meta.ID)
+	d := meta.Timesheet.Draft
+	if *d.Lines[0].UnitPrice != 8000 || d.Title != "Musterfirma / November 2026" || d.DueDate.Format("2006-01-02") != "2026-12-31" {
+		t.Errorf("draft = %+v", d)
+	}
+	page := uploadsRequest(t, s, http.MethodGet, "/uploads/"+meta.ID, "admin", nil, "")
+	if !strings.Contains(page.Body.String(), "880,00") {
+		t.Error("the proposed invoice does not show the recomputed 136 h × 80.00 total")
+	}
+	bad := postForm(t, s, "/uploads/"+meta.ID+"/draft", url.Values{
+		"title": {"x"}, "issue_date": {"2026-12-01"}, "due_date": {"2026-11-01"}, "hours-0": {"1"}, "rate-0": {"1"},
+	})
+	if bad.Code != http.StatusBadRequest {
+		t.Errorf("a due date before the issue date = %d, want 400", bad.Code)
+	}
+}

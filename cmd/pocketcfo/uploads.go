@@ -171,7 +171,15 @@ func (u uploadsStore) saveMeta(m uploadMeta) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(u.dir, m.ID, "meta.json"), body, 0o600)
+	return writeWhole(filepath.Join(u.dir, m.ID, "meta.json"), body)
+}
+
+func writeWhole(path string, body []byte) error {
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, body, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
 }
 
 func (u uploadsStore) load(id string) (uploadMeta, error) {
@@ -307,6 +315,8 @@ func (s *server) registerUploads(mux *http.ServeMux) {
 	mux.HandleFunc("GET /uploads/{id}", s.handleTimesheet)
 	mux.HandleFunc("POST /uploads/{id}/answer", s.handleTimesheetAnswer)
 	mux.HandleFunc("POST /uploads/{id}/say", s.handleTimesheetSay)
+	mux.HandleFunc("POST /uploads/{id}/facts", s.handleTimesheetFacts)
+	mux.HandleFunc("POST /uploads/{id}/draft", s.handleTimesheetDraft)
 	mux.HandleFunc("POST /uploads/{id}/category", s.handleUploadCategory)
 	mux.HandleFunc("POST /uploads/{id}/confirm", s.handleUploadConfirm)
 	mux.HandleFunc("POST /uploads/{id}/parse", s.handleUploadParse)

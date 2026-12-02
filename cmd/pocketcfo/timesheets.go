@@ -10,11 +10,13 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/titaniumcoder/pocket-cfo/internal/draft"
 	"github.com/titaniumcoder/pocket-cfo/internal/llm"
+	"github.com/titaniumcoder/pocket-cfo/internal/money"
 	"github.com/titaniumcoder/pocket-cfo/internal/schema/invoice"
 	"github.com/titaniumcoder/pocket-cfo/internal/schema/notes"
 	"github.com/titaniumcoder/pocket-cfo/internal/stats"
@@ -117,9 +119,68 @@ type timesheetView struct {
 	Upload   uploadMeta
 	Facts    timesheet.Facts
 	Client   string
+	Clients  []timesheet.Client
 	Parsing  bool
 	Session  *timesheetUpload
 	Thinking bool
+	Writes   bool
+	Draft    *draftView
+}
+
+type draftView struct {
+	Number    string
+	Client    string
+	Title     string
+	IssueDate string
+	DueDate   string
+	Currency  string
+	Lines     []draftLineView
+	Net       int64
+	VAT       int64
+	Total     int64
+	Problem   string
+}
+
+type draftLineView struct {
+	Text        bool
+	Description string
+	Hours       string
+	Unit        string
+	Rate        string
+	Amount      int64
+}
+
+func describeDraft(inv *invoice.InvoiceJson, client string) *draftView {
+	v := &draftView{
+		Number: inv.Number, Client: client, Title: inv.Title, Currency: inv.Currency,
+		IssueDate: inv.IssueDate.Format("2006-01-02"), DueDate: inv.DueDate.Format("2006-01-02"),
+	}
+	totals, err := money.Compute(inv)
+	if err != nil {
+		v.Problem = err.Error()
+	} else {
+		v.Net, v.VAT, v.Total = totals.Net, totals.VAT, totals.GrandTotal
+	}
+	for i, l := range inv.Lines {
+		text, _ := l.Description.Get(inv.Language)
+		line := draftLineView{Text: l.Type == invoice.LineTypeText, Description: text}
+		if !line.Text {
+			if l.Quantity != nil {
+				line.Hours = timesheet.Hours(*l.Quantity).String()
+			}
+			if l.Unit != nil {
+				line.Unit = *l.Unit
+			}
+			if l.UnitPrice != nil {
+				line.Rate = fmt.Sprintf("%.2f", float64(*l.UnitPrice)/100)
+			}
+			if err == nil {
+				line.Amount = totals.Lines[i].Amount
+			}
+		}
+		v.Lines = append(v.Lines, line)
+	}
+	return v
 }
 
 func (s *server) handleTimesheet(w http.ResponseWriter, r *http.Request) {
@@ -136,12 +197,17 @@ func (s *server) handleTimesheet(w http.ResponseWriter, r *http.Request) {
 		Header:  s.header(sess, webui.PageUploads, webui.ParsePeriod("", "")),
 		Upload:  meta,
 		Parsing: s.llm != nil,
+		Writes:  s.apiService().Store != nil,
 	}
 	if meta.Timesheet != nil {
 		view.Facts = meta.Timesheet.Facts
 		view.Client = s.clientName(view.Facts.RecipientNumber)
 		view.Session = meta.Timesheet
 		view.Thinking = meta.Status == thinkingStatus || s.uploadJobs.running(meta.ID)
+		view.Clients, _ = s.timesheetClients()
+		if meta.Timesheet.Draft != nil {
+			view.Draft = describeDraft(meta.Timesheet.Draft, view.Client)
+		}
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := s.timesheetTmpl.Execute(w, view); err != nil {
@@ -365,4 +431,98 @@ func (s *server) saveTimesheet(w http.ResponseWriter, r *http.Request, meta uplo
 		s.startTurn(meta)
 	}
 	http.Redirect(w, r, "/uploads/"+meta.ID+"#chat", http.StatusSeeOther)
+}
+
+func (s *server) handleTimesheetFacts(w http.ResponseWriter, r *http.Request) {
+	meta, ok := s.timesheetFor(w, r)
+	if !ok {
+		return
+	}
+	session := meta.Timesheet
+	if picked, err := strconv.Atoi(r.FormValue("client")); err == nil && picked != session.Facts.RecipientNumber {
+		clients, err := s.timesheetClients()
+		if err != nil {
+			serverError(w, r, "reading the clients", err)
+			return
+		}
+		session.Facts.RecipientNumber = picked
+		session.Say(timesheet.FromNote, "You changed the client to "+s.clientName(picked)+".")
+		session.Begin(s.timesheetStart(picked, clients))
+		s.saveTimesheet(w, r, meta, session.Draft != nil)
+		return
+	}
+	edit, err := factsEditFrom(r, len(session.Facts.Entries))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	changes, err := session.EditFacts(edit)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	s.saveTimesheet(w, r, meta, len(changes) > 0 && session.Draft != nil)
+}
+
+func factsEditFrom(r *http.Request, entries int) (timesheet.FactsEdit, error) {
+	edit := timesheet.FactsEdit{
+		PeriodFrom: strings.TrimSpace(r.FormValue("period_from")),
+		PeriodTo:   strings.TrimSpace(r.FormValue("period_to")),
+	}
+	if total := strings.TrimSpace(r.FormValue("stated_total")); total != "" {
+		h, err := timesheet.ParseHours(total)
+		if err != nil {
+			return edit, err
+		}
+		edit.StatedTotal = &h
+	}
+	for i := 0; i < entries; i++ {
+		h, err := timesheet.ParseHours(r.FormValue(fmt.Sprintf("entry-%d", i)))
+		if err != nil {
+			return edit, fmt.Errorf("sheet line %d: %v", i+1, err)
+		}
+		edit.EntryHours = append(edit.EntryHours, h)
+	}
+	return edit, nil
+}
+
+func (s *server) handleTimesheetDraft(w http.ResponseWriter, r *http.Request) {
+	meta, ok := s.timesheetFor(w, r)
+	if !ok {
+		return
+	}
+	session := meta.Timesheet
+	if session.Draft == nil {
+		http.Error(w, "there is no draft yet", http.StatusConflict)
+		return
+	}
+	edit := timesheet.DraftEdit{
+		Title:     r.FormValue("title"),
+		IssueDate: strings.TrimSpace(r.FormValue("issue_date")),
+		DueDate:   strings.TrimSpace(r.FormValue("due_date")),
+	}
+	for i := 0; r.Form.Has(fmt.Sprintf("hours-%d", i)); i++ {
+		hours, err := timesheet.ParseHours(r.FormValue(fmt.Sprintf("hours-%d", i)))
+		if err != nil {
+			http.Error(w, fmt.Sprintf("line %d: %v", i+1, err), http.StatusBadRequest)
+			return
+		}
+		rate, err := timesheet.ParseCents(r.FormValue(fmt.Sprintf("rate-%d", i)))
+		if err != nil {
+			http.Error(w, fmt.Sprintf("line %d: %v", i+1, err), http.StatusBadRequest)
+			return
+		}
+		edit.Lines = append(edit.Lines, timesheet.LineEdit{
+			Description: r.FormValue(fmt.Sprintf("description-%d", i)), Hours: hours, Rate: rate,
+		})
+	}
+	if _, err := session.EditDraft(edit); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if err := s.uploads.saveMeta(meta); err != nil {
+		serverError(w, r, "saving the timesheet", err)
+		return
+	}
+	http.Redirect(w, r, "/uploads/"+meta.ID+"#invoice", http.StatusSeeOther)
 }

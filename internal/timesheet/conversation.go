@@ -107,6 +107,7 @@ func (s *Session) question(id string) *Question {
 }
 
 func (s *Session) Begin(start Start) {
+	s.retireQuestionsAboutAnEarlierDraft()
 	s.Draft, s.History, s.Template, s.Stopped = nil, start.History, nil, ""
 	if start.NoDraft != "" {
 		s.Stopped = start.NoDraft
@@ -131,12 +132,38 @@ func (s *Session) Begin(start Start) {
 		s.Say(FromApp, "", Question{Text: fmt.Sprintf("How should the %s h split over the %d lines?", s.Facts.Total(), len(billable))})
 	}
 	var doubts []Question
+	asked := s.doubtsAlreadyAsked()
 	for _, d := range s.Facts.Doubts {
-		doubts = append(doubts, Question{Kind: KindDoubt, Text: d, Options: []string{CheckedOption}})
+		if !asked[d] {
+			doubts = append(doubts, Question{Kind: KindDoubt, Text: d, Options: []string{CheckedOption}})
+		}
 	}
 	if len(doubts) > 0 {
 		s.Say(FromApp, "Please check these against your sheet. Correct any value above, then mark it checked.", doubts...)
 	}
+}
+
+func (s *Session) retireQuestionsAboutAnEarlierDraft() {
+	for ti := range s.Turns {
+		for qi := range s.Turns[ti].Questions {
+			q := &s.Turns[ti].Questions[qi]
+			if !q.Resolved && q.Kind != KindDoubt {
+				q.Resolved = true
+			}
+		}
+	}
+}
+
+func (s *Session) doubtsAlreadyAsked() map[string]bool {
+	asked := map[string]bool{}
+	for _, t := range s.Turns {
+		for _, q := range t.Questions {
+			if q.Kind == KindDoubt {
+				asked[q.Text] = true
+			}
+		}
+	}
+	return asked
 }
 
 func clientQuestion(f Facts, clients []Client) Question {

@@ -23,27 +23,34 @@
     <form class="inline-form" method="post" action="/uploads/{{.Upload.ID}}/parse"><button type="submit">Read again</button></form>
     {{end}}
 
-    {{if .Upload.Timesheet}}
-    <dl class="timesheet-facts">
-      <dt>Client</dt><dd>{{if .Client}}{{.Client}}{{else}}<span class="outstanding-nonzero">not matched</span>{{if .Facts.ClientName}} — the sheet says “{{.Facts.ClientName}}”{{end}}{{end}}</dd>
-      <dt>Period</dt><dd>{{or .Facts.PeriodFrom "?"}} – {{or .Facts.PeriodTo "?"}}</dd>
-      <dt>Total hours</dt><dd>{{.Facts.Total}}{{if .Facts.StatedTotal}} (stated on the sheet){{end}}</dd>
-    </dl>
-    {{if .Facts.Doubts}}
-    <ul class="timesheet-doubts">
-      {{range .Facts.Doubts}}<li>{{.}}</li>{{end}}
-    </ul>
-    {{end}}
-    {{if .Facts.Entries}}
-    <div class="table-wrap">
-      <table class="data">
-        <thead><tr><th>Date</th><th>Description</th><th class="num">Hours</th></tr></thead>
-        <tbody>
-          {{range .Facts.Entries}}<tr><td>{{.Date}}</td><td>{{.Description}}</td><td class="num">{{.Hours}}</td></tr>{{end}}
-        </tbody>
-      </table>
-    </div>
-    {{end}}
+    {{with .Session}}
+    {{$editable := and (not $.Thinking) (not .Committed)}}
+    <form method="post" action="/uploads/{{$.Upload.ID}}/facts" class="timesheet-facts-form">
+      <dl class="timesheet-facts">
+        <dt>Client</dt>
+        <dd>
+          <select name="client"{{if not $editable}} disabled{{end}}>
+            {{if eq $.Facts.RecipientNumber 0}}<option value="0" selected>not matched{{if $.Facts.ClientName}} — the sheet says “{{$.Facts.ClientName}}”{{end}}</option>{{end}}
+            {{range $.Clients}}<option value="{{.Number}}"{{if eq .Number $.Facts.RecipientNumber}} selected{{end}}>{{.LegalName}} (#{{.Number}})</option>{{end}}
+          </select>
+        </dd>
+        <dt>Period</dt>
+        <dd><input type="date" name="period_from" value="{{$.Facts.PeriodFrom}}"{{if not $editable}} disabled{{end}}> – <input type="date" name="period_to" value="{{$.Facts.PeriodTo}}"{{if not $editable}} disabled{{end}}></dd>
+        <dt>Stated total</dt>
+        <dd><input type="text" inputmode="decimal" name="stated_total" class="hours" value="{{with $.Facts.StatedTotal}}{{.}}{{end}}" placeholder="none"{{if not $editable}} disabled{{end}}> h <span class="muted">· lines add up to {{$.Facts.EntriesTotal}} h</span></dd>
+      </dl>
+      {{if $.Facts.Entries}}
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Date</th><th>Description</th><th class="num">Hours</th></tr></thead>
+          <tbody>
+            {{range $i, $e := $.Facts.Entries}}<tr><td>{{$e.Date}}</td><td>{{$e.Description}}</td><td class="num"><input type="text" inputmode="decimal" name="entry-{{$i}}" class="hours" value="{{$e.Hours}}"{{if not $editable}} disabled{{end}}></td></tr>{{end}}
+          </tbody>
+        </table>
+      </div>
+      {{end}}
+      {{if $editable}}<div class="inline-form"><button type="submit">Save corrections</button></div>{{end}}
+    </form>
     {{end}}
   </section>
 
@@ -82,6 +89,49 @@
       <button type="submit">Send</button>
     </form>
     {{end}}
+  </section>
+  {{end}}
+
+  {{with .Draft}}
+  {{$editable := and (not $.Thinking) (not $.Session.Committed)}}
+  <section class="panel timesheet-invoice" id="invoice">
+    <h2 class="section-title">Proposed invoice <span class="badge badge-draft">draft</span></h2>
+    <form method="post" action="/uploads/{{$.Upload.ID}}/draft">
+      <dl class="timesheet-facts">
+        <dt>Number</dt><dd>{{.Number}}</dd>
+        <dt>Client</dt><dd>{{.Client}}</dd>
+        <dt>Title</dt><dd><input type="text" name="title" value="{{.Title}}" class="wide"{{if not $editable}} disabled{{end}}></dd>
+        <dt>Issued</dt><dd><input type="date" name="issue_date" value="{{.IssueDate}}"{{if not $editable}} disabled{{end}}> · due <input type="date" name="due_date" value="{{.DueDate}}"{{if not $editable}} disabled{{end}}></dd>
+      </dl>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Description</th><th class="num">Hours</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead>
+          <tbody>
+            {{$n := 0}}
+            {{range .Lines}}
+            {{if .Text}}
+            <tr><td colspan="4" class="muted">{{.Description}}</td></tr>
+            {{else}}
+            <tr>
+              <td><input type="text" name="description-{{$n}}" value="{{.Description}}" class="wide"{{if not $editable}} disabled{{end}}></td>
+              <td class="num"><input type="text" inputmode="decimal" name="hours-{{$n}}" value="{{.Hours}}" class="hours"{{if not $editable}} disabled{{end}}></td>
+              <td class="num"><input type="text" inputmode="decimal" name="rate-{{$n}}" value="{{.Rate}}" class="hours"{{if not $editable}} disabled{{end}}></td>
+              <td class="num">{{money .Amount}}</td>
+            </tr>
+            {{$n = add $n 1}}
+            {{end}}
+            {{end}}
+          </tbody>
+          <tfoot>
+            {{if .Problem}}<tr><td colspan="4" class="error">{{.Problem}}</td></tr>{{end}}
+            <tr><td colspan="3">Net</td><td class="num">{{money .Net}}</td></tr>
+            {{if .VAT}}<tr><td colspan="3">VAT</td><td class="num">{{money .VAT}}</td></tr>{{end}}
+            <tr class="total"><td colspan="3"><strong>Total {{.Currency}}</strong></td><td class="num"><strong>{{money .Total}}</strong></td></tr>
+          </tfoot>
+        </table>
+      </div>
+      {{if $editable}}<div class="inline-form"><button type="submit">Save changes</button></div>{{end}}
+    </form>
   </section>
   {{end}}
 </main>

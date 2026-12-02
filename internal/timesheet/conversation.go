@@ -115,7 +115,7 @@ func (s *Session) Begin(start Start) {
 		return
 	}
 	if start.Draft == nil {
-		s.Say(FromApp, "Which client is this sheet for?", clientQuestion(s.Facts, start.Clients))
+		s.Say(FromApp, "Which client is this sheet for?", clientQuestion(s.Facts))
 		return
 	}
 	s.Draft = start.Draft
@@ -139,7 +139,7 @@ func (s *Session) Begin(start Start) {
 		}
 	}
 	if len(doubts) > 0 {
-		s.Say(FromApp, "Please check these against your sheet. Correct any value above, then mark it checked.", doubts...)
+		s.Say(FromApp, "Please check these against your sheet. Correct anything that is wrong in the proposed invoice below, then mark it checked.", doubts...)
 	}
 }
 
@@ -166,27 +166,12 @@ func (s *Session) doubtsAlreadyAsked() map[string]bool {
 	return asked
 }
 
-func clientQuestion(f Facts, clients []Client) Question {
+func clientQuestion(f Facts) Question {
 	text := "The sheet names no client I know."
 	if f.ClientName != "" {
 		text = fmt.Sprintf("The sheet says %q, which matches none of the clients.", f.ClientName)
 	}
-	q := Question{Kind: KindClient, Text: text}
-	for _, c := range clients {
-		q.Options = append(q.Options, ClientOption(c))
-	}
-	return q
-}
-
-func ClientOption(c Client) string { return fmt.Sprintf("%s (#%d)", c.LegalName, c.Number) }
-
-func ClientFromOption(option string, clients []Client) (Client, bool) {
-	for _, c := range clients {
-		if ClientOption(c) == option {
-			return c, true
-		}
-	}
-	return Client{}, false
+	return Question{Kind: KindClient, Text: text + " Pick the client in the proposed invoice below."}
 }
 
 func lastNumber(history []Past) string {

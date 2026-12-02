@@ -83,7 +83,7 @@ func TestATimesheetIsReadIntoClientPeriodAndHours(t *testing.T) {
 	if page.Code != http.StatusOK {
 		t.Fatalf("GET /uploads/%s = %d", meta.ID, page.Code)
 	}
-	for _, want := range []string{"november.pdf", "Musterfirma GmbH (#2)", "2026-11-01", "136.00", "could be an 8"} {
+	for _, want := range []string{"november.pdf", "Musterfirma GmbH (#2)", "136.00", "could be an 8"} {
 		if !strings.Contains(page.Body.String(), want) {
 			t.Errorf("the timesheet page is missing %q", want)
 		}
@@ -214,9 +214,12 @@ func TestPickingAClientStartsTheDraft(t *testing.T) {
 	if meta.Timesheet.Draft != nil || len(open) != 1 || open[0].Kind != "client" {
 		t.Fatalf("session = %+v", meta.Timesheet)
 	}
-	w := postForm(t, s, "/uploads/"+meta.ID+"/answer", url.Values{"question": {open[0].ID}, "answer": {"Musterfirma GmbH (#2)"}})
+	if w := postForm(t, s, "/uploads/"+meta.ID+"/answer", url.Values{"question": {open[0].ID}, "answer": {"Musterfirma GmbH (#2)"}}); w.Code != http.StatusBadRequest {
+		t.Errorf("answering the client question in the chat = %d, want 400: the client is picked in the proposed invoice", w.Code)
+	}
+	w := postForm(t, s, "/uploads/"+meta.ID+"/draft", url.Values{"client": {"2"}})
 	if w.Code != http.StatusSeeOther {
-		t.Fatalf("answer = %d %s", w.Code, w.Body)
+		t.Fatalf("pick = %d %s", w.Code, w.Body)
 	}
 	meta = waitIdle(t, s, meta.ID)
 	if meta.Timesheet.Draft == nil || meta.Timesheet.Draft.Recipient.Number != 2 || meta.Timesheet.Facts.RecipientNumber != 2 {
@@ -273,31 +276,11 @@ func TestNothingCanBeSaidWhileTheModelIsThinking(t *testing.T) {
 	}
 }
 
-func TestCorrectingTheTotalUpdatesTheDraftAndLetsTheModelReact(t *testing.T) {
-	s := timesheetServer(t, "", nil)
-	var prompts *[]string
-	s.llm, prompts = sequenceParserStub(t, timesheetAnswer, `{"message":"ok"}`, `{"message":"Noted the correction."}`)
-	meta := uploadTimesheet(t, s, "november.pdf", []byte("%PDF"))
-	w := postForm(t, s, "/uploads/"+meta.ID+"/facts", url.Values{
-		"client": {"2"}, "period_from": {"2026-11-01"}, "period_to": {"2026-11-30"}, "total_hours": {"139,5"},
-	})
-	if w.Code != http.StatusSeeOther {
-		t.Fatalf("facts = %d %s", w.Code, w.Body)
-	}
-	meta = waitIdle(t, s, meta.ID)
-	if got := *meta.Timesheet.Draft.Lines[0].Quantity; got != 13950 {
-		t.Errorf("quantity = %d, want the corrected 139.50 h on the one line", got)
-	}
-	if len(*prompts) != 3 || !strings.Contains((*prompts)[2], "total from 136.00 to 139.50 h") {
-		t.Errorf("the model must hear about the correction; prompts = %d", len(*prompts))
-	}
-}
-
-func TestPickingAnotherClientInTheTopSectionRestartsTheDraft(t *testing.T) {
+func TestPickingAnotherClientInTheProposedInvoiceRestartsTheDraft(t *testing.T) {
 	s := timesheetServer(t, "", nil)
 	s.llm, _ = sequenceParserStub(t, cleanSheet, `{"message":"ok"}`)
 	meta := uploadTimesheet(t, s, "november.pdf", []byte("%PDF"))
-	postForm(t, s, "/uploads/"+meta.ID+"/facts", url.Values{"client": {"1"}})
+	postForm(t, s, "/uploads/"+meta.ID+"/draft", url.Values{"client": {"1"}})
 	meta = waitIdle(t, s, meta.ID)
 	if meta.Timesheet.Draft.Recipient.Number != 1 || meta.Timesheet.Facts.RecipientNumber != 1 {
 		t.Errorf("draft recipient = %d", meta.Timesheet.Draft.Recipient.Number)
@@ -442,6 +425,30 @@ func TestAFailedCommitIsReportedAndCanBeRetried(t *testing.T) {
 	last := meta.Timesheet.Turns[len(meta.Timesheet.Turns)-1]
 	if meta.Timesheet.Committed != "" || !strings.Contains(last.Text, "Committing failed") {
 		t.Errorf("committed %q, last turn %q", meta.Timesheet.Committed, last.Text)
+	}
+}
+
+func TestConfirmWithUnsavedEditsSavesThemAndCommitsNothing(t *testing.T) {
+	s := timesheetServer(t, "", nil)
+	repo := &repoStub{invoices: []string{"INV-0000000001.json", "INV-0000000002.json"}}
+	repo.serve(t, s)
+	meta := readyTimesheet(t, s)
+	edits := url.Values{
+		"client": {"2"}, "title": {"Example Project / November 2026"}, "issue_date": {meta.Timesheet.Draft.IssueDate.Format("2006-01-02")},
+		"due_date": {meta.Timesheet.Draft.DueDate.Format("2006-01-02")}, "description-0": {"Neue Beschreibung"}, "hours-0": {"140"}, "rate-0": {"75"},
+	}
+	if w := postForm(t, s, "/uploads/"+meta.ID+"/confirm", edits); w.Code != http.StatusSeeOther {
+		t.Fatalf("confirm = %d %s", w.Code, w.Body)
+	}
+	if len(repo.puts) != 0 {
+		t.Fatalf("committed %+v before the changed totals were seen", repo.puts)
+	}
+	meta, _ = s.uploads.load(meta.ID)
+	if got := *meta.Timesheet.Draft.Lines[0].Quantity; got != 14000 {
+		t.Errorf("quantity = %d, want the posted 140 h saved", got)
+	}
+	if w := postForm(t, s, "/uploads/"+meta.ID+"/confirm", edits); w.Code != http.StatusSeeOther || len(repo.puts) != 1 {
+		t.Errorf("the unchanged second confirm = %d with %d puts, want it committed", w.Code, len(repo.puts))
 	}
 }
 

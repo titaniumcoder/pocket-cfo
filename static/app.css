@@ -630,21 +630,58 @@ table.data td.email a.billing-email { display: block; }
 .copy-tx.failed .i-done { display: inline; transform: rotate(45deg); }
 
 
-.timesheet-facts { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; margin: 0 0 .85rem; }
-.timesheet-facts dt { color: var(--muted); }
-.timesheet-facts dd { margin: 0; }
-.timesheet-doubts { margin: 0 0 .85rem; padding-left: 1.2rem; color: var(--muted); font-size: .88rem; }
-.chat { list-style: none; margin: 0 0 .85rem; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
-.chat-turn p { margin: 0 0 .25rem; }
+.read-facts { display: flex; flex-wrap: wrap; gap: .75rem; margin: .25rem 0 0; }
+.read-fact { display: flex; flex-direction: column; gap: .15rem; padding: .6rem .9rem; border-radius: 10px; background: var(--zebra-bg); border: 1px solid var(--panel-border); min-width: 9rem; }
+.read-label { font-size: .72rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.read-value { font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.ts-input {
+  font: inherit; font-size: .95rem; color: inherit; background: var(--panel-bg);
+  padding: .5rem .7rem; border: 1px solid var(--input-border); border-radius: 8px;
+  width: 100%; box-sizing: border-box; transition: border-color .15s ease, box-shadow .15s ease;
+}
+.ts-input:hover:not(:disabled) { border-color: var(--muted); }
+.ts-input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(26,115,232,.22); }
+.ts-input:disabled { opacity: .6; cursor: not-allowed; }
+select.ts-input { appearance: none; padding-right: 2rem; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 1rem) 55%, calc(100% - .7rem) 55%; background-size: .3rem .3rem; background-repeat: no-repeat; }
+.ts-number { text-align: right; font-variant-numeric: tabular-nums; min-width: 6.5rem; }
+
+.btn {
+  font: inherit; font-size: .92rem; font-weight: 500; line-height: 1.2; cursor: pointer;
+  padding: .55rem 1.05rem; border-radius: 8px; border: 1px solid transparent;
+  transition: background .15s ease, border-color .15s ease, opacity .15s ease;
+}
+.btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(26,115,232,.3); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-primary { background: var(--blue); color: #fff; }
+.btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+.btn-secondary { background: transparent; color: inherit; border-color: var(--input-border); }
+.btn-secondary:hover:not(:disabled) { background: var(--hover-bg); }
+.btn-chip { background: var(--badge-issued-bg); color: var(--badge-issued-fg); border-radius: 999px; padding: .35rem .85rem; font-size: .85rem; }
+.btn-chip:hover { filter: brightness(1.05); background: var(--badge-issued-bg); }
+
+.ts-form .field-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .9rem 1rem; margin: 0 0 1rem; }
+.ts-form .field { display: flex; flex-direction: column; gap: .3rem; }
+.ts-form .field-wide { grid-column: 1 / -1; }
+.ts-form .field-label { font-size: .72rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.ts-form .field-static { padding: .5rem 0; font-variant-numeric: tabular-nums; font-weight: 500; }
+.ts-form .ts-lines td { vertical-align: middle; }
+.ts-form .ts-lines .ts-number { width: 8rem; min-width: 0; }
+.ts-form .ts-lines td:has(.ts-number) { width: 8rem; }
+.ts-lines tfoot td { border-top: 1px solid var(--sub-border); }
+.ts-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: 1rem; }
+
+.chat { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-direction: column; gap: .6rem; }
+.chat-turn p { margin: 0 0 .3rem; }
 .chat-app { align-self: flex-start; max-width: 85%; }
-.chat-you { align-self: flex-end; max-width: 85%; text-align: right; font-weight: 500; }
+.chat-you { align-self: flex-end; max-width: 85%; padding: .45rem .8rem; border-radius: 12px 12px 2px 12px; background: var(--blue); color: #fff; }
+.chat-you p { margin: 0; }
 .chat-note { align-self: center; color: var(--muted); font-size: .8rem; }
-.chat-question { border-left: 3px solid var(--blue); padding-left: .6rem; margin: .25rem 0; }
-.chat-question.chat-settled { border-left-color: var(--muted); opacity: .75; }
-.chat-options { flex-wrap: wrap; gap: .35rem; }
-.chat-free { display: none; }
-.chat-say input[type=text] { flex: 1; }
-.timesheet-facts dd input, .timesheet-facts dd select { font: inherit; }
-input.hours { width: 6.5rem; text-align: right; font: inherit; }
-input.wide { width: 100%; min-width: 12rem; font: inherit; box-sizing: border-box; }
-.timesheet-invoice tfoot td { border-top: 1px solid var(--sub-border); }
+.chat-question { border-left: 3px solid var(--blue); padding: .1rem 0 .1rem .7rem; margin: .35rem 0; }
+.chat-question.chat-settled { border-left-color: var(--input-border); opacity: .75; }
+.chat-options { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.chat-options .ts-input { width: auto; flex: 1; min-width: 10rem; }
+.chat-say { display: flex; gap: .5rem; }
+.chat-say .ts-input { flex: 1; }

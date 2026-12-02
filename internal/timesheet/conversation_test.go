@@ -76,17 +76,16 @@ func TestSeveralLinesAskHowTheHoursSplit(t *testing.T) {
 	}
 }
 
-func TestAnUnmatchedClientIsAskedWithTheClientList(t *testing.T) {
-	s := &Session{Facts: Facts{ClientName: "Muster"}}
-	clients := []Client{{1, "Example Client AG"}, {2, "Musterfirma GmbH"}}
-	s.Begin(Start{Clients: clients})
+func TestAnUnmatchedClientBlocksUntilOneIsPicked(t *testing.T) {
+	s := &Session{Facts: Facts{ClientName: "Muster", TotalHours: 100}}
+	s.Begin(Start{Clients: []Client{{1, "Example Client AG"}}})
 	open := s.OpenQuestions()
-	if len(open) != 1 || open[0].Kind != KindClient || len(open[0].Options) != 2 || s.Draft != nil {
+	if len(open) != 1 || open[0].Kind != KindClient || s.Draft != nil || s.ReadyToCommit() {
 		t.Fatalf("open = %+v", open)
 	}
-	c, ok := ClientFromOption(open[0].Options[1], clients)
-	if !ok || c.Number != 2 {
-		t.Errorf("option %q maps to %+v", open[0].Options[1], c)
+	s.Begin(Start{Draft: oneLineDraft(), History: []Past{{Number: "INV-0000000002"}}})
+	if !s.ReadyToCommit() {
+		t.Errorf("open = %+v, want the client question settled by the pick", s.OpenQuestions())
 	}
 }
 

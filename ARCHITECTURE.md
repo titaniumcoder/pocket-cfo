@@ -1300,8 +1300,9 @@ exist and the dates must parse. Each miss becomes a *doubt*, never a guess, and 
 a total the model had to add up itself because the sheet printed none. A spreadsheet is turned into cell text with `archive/zip` and
 `encoding/xml` before the model sees it, because `.xlsx` is just zipped XML and no
 dependency is needed to read it. Later turns never see the document again: you have the
-sheet in front of you, so a misread client, period or total is corrected in the top part
-of the page, not re-read.
+sheet in front of you, so a misread client or total is corrected in the proposed invoice,
+not re-read. The top part only shows what was read; every input on the page, the client
+included, sits in the proposed invoice, so there is one place to fill in.
 
 **The draft continues the client's last invoice.** `internal/draft` (also behind
 `pocket-cfo-ctl new`, §3.3) copies that invoice's title, lines, rates, currency and

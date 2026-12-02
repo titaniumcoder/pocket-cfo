@@ -384,27 +384,16 @@ func (s *server) handleTimesheetAnswer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	session := meta.Timesheet
+	if q := r.FormValue("question"); isClientQuestion(session, q) {
+		http.Error(w, "pick the client in the proposed invoice", http.StatusBadRequest)
+		return
+	}
 	answered, err := session.Answer(r.FormValue("question"), r.FormValue("answer"))
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	needsApp := answered.NeedsApp
-	if answered.Question.Kind == timesheet.KindClient {
-		clients, err := s.timesheetClients()
-		if err != nil {
-			serverError(w, r, "reading the clients", err)
-			return
-		}
-		c, ok := timesheet.ClientFromOption(answered.Question.Answer, clients)
-		if !ok {
-			http.Error(w, "pick one of the listed clients", http.StatusBadRequest)
-			return
-		}
-		session.Facts.RecipientNumber = c.Number
-		session.Begin(s.timesheetStart(c.Number, clients))
-		needsApp = session.Draft != nil
-	}
 	s.saveTimesheet(w, r, meta, needsApp)
 }
 
@@ -437,59 +426,7 @@ func (s *server) saveTimesheet(w http.ResponseWriter, r *http.Request, meta uplo
 	http.Redirect(w, r, "/uploads/"+meta.ID+"#chat", http.StatusSeeOther)
 }
 
-func (s *server) handleTimesheetFacts(w http.ResponseWriter, r *http.Request) {
-	meta, ok := s.timesheetFor(w, r)
-	if !ok {
-		return
-	}
-	session := meta.Timesheet
-	if picked, err := strconv.Atoi(r.FormValue("client")); err == nil && picked != session.Facts.RecipientNumber {
-		clients, err := s.timesheetClients()
-		if err != nil {
-			serverError(w, r, "reading the clients", err)
-			return
-		}
-		session.Facts.RecipientNumber = picked
-		session.Say(timesheet.FromNote, "You changed the client to "+s.clientName(picked)+".")
-		session.Begin(s.timesheetStart(picked, clients))
-		s.saveTimesheet(w, r, meta, session.Draft != nil)
-		return
-	}
-	edit, err := factsEditFrom(r)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	changes, err := session.EditFacts(edit)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	s.saveTimesheet(w, r, meta, len(changes) > 0 && session.Draft != nil)
-}
-
-func factsEditFrom(r *http.Request) (timesheet.FactsEdit, error) {
-	total, err := timesheet.ParseHours(r.FormValue("total_hours"))
-	if err != nil {
-		return timesheet.FactsEdit{}, err
-	}
-	return timesheet.FactsEdit{
-		PeriodFrom: strings.TrimSpace(r.FormValue("period_from")),
-		PeriodTo:   strings.TrimSpace(r.FormValue("period_to")),
-		TotalHours: total,
-	}, nil
-}
-
-func (s *server) handleTimesheetDraft(w http.ResponseWriter, r *http.Request) {
-	meta, ok := s.timesheetFor(w, r)
-	if !ok {
-		return
-	}
-	session := meta.Timesheet
-	if session.Draft == nil {
-		http.Error(w, "there is no draft yet", http.StatusConflict)
-		return
-	}
+func draftEditFrom(r *http.Request) (timesheet.DraftEdit, error) {
 	edit := timesheet.DraftEdit{
 		Title:     r.FormValue("title"),
 		IssueDate: strings.TrimSpace(r.FormValue("issue_date")),
@@ -498,17 +435,67 @@ func (s *server) handleTimesheetDraft(w http.ResponseWriter, r *http.Request) {
 	for i := 0; r.Form.Has(fmt.Sprintf("hours-%d", i)); i++ {
 		hours, err := timesheet.ParseHours(r.FormValue(fmt.Sprintf("hours-%d", i)))
 		if err != nil {
-			http.Error(w, fmt.Sprintf("line %d: %v", i+1, err), http.StatusBadRequest)
-			return
+			return edit, fmt.Errorf("line %d: %v", i+1, err)
 		}
 		rate, err := timesheet.ParseCents(r.FormValue(fmt.Sprintf("rate-%d", i)))
 		if err != nil {
-			http.Error(w, fmt.Sprintf("line %d: %v", i+1, err), http.StatusBadRequest)
-			return
+			return edit, fmt.Errorf("line %d: %v", i+1, err)
 		}
 		edit.Lines = append(edit.Lines, timesheet.LineEdit{
 			Description: r.FormValue(fmt.Sprintf("description-%d", i)), Hours: hours, Rate: rate,
 		})
+	}
+	return edit, nil
+}
+
+func isClientQuestion(session *timesheetUpload, id string) bool {
+	for _, q := range session.OpenQuestions() {
+		if q.ID == id {
+			return q.Kind == timesheet.KindClient
+		}
+	}
+	return false
+}
+
+func (s *server) pickClient(w http.ResponseWriter, r *http.Request, meta uploadMeta, picked int) {
+	clients, err := s.timesheetClients()
+	if err != nil {
+		serverError(w, r, "reading the clients", err)
+		return
+	}
+	known := false
+	for _, c := range clients {
+		known = known || c.Number == picked
+	}
+	if !known {
+		http.Error(w, "pick one of the listed clients", http.StatusBadRequest)
+		return
+	}
+	session := meta.Timesheet
+	session.Facts.RecipientNumber = picked
+	session.Say(timesheet.FromNote, "You picked "+s.clientName(picked)+" as the client.")
+	session.Begin(s.timesheetStart(picked, clients))
+	s.saveTimesheet(w, r, meta, session.Draft != nil)
+}
+
+func (s *server) handleTimesheetDraft(w http.ResponseWriter, r *http.Request) {
+	meta, ok := s.timesheetFor(w, r)
+	if !ok {
+		return
+	}
+	session := meta.Timesheet
+	if picked, err := strconv.Atoi(r.FormValue("client")); err == nil && picked != 0 && (picked != session.Facts.RecipientNumber || session.Draft == nil) {
+		s.pickClient(w, r, meta, picked)
+		return
+	}
+	if session.Draft == nil {
+		http.Error(w, "pick the client first", http.StatusConflict)
+		return
+	}
+	edit, err := draftEditFrom(r)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
 	}
 	if _, err := session.EditDraft(edit); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
@@ -529,6 +516,19 @@ func (s *server) confirmTimesheet(w http.ResponseWriter, r *http.Request, meta u
 		return
 	}
 	session := meta.Timesheet
+	if session != nil && session.Draft != nil && session.Committed == "" && r.FormValue("title") != "" {
+		if edit, err := draftEditFrom(r); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		} else if changes, err := session.EditDraft(edit); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		} else if len(changes) > 0 {
+			session.Say(timesheet.FromNote, "Your changes are saved, so the totals have moved. Check them and confirm again.")
+			s.saveTimesheet(w, r, meta, false)
+			return
+		}
+	}
 	if session == nil || !session.ReadyToCommit() {
 		http.Error(w, "the draft is not ready: settle every open question first", http.StatusConflict)
 		return

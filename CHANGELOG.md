@@ -23,10 +23,10 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
   the client's last invoice, asks how to settle what is unclear, and you answer by
   clicking an option or typing. Every doubt must be checked by you, and the model can
   change only the title and the lines' descriptions and hours, never a rate.
-- The timesheet page has three parts: what was read from the sheet at the top, where
-  you correct the client, the period or the total; the conversation in the middle;
-  and the proposed invoice at the bottom, with its title, dates, hours and rates
-  editable and the totals worked out.
+- The timesheet page has three parts: what was read from the sheet at the top; the
+  conversation in the middle; and the proposed invoice at the bottom, where everything
+  you fill in or correct lives in one form: the client, the title, the dates, the hours
+  and the rates, with the totals worked out.
 - Confirming a settled timesheet commits its draft to `data/invoices/` in the data repo,
   numbered after what the repo already holds; a number taken in the meantime moves the
   draft to the next one and asks you to confirm again. The pipeline translates and

@@ -140,3 +140,10 @@ document.addEventListener('DOMContentLoaded', function () {
       .catch(function () { /* the next tick retries */ });
   }, 3000);
 });
+
+// A select marked data-autosubmit applies itself: picking a timesheet's client
+// restarts its draft, which is not something to leave waiting for a button.
+document.addEventListener('change', function (e) {
+  var el = e.target;
+  if (el.matches && el.matches('select[data-autosubmit]') && el.form) el.form.requestSubmit();
+});

@@ -35,50 +35,6 @@ func parseDecimal(text string) (float64, error) {
 	return strconv.ParseFloat(clean, 64)
 }
 
-type FactsEdit struct {
-	PeriodFrom string
-	PeriodTo   string
-	TotalHours Hours
-}
-
-func (s *Session) EditFacts(e FactsEdit) ([]string, error) {
-	for _, d := range []struct{ label, value string }{{"start", e.PeriodFrom}, {"end", e.PeriodTo}} {
-		if d.value != "" && !isoDate.MatchString(d.value) {
-			return nil, fmt.Errorf("the period's %s %q is not YYYY-MM-DD", d.label, d.value)
-		}
-	}
-	if e.TotalHours <= 0 {
-		return nil, fmt.Errorf("the total needs more than 0 hours")
-	}
-	var changes []string
-	if e.PeriodFrom != s.Facts.PeriodFrom || e.PeriodTo != s.Facts.PeriodTo {
-		s.Facts.PeriodFrom, s.Facts.PeriodTo = e.PeriodFrom, e.PeriodTo
-		changes = append(changes, fmt.Sprintf("period to %s – %s", orQuestion(e.PeriodFrom), orQuestion(e.PeriodTo)))
-	}
-	if e.TotalHours != s.Facts.TotalHours {
-		changes = append(changes, fmt.Sprintf("total from %s to %s h", s.Facts.TotalHours, e.TotalHours))
-		s.Facts.TotalHours = e.TotalHours
-	}
-	if len(changes) == 0 {
-		return nil, nil
-	}
-	if s.Draft != nil {
-		if billable := billableIndexes(s.Draft.Lines); len(billable) == 1 {
-			q := int(s.Facts.Total())
-			s.Draft.Lines[billable[0]].Quantity = &q
-		}
-	}
-	s.Say(FromNote, "You changed the sheet: "+strings.Join(changes, "; ")+".")
-	return changes, nil
-}
-
-func orQuestion(s string) string {
-	if s == "" {
-		return "?"
-	}
-	return s
-}
-
 type LineEdit struct {
 	Description string
 	Hours       Hours

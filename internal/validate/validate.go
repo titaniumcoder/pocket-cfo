@@ -33,6 +33,17 @@ func Invoice(d Doc, cat *notes.NotesJson) error {
 	)
 }
 
+func BeforeTranslation(d Doc, cat *notes.NotesJson) error {
+	return errors.Join(
+		checkFilename(d),
+		checkDates(d),
+		checkDiscounts(d),
+		invoice.ValidatePrimaryLanguage(d.Inv),
+		checkRegime(d),
+		checkNote(d, cat),
+	)
+}
+
 func checkFilename(d Doc) error {
 	if d.Base == "" || d.Base == d.Inv.Number {
 		return nil

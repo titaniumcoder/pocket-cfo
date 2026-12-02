@@ -302,3 +302,19 @@ func TestRecipientReferences(t *testing.T) {
 }
 
 func intp(v int) *int { return &v }
+
+func TestADraftAwaitingTranslationPassesOnlyTheChecksBeforeTranslation(t *testing.T) {
+	d := atInvoice(t)
+	d.Inv.Status = invoice.InvoiceJsonStatusDraft
+	d.Inv.Lines[0].Description.Bg = nil
+	if err := Invoice(d, nil); err == nil {
+		t.Fatal("the full check must still demand the Bulgarian text")
+	}
+	if err := BeforeTranslation(d, nil); err != nil {
+		t.Errorf("BeforeTranslation = %v, want a draft without Bulgarian text accepted", err)
+	}
+	d.Inv.Lines[0].Description = invoice.LocalizedString{Bg: d.Inv.Lines[0].Description.Bg}
+	if err := BeforeTranslation(d, nil); err == nil {
+		t.Error("a line without text in the invoice's own language was accepted")
+	}
+}

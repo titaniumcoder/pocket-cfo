@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/atombender/go-jsonschema/pkg/types"
@@ -84,9 +85,17 @@ func LatestFor(invoices []*invoice.InvoiceJson, recipientNumber int) (*invoice.I
 }
 
 func NextNumber(invoices []*invoice.InvoiceJson) string {
+	numbers := make([]string, len(invoices))
+	for i, inv := range invoices {
+		numbers[i] = inv.Number
+	}
+	return NextNumberAfter(numbers)
+}
+
+func NextNumberAfter(numbers []string) string {
 	highest := 0
-	for _, inv := range invoices {
-		if m := numberPattern.FindStringSubmatch(inv.Number); m != nil {
+	for _, number := range numbers {
+		if m := numberPattern.FindStringSubmatch(strings.TrimSuffix(number, ".json")); m != nil {
 			if n, err := strconv.Atoi(m[1]); err == nil && n > highest {
 				highest = n
 			}

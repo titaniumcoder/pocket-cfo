@@ -165,3 +165,10 @@ func date(t *testing.T, s string) (d types.SerializableDate) {
 	d.Time = parsed
 	return d
 }
+
+func TestTheNextNumberCanComeFromTheRepoFileNames(t *testing.T) {
+	got := NextNumberAfter([]string{"INV-0000000001.json", "INV-0000000004.json", "README.md"})
+	if got != "INV-0000000005" {
+		t.Errorf("NextNumberAfter = %s, want INV-0000000005", got)
+	}
+}

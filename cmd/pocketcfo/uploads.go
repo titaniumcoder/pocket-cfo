@@ -738,7 +738,7 @@ func (s *server) handleUploadConfirm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if meta.Kind == timesheetKind {
-		http.Error(w, "that upload is a timesheet, not a statement", http.StatusConflict)
+		s.confirmTimesheet(w, r, meta)
 		return
 	}
 	if s.uploadJobs.running(meta.ID) {

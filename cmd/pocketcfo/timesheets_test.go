@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/base64"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +15,7 @@ import (
 	"time"
 
 	"github.com/titaniumcoder/pocket-cfo/internal/llm"
+	"github.com/titaniumcoder/pocket-cfo/schemas"
 )
 
 const timesheetAnswer = `{"client_name":"Musterfirma","recipient_number":2,"period_from":"2026-11-01","period_to":"2026-11-30",
@@ -331,5 +334,137 @@ func TestTheDraftCanBeEditedDirectly(t *testing.T) {
 	})
 	if bad.Code != http.StatusBadRequest {
 		t.Errorf("a due date before the issue date = %d, want 400", bad.Code)
+	}
+}
+
+type repoStub struct {
+	mu       sync.Mutex
+	invoices []string
+	puts     []putCall
+	putCode  int
+}
+
+func (rs *repoStub) serve(t *testing.T, s *server) {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		rs.mu.Lock()
+		defer rs.mu.Unlock()
+		path := strings.TrimPrefix(r.URL.Path, "/repos/datum/contents/")
+		switch {
+		case r.Method == http.MethodGet && path == "data/invoices":
+			var entries []map[string]string
+			for _, name := range rs.invoices {
+				entries = append(entries, map[string]string{"name": name, "type": "file"})
+			}
+			json.NewEncoder(w).Encode(entries)
+		case r.Method == http.MethodPut:
+			if rs.putCode != 0 {
+				w.WriteHeader(rs.putCode)
+				return
+			}
+			var body struct{ Content, Message, Sha string }
+			json.NewDecoder(r.Body).Decode(&body)
+			content, _ := base64.StdEncoding.DecodeString(body.Content)
+			rs.puts = append(rs.puts, putCall{Path: path, Body: string(content), Message: body.Message})
+			w.WriteHeader(http.StatusCreated)
+			io.WriteString(w, `{"content":{"sha":"newsha"}}`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	s.cfg.githubDataToken, s.cfg.repo, s.cfg.githubAPIURL = "gh-test", "datum", srv.URL
+}
+
+func readyTimesheet(t *testing.T, s *server) uploadMeta {
+	t.Helper()
+	s.llm, _ = sequenceParserStub(t, cleanSheet, `{"message":"ok","changes":{"title":"Example Project / November 2026","lines":[{"description":"Neue Beschreibung","hours":136}]}}`)
+	meta := uploadTimesheet(t, s, "november.pdf", []byte("%PDF"))
+	if !meta.Timesheet.ReadyToCommit() {
+		t.Fatalf("open = %+v", meta.Timesheet.OpenQuestions())
+	}
+	return meta
+}
+
+func TestConfirmCommitsTheDraftWithoutBulgarianTextForCIToTranslate(t *testing.T) {
+	s := timesheetServer(t, "", nil)
+	repo := &repoStub{invoices: []string{"INV-0000000001.json", "INV-0000000002.json"}}
+	repo.serve(t, s)
+	meta := readyTimesheet(t, s)
+
+	w := uploadsRequest(t, s, http.MethodPost, "/uploads/"+meta.ID+"/confirm", "admin", nil, "")
+	if w.Code != http.StatusSeeOther {
+		t.Fatalf("confirm = %d %s", w.Code, w.Body)
+	}
+	if len(repo.puts) != 1 {
+		t.Fatalf("puts = %+v, want exactly one", repo.puts)
+	}
+	put := repo.puts[0]
+	if put.Path != "data/invoices/INV-0000000003.json" || !strings.Contains(put.Message, "INV-0000000003") || !strings.Contains(put.Message, "november.pdf") {
+		t.Errorf("put = %s %q", put.Path, put.Message)
+	}
+	if err := schemas.Validate(schemas.Invoice, []byte(put.Body)); err != nil {
+		t.Errorf("the committed draft does not match the schema: %v", err)
+	}
+	if !strings.Contains(put.Body, `"status": "draft"`) || !strings.Contains(put.Body, "Neue Beschreibung") || strings.Contains(put.Body, `"bg": "Примерен`) {
+		t.Errorf("committed body:\n%s", put.Body)
+	}
+	meta, _ = s.uploads.load(meta.ID)
+	if meta.Status != importedStatus || meta.Timesheet.Committed != "INV-0000000003" {
+		t.Errorf("meta = %s / %q", meta.Status, meta.Timesheet.Committed)
+	}
+	if again := uploadsRequest(t, s, http.MethodPost, "/uploads/"+meta.ID+"/confirm", "admin", nil, ""); again.Code != http.StatusConflict || len(repo.puts) != 1 {
+		t.Errorf("a second confirm = %d with %d puts, want 409 and still one", again.Code, len(repo.puts))
+	}
+}
+
+func TestATakenNumberRenumbersTheDraftInsteadOfCommitting(t *testing.T) {
+	s := timesheetServer(t, "", nil)
+	repo := &repoStub{invoices: []string{"INV-0000000001.json", "INV-0000000002.json", "INV-0000000003.json"}}
+	repo.serve(t, s)
+	meta := readyTimesheet(t, s)
+	uploadsRequest(t, s, http.MethodPost, "/uploads/"+meta.ID+"/confirm", "admin", nil, "")
+	if len(repo.puts) != 0 {
+		t.Fatalf("committed %+v over a number the repo already has", repo.puts)
+	}
+	meta, _ = s.uploads.load(meta.ID)
+	if meta.Timesheet.Draft.Number != "INV-0000000004" {
+		t.Errorf("number = %s, want the repo's next INV-0000000004", meta.Timesheet.Draft.Number)
+	}
+	uploadsRequest(t, s, http.MethodPost, "/uploads/"+meta.ID+"/confirm", "admin", nil, "")
+	if len(repo.puts) != 1 || repo.puts[0].Path != "data/invoices/INV-0000000004.json" {
+		t.Errorf("puts = %+v", repo.puts)
+	}
+}
+
+func TestAFailedCommitIsReportedAndCanBeRetried(t *testing.T) {
+	s := timesheetServer(t, "", nil)
+	repo := &repoStub{invoices: []string{"INV-0000000001.json", "INV-0000000002.json"}, putCode: http.StatusConflict}
+	repo.serve(t, s)
+	meta := readyTimesheet(t, s)
+	uploadsRequest(t, s, http.MethodPost, "/uploads/"+meta.ID+"/confirm", "admin", nil, "")
+	meta, _ = s.uploads.load(meta.ID)
+	last := meta.Timesheet.Turns[len(meta.Timesheet.Turns)-1]
+	if meta.Timesheet.Committed != "" || !strings.Contains(last.Text, "Committing failed") {
+		t.Errorf("committed %q, last turn %q", meta.Timesheet.Committed, last.Text)
+	}
+}
+
+func TestConfirmWaitsForOpenQuestions(t *testing.T) {
+	s := timesheetServer(t, "", nil)
+	s.llm, _ = sequenceParserStub(t, timesheetAnswer, `{"message":"ok"}`)
+	meta := uploadTimesheet(t, s, "november.pdf", []byte("%PDF"))
+	repo := &repoStub{}
+	repo.serve(t, s)
+	if w := uploadsRequest(t, s, http.MethodPost, "/uploads/"+meta.ID+"/confirm", "admin", nil, ""); w.Code != http.StatusConflict {
+		t.Errorf("confirm with open doubts = %d, want 409", w.Code)
+	}
+}
+
+func TestConfirmWithoutWritesConfiguredIsRefused(t *testing.T) {
+	s2 := timesheetServer(t, "", nil)
+	meta2 := readyTimesheet(t, s2)
+	if w := uploadsRequest(t, s2, http.MethodPost, "/uploads/"+meta2.ID+"/confirm", "admin", nil, ""); w.Code != http.StatusServiceUnavailable {
+		t.Errorf("confirm without GITHUB_DATA_TOKEN = %d, want 503", w.Code)
 	}
 }

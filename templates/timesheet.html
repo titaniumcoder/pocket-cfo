@@ -132,6 +132,15 @@
       </div>
       {{if $editable}}<div class="inline-form"><button type="submit">Save changes</button></div>{{end}}
     </form>
+    {{if $.Session.Committed}}
+    <p class="section-note">Committed as <code>data/invoices/{{$.Session.Committed}}.json</code>. The data repo's pipeline translates it and renders the <code>-DRAFT.pdf</code>; flip it to <code>issued</code> there when you are happy.</p>
+    {{else}}
+    <form method="post" action="/uploads/{{$.Upload.ID}}/confirm" class="inline-form timesheet-confirm">
+      {{$open := len $.Session.OpenQuestions}}
+      <button type="submit"{{if or (not $.Session.ReadyToCommit) (not $.Writes) $.Thinking}} disabled{{end}}>Confirm — commit the draft</button>
+      {{if not $.Writes}}<span class="muted">GITHUB_DATA_TOKEN is not set</span>{{else if $open}}<span class="muted">{{$open}} open question{{if ne $open 1}}s{{end}} left in the conversation</span>{{end}}
+    </form>
+    {{end}}
   </section>
   {{end}}
 </main>

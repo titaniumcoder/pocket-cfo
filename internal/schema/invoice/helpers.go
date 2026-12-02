@@ -105,6 +105,21 @@ func ValidateLocalization(inv *InvoiceJson) error {
 	return errors.Join(problems...)
 }
 
+func ValidatePrimaryLanguage(inv *InvoiceJson) error {
+	var problems []error
+	for i, line := range inv.Lines {
+		if _, ok := line.Description.Get(inv.Language); !ok {
+			problems = append(problems, fmt.Errorf("line %d description: missing %q text", i+1, inv.Language))
+		}
+	}
+	for i, d := range inv.Discounts {
+		if _, ok := d.Label.Get(inv.Language); !ok {
+			problems = append(problems, fmt.Errorf("discount %d label: missing %q text", i+1, inv.Language))
+		}
+	}
+	return errors.Join(problems...)
+}
+
 func (ls LocalizedString) Require(lang InvoiceJsonLanguage) (primary, secondary string, err error) {
 	primary, ok := ls.Get(lang)
 	if !ok {

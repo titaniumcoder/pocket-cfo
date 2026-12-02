@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/titaniumcoder/pocket-cfo/internal/api"
 	"github.com/titaniumcoder/pocket-cfo/internal/draft"
 	"github.com/titaniumcoder/pocket-cfo/internal/llm"
 	"github.com/titaniumcoder/pocket-cfo/internal/money"
@@ -21,7 +23,9 @@ import (
 	"github.com/titaniumcoder/pocket-cfo/internal/schema/notes"
 	"github.com/titaniumcoder/pocket-cfo/internal/stats"
 	"github.com/titaniumcoder/pocket-cfo/internal/timesheet"
+	"github.com/titaniumcoder/pocket-cfo/internal/validate"
 	"github.com/titaniumcoder/pocket-cfo/internal/webui"
+	"github.com/titaniumcoder/pocket-cfo/schemas"
 )
 
 const timesheetKind = "timesheet"
@@ -525,4 +529,72 @@ func (s *server) handleTimesheetDraft(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, "/uploads/"+meta.ID+"#invoice", http.StatusSeeOther)
+}
+
+const repoInvoicesDir = "data/invoices"
+
+func (s *server) confirmTimesheet(w http.ResponseWriter, r *http.Request, meta uploadMeta) {
+	if s.uploadJobs.running(meta.ID) {
+		http.Error(w, "still working on that timesheet; wait for it to finish", http.StatusConflict)
+		return
+	}
+	session := meta.Timesheet
+	if session == nil || !session.ReadyToCommit() {
+		http.Error(w, "the draft is not ready: settle every open question first", http.StatusConflict)
+		return
+	}
+	svc := s.apiService()
+	if svc.Store == nil {
+		http.Error(w, "writes are not configured — set GITHUB_DATA_TOKEN to commit the draft", http.StatusServiceUnavailable)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), apiRequestTimeout)
+	defer cancel()
+	taken, err := svc.Store.List(ctx, repoInvoicesDir)
+	if err != nil && !errors.Is(err, api.ErrNotFound) {
+		serverError(w, r, "listing "+repoInvoicesDir, err)
+		return
+	}
+	if next := draft.NextNumberAfter(taken); next != session.Draft.Number {
+		session.Say(timesheet.FromNote, fmt.Sprintf("%s is no longer the next number in the data repo, so the draft is now %s. Check it and confirm again.", session.Draft.Number, next))
+		session.Draft.Number = next
+		s.saveTimesheet(w, r, meta, false)
+		return
+	}
+	raw, err := s.checkedDraft(session)
+	if err != nil {
+		http.Error(w, "the draft would not validate: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+	path := repoInvoicesDir + "/" + session.Draft.Number + ".json"
+	message := fmt.Sprintf("invoices: draft %s from timesheet %s", session.Draft.Number, meta.Name)
+	if _, err := svc.Store.Put(ctx, path, raw, "", message); err != nil {
+		session.Say(timesheet.FromNote, "Committing failed: "+err.Error()+". Confirm again to retry.")
+		s.saveTimesheet(w, r, meta, false)
+		return
+	}
+	session.Committed = session.Draft.Number
+	session.Say(timesheet.FromNote, fmt.Sprintf("Committed %s as a draft. The data repo's pipeline translates and renders it.", path))
+	meta.Status, meta.ImportedTo = importedStatus, []string{session.Draft.Number}
+	log.Printf("uploads: %s committed as %s", meta.Name, path)
+	s.saveTimesheet(w, r, meta, false)
+}
+
+func (s *server) checkedDraft(session *timesheetUpload) ([]byte, error) {
+	raw, err := draft.Marshal(session.Draft)
+	if err != nil {
+		return nil, err
+	}
+	if err := schemas.Validate(schemas.Invoice, raw); err != nil {
+		return nil, err
+	}
+	var cat notes.NotesJson
+	if err := readJSON(catalogNotesPath(), &cat); err != nil {
+		return nil, err
+	}
+	var back invoice.InvoiceJson
+	if err := json.Unmarshal(raw, &back); err != nil {
+		return nil, err
+	}
+	return raw, validate.BeforeTranslation(validate.Doc{Base: back.Number, Inv: &back}, &cat)
 }

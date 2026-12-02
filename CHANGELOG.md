@@ -26,6 +26,10 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
   you correct any misread value or pick another client; the conversation in the middle;
   and the proposed invoice at the bottom, with its title, dates, hours and rates
   editable and the totals worked out.
+- Confirming a settled timesheet commits its draft to `data/invoices/` in the data repo,
+  numbered after what the repo already holds; a number taken in the meantime moves the
+  draft to the next one and asks you to confirm again. The pipeline translates and
+  renders it like a hand-written draft.
 
 ## [5.2.2] - 2026-12-01
 

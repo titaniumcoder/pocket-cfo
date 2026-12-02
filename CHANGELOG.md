@@ -13,6 +13,8 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 - A recipient can carry a `billing_email` beside its contact `email`. The invoicing
   dashboard shows it under the contact address. It falls back to `email` when absent and
   never logs in to the client portal.
+- `pocket-cfo-ctl new <recipient>` writes the next draft invoice for a client, continued
+  from its most recent invoice, with the next number, today's dates and fresh snapshots.
 
 ## [5.2.2] - 2026-12-01
 

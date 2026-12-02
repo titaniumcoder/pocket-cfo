@@ -221,9 +221,14 @@ dev-time generator ignores but the runtime validator does not. It keeps its plac
 line order, contributes nothing to subtotal, VAT or totals, and splits across pages like
 text rather than like a row that must stay whole.
 
-`pocket-cfo-ctl new --recipient 7` stubs the file: recipient snapshot, next number, due date
-from `payment_terms_days`, resolved tax regime and note. You type only the lines, then
-flip `status` to `issued` when you're happy.
+`pocket-cfo-ctl new 7` writes the next draft for recipient 7, continued from that
+client's most recent invoice: the title, lines, rates, currency, language and discounts
+carry over; the number is the next gapless one; the issue date is today (or `--date`) and
+the due date follows from `payment_terms_days`; the issuer and recipient snapshots are
+refreshed from `issuer.json` and `recipients/`; the tax regime is resolved again and its
+note taken from the catalog. You change the hours and the title, then flip `status` to
+`issued` when you're happy. A client with no invoice yet is refused: its first invoice is
+written by hand, because there is nothing to continue from.
 `pocket-cfo-ctl duplicate --invoice 1` duplicates the given invoice but updates recipient and issuer, invoice next number and due date of course
 from `payment_terms_days`, resolved tax regime and note. You type only the lines, then
 flip `status` to `issued` when you're happy.
@@ -1290,7 +1295,6 @@ What remains is additive, and each item is deferred for a reason rather than pen
 - **Annulment** (§3.7), when the first one actually happens — schema, validators,
   `-ANUL.pdf`, stats exclusion. Confirm the annulment-versus-credit-note split with the
   accountant then; guessing at it now would bake in the wrong one.
-- **`pocket-cfo-ctl new` scaffolding**, once it is clear what it should fill in.
 - **DeepL as a PR-opening workflow**, and **VIES plus monthly reports**.
 
 ---

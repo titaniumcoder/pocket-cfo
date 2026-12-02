@@ -9,7 +9,6 @@ var plannedCommands = []struct {
 	name string
 	desc string
 }{
-	{"new", "stub a new invoice from a recipient"},
 	{"duplicate", "duplicate an existing invoice"},
 	{"index", "build build/index.json and build/stats.json"},
 }
@@ -21,6 +20,7 @@ var commands = map[string]func([]string) int{
 	"delete":    runDelete,
 	"prune":     runPrune,
 	"validate":  runValidate,
+	"new":       runNew,
 	"invoices":  runInvoices,
 	"budget":    runBudget,
 	"actuals":   runActuals,
@@ -59,6 +59,8 @@ func runHelp(_ []string) int {
 	fmt.Println("  help        show this help message")
 	fmt.Println("  render      render invoice PDFs (see 'render -h')")
 	fmt.Println("  translate   fill missing Bulgarian text on draft invoices via DeepL")
+	fmt.Println("  new         write the next draft invoice for a client, continued from its")
+	fmt.Println("              most recent invoice ('new [--date YYYY-MM-DD] <recipient-number>')")
 	fmt.Println("  delete      delete a draft invoice and its build artifacts (see 'delete -h')")
 	fmt.Println("  prune       remove build/*-DRAFT.pdf relics whose JSON no longer exists (see 'prune -h')")
 	fmt.Println("  validate    validate a data checkout — recipients, invoices, issuer.json,")

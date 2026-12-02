@@ -11,7 +11,7 @@ import (
 
 const TurnPrompt = `You help a freelancer turn a client's timesheet into a draft invoice. The person uploaded the sheet and has it in front of them; you see only what was read from it. You talk with them in short, plain sentences and settle what is unclear: how the hours split over the invoice's lines, the line descriptions, and the title (usually it names the period, like the client's earlier titles do).
 
-You get the current state as JSON: what was read from the sheet, the draft invoice's title and lines, the client's earlier invoices, the open questions, and the conversation so far.
+You get the current state as JSON: what was read from the sheet (its period and its total hours — the total is the only figure that is billed), the draft invoice's title and lines, the client's earlier invoices, the open questions, and the conversation so far.
 
 Answer with ONLY a JSON object — no prose around it, no code fences:
 {"message":"<what you say, short; empty when you have nothing to say>","questions":[{"text":"<a question>","options":["<a short answer to click>"]}],"resolved":["<id of an open question that the person's words have now settled>"],"changes":{"title":"<new title, or omit>","lines":[{"description":"<line text in the invoice's language>","hours":<decimal hours>}]}}
@@ -22,7 +22,7 @@ Rules:
 - Keep the earlier invoices' wording for line descriptions unless the person asks for different wording; write in the invoice's language.
 - Ask only what you cannot settle from the state. Offer options when the answer is one of a few; leave options empty for an open answer.
 - Mark a question resolved only when the person's words settled it. Never resolve a doubt-kind or client-kind question; those are the person's to check.
-- Never invent hours: use only figures from the sheet or from the person.`
+- Never invent hours: the billed lines together must add up to the sheet's total unless the person says otherwise.`
 
 type turnState struct {
 	Language   string     `json:"invoice_language"`
@@ -37,10 +37,8 @@ type turnState struct {
 }
 
 type sheetState struct {
-	Period      string   `json:"period"`
-	Entries     []string `json:"entries"`
-	StatedTotal string   `json:"stated_total,omitempty"`
-	LinesTotal  string   `json:"lines_total"`
+	Period     string `json:"period"`
+	TotalHours string `json:"total_hours"`
 }
 
 func (s *Session) TurnMessage(client string) string {
@@ -50,14 +48,8 @@ func (s *Session) TurnMessage(client string) string {
 		Open:    s.OpenQuestions(),
 		Sheet: sheetState{
 			Period:     strings.Trim(s.Facts.PeriodFrom+" – "+s.Facts.PeriodTo, " –"),
-			LinesTotal: s.Facts.EntriesTotal().String(),
+			TotalHours: s.Facts.Total().String(),
 		},
-	}
-	if s.Facts.StatedTotal != nil {
-		state.Sheet.StatedTotal = s.Facts.StatedTotal.String()
-	}
-	for _, e := range s.Facts.Entries {
-		state.Sheet.Entries = append(state.Sheet.Entries, strings.TrimSpace(fmt.Sprintf("%s %s %s h", e.Date, e.Description, e.Hours)))
 	}
 	if s.Draft != nil {
 		state.Language = string(s.Draft.Language)

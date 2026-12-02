@@ -38,7 +38,7 @@ func started(t *testing.T, draft *invoice.InvoiceJson, facts Facts) *Session {
 }
 
 func TestASingleLineInvoiceTakesTheSheetsTotalStraightAway(t *testing.T) {
-	s := started(t, oneLineDraft(), Facts{StatedTotal: ptr(Hours(13600))})
+	s := started(t, oneLineDraft(), Facts{TotalHours: 13600})
 	if got := *s.Draft.Lines[0].Quantity; got != 13600 {
 		t.Errorf("quantity = %d, want 13600", got)
 	}
@@ -48,7 +48,7 @@ func TestASingleLineInvoiceTakesTheSheetsTotalStraightAway(t *testing.T) {
 }
 
 func TestEveryDoubtMustBeCheckedBeforeConfirming(t *testing.T) {
-	s := started(t, oneLineDraft(), Facts{StatedTotal: ptr(Hours(13600)), Doubts: []string{"line 2: the 4 could be a 9"}})
+	s := started(t, oneLineDraft(), Facts{TotalHours: 13600, Doubts: []string{"line 2: the 4 could be a 9"}})
 	open := s.OpenQuestions()
 	if len(open) != 1 || open[0].Kind != KindDoubt || s.ReadyToCommit() {
 		t.Fatalf("open = %+v, want the doubt as a question that blocks confirm", open)
@@ -66,7 +66,7 @@ func TestEveryDoubtMustBeCheckedBeforeConfirming(t *testing.T) {
 }
 
 func TestSeveralLinesAskHowTheHoursSplit(t *testing.T) {
-	s := started(t, twoLineDraft(), Facts{StatedTotal: ptr(Hours(13600))})
+	s := started(t, twoLineDraft(), Facts{TotalHours: 13600})
 	open := s.OpenQuestions()
 	if len(open) != 1 || !strings.Contains(open[0].Text, "136.00") || s.ReadyToCommit() {
 		t.Fatalf("open = %+v", open)
@@ -99,7 +99,7 @@ func TestAClientWithoutHistoryStopsTheConversation(t *testing.T) {
 }
 
 func TestTheModelCanSplitLinesButNeverTouchARate(t *testing.T) {
-	s := started(t, twoLineDraft(), Facts{StatedTotal: ptr(Hours(13600))})
+	s := started(t, twoLineDraft(), Facts{TotalHours: 13600})
 	split := s.OpenQuestions()[0]
 	s.Answer(split.ID, "126 on operations, 10 on standby")
 	reply, err := DecodeReply(`{"message":"Done.","resolved":["` + split.ID + `"],
@@ -135,7 +135,7 @@ func TestTheModelCanSplitLinesButNeverTouchARate(t *testing.T) {
 }
 
 func TestMoreLinesThanTheTemplateRepeatTheLastBilledLinesRate(t *testing.T) {
-	s := started(t, oneLineDraft(), Facts{StatedTotal: ptr(Hours(1000))})
+	s := started(t, oneLineDraft(), Facts{TotalHours: 1000})
 	reply, _ := DecodeReply(`{"changes":{"lines":[{"description":"A","hours":4},{"description":"B","hours":6},{"description":"C","hours":0}]}}`)
 	s.TakeReply(reply)
 	if len(s.Draft.Lines) != 2 || *s.Draft.Lines[1].UnitPrice != 7500 || *s.Draft.Lines[1].Quantity != 600 {
@@ -148,7 +148,7 @@ func TestMoreLinesThanTheTemplateRepeatTheLastBilledLinesRate(t *testing.T) {
 }
 
 func TestTheModelCannotSettleWhatIsThePersonsToCheck(t *testing.T) {
-	s := started(t, oneLineDraft(), Facts{StatedTotal: ptr(Hours(100)), Doubts: []string{"smudge"}})
+	s := started(t, oneLineDraft(), Facts{TotalHours: 100, Doubts: []string{"smudge"}})
 	doubt := s.OpenQuestions()[0]
 	reply, _ := DecodeReply(`{"resolved":["` + doubt.ID + `"]}`)
 	s.TakeReply(reply)
@@ -158,7 +158,7 @@ func TestTheModelCannotSettleWhatIsThePersonsToCheck(t *testing.T) {
 }
 
 func TestAnsweringTwiceOrNothingIsRefused(t *testing.T) {
-	s := started(t, oneLineDraft(), Facts{StatedTotal: ptr(Hours(100)), Doubts: []string{"smudge"}})
+	s := started(t, oneLineDraft(), Facts{TotalHours: 100, Doubts: []string{"smudge"}})
 	id := s.OpenQuestions()[0].ID
 	if _, err := s.Answer(id, "  "); err == nil {
 		t.Error("an empty answer was accepted")
@@ -173,10 +173,9 @@ func TestAnsweringTwiceOrNothingIsRefused(t *testing.T) {
 }
 
 func TestTheTurnMessageCarriesTheStateTheModelNeeds(t *testing.T) {
-	s := started(t, twoLineDraft(), Facts{PeriodFrom: "2026-11-01", PeriodTo: "2026-11-30", StatedTotal: ptr(Hours(13600)),
-		Entries: []Entry{{Date: "2026-11-03", Description: "Ops", Hours: 6000}}})
+	s := started(t, twoLineDraft(), Facts{PeriodFrom: "2026-11-01", PeriodTo: "2026-11-30", TotalHours: 13600})
 	msg := s.TurnMessage("Musterfirma GmbH (#2)")
-	for _, want := range []string{`"invoice_language": "de"`, "2026-11-01 – 2026-11-30", "Bereitschaft", `"rate": "75.00"`, "How should the 136.00 h split", "INV-0000000002", "Ops 60.00 h"} {
+	for _, want := range []string{`"invoice_language": "de"`, "2026-11-01 – 2026-11-30", "Bereitschaft", `"rate": "75.00"`, "How should the 136.00 h split", "INV-0000000002", `"total_hours": "136.00"`} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("turn message is missing %q:\n%s", want, msg)
 		}
@@ -184,7 +183,7 @@ func TestTheTurnMessageCarriesTheStateTheModelNeeds(t *testing.T) {
 }
 
 func TestChangingTheClientRetiresTheOldDraftsQuestionsButKeepsDoubts(t *testing.T) {
-	s := started(t, twoLineDraft(), Facts{StatedTotal: ptr(Hours(13600)), Doubts: []string{"smudge"}})
+	s := started(t, twoLineDraft(), Facts{TotalHours: 13600, Doubts: []string{"smudge"}})
 	if len(s.OpenQuestions()) != 2 {
 		t.Fatalf("open = %+v, want the split and the doubt", s.OpenQuestions())
 	}

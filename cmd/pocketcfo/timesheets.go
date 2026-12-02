@@ -455,7 +455,7 @@ func (s *server) handleTimesheetFacts(w http.ResponseWriter, r *http.Request) {
 		s.saveTimesheet(w, r, meta, session.Draft != nil)
 		return
 	}
-	edit, err := factsEditFrom(r, len(session.Facts.Entries))
+	edit, err := factsEditFrom(r)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
@@ -468,26 +468,16 @@ func (s *server) handleTimesheetFacts(w http.ResponseWriter, r *http.Request) {
 	s.saveTimesheet(w, r, meta, len(changes) > 0 && session.Draft != nil)
 }
 
-func factsEditFrom(r *http.Request, entries int) (timesheet.FactsEdit, error) {
-	edit := timesheet.FactsEdit{
+func factsEditFrom(r *http.Request) (timesheet.FactsEdit, error) {
+	total, err := timesheet.ParseHours(r.FormValue("total_hours"))
+	if err != nil {
+		return timesheet.FactsEdit{}, err
+	}
+	return timesheet.FactsEdit{
 		PeriodFrom: strings.TrimSpace(r.FormValue("period_from")),
 		PeriodTo:   strings.TrimSpace(r.FormValue("period_to")),
-	}
-	if total := strings.TrimSpace(r.FormValue("stated_total")); total != "" {
-		h, err := timesheet.ParseHours(total)
-		if err != nil {
-			return edit, err
-		}
-		edit.StatedTotal = &h
-	}
-	for i := 0; i < entries; i++ {
-		h, err := timesheet.ParseHours(r.FormValue(fmt.Sprintf("entry-%d", i)))
-		if err != nil {
-			return edit, fmt.Errorf("sheet line %d: %v", i+1, err)
-		}
-		edit.EntryHours = append(edit.EntryHours, h)
-	}
-	return edit, nil
+		TotalHours: total,
+	}, nil
 }
 
 func (s *server) handleTimesheetDraft(w http.ResponseWriter, r *http.Request) {

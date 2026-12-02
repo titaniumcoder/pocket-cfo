@@ -16,14 +16,15 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 - `pocket-cfo-ctl new <recipient>` writes the next draft invoice for a client, continued
   from its most recent invoice, with the next number, today's dates and fresh snapshots.
 - The uploads page takes timesheets: a client's PDF, Excel (.xlsx) or photographed hour
-  sheet is read into client, period and hours, shown on its own page with every doubt the
-  reading raised, such as a stated total the lines do not add up to.
+  sheet is read into client, period and total hours, shown on its own page with every
+  doubt the reading raised. Only the sheet's total is billed; its individual lines are not
+  read.
 - A read timesheet opens a short conversation on its page: the app starts a draft from
   the client's last invoice, asks how to settle what is unclear, and you answer by
   clicking an option or typing. Every doubt must be checked by you, and the model can
   change only the title and the lines' descriptions and hours, never a rate.
 - The timesheet page has three parts: what was read from the sheet at the top, where
-  you correct any misread value or pick another client; the conversation in the middle;
+  you correct the client, the period or the total; the conversation in the middle;
   and the proposed invoice at the bottom, with its title, dates, hours and rates
   editable and the totals worked out.
 - Confirming a settled timesheet commits its draft to `data/invoices/` in the data repo,

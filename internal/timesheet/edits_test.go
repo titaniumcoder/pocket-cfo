@@ -22,40 +22,35 @@ func TestHoursAndAmountsAcceptTheWayTheyAreTyped(t *testing.T) {
 	}
 }
 
-func TestCorrectingTheSheetMovesAOneLineDraftAlong(t *testing.T) {
-	s := started(t, oneLineDraft(), Facts{Entries: []Entry{{Hours: 6000}, {Hours: 7400}}, StatedTotal: ptr(Hours(13600))})
-	changes, err := s.EditFacts(FactsEdit{PeriodFrom: "2026-11-01", PeriodTo: "2026-11-30", EntryHours: []Hours{6000, 7600}, StatedTotal: ptr(Hours(13600))})
+func TestCorrectingTheTotalMovesAOneLineDraftAlong(t *testing.T) {
+	s := started(t, oneLineDraft(), Facts{TotalHours: 13600})
+	changes, err := s.EditFacts(FactsEdit{PeriodFrom: "2026-11-01", PeriodTo: "2026-11-30", TotalHours: 13950})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(changes) != 2 || *s.Draft.Lines[0].Quantity != 13600 {
+	if len(changes) != 2 || *s.Draft.Lines[0].Quantity != 13950 {
 		t.Errorf("changes = %v, quantity %d", changes, *s.Draft.Lines[0].Quantity)
 	}
-	s.EditFacts(FactsEdit{PeriodFrom: "2026-11-01", PeriodTo: "2026-11-30", EntryHours: []Hours{6000, 7600}})
-	if *s.Draft.Lines[0].Quantity != 13600 || s.Facts.StatedTotal != nil {
-		t.Error("clearing the stated total must fall back to the lines' sum")
-	}
 	last := s.Turns[len(s.Turns)-1]
-	if last.From != FromNote || !strings.Contains(last.Text, "no stated total") {
+	if last.From != FromNote || !strings.Contains(last.Text, "total from 136.00 to 139.50 h") {
 		t.Errorf("last turn = %+v", last)
 	}
 }
 
 func TestASheetEditThatChangesNothingSaysNothing(t *testing.T) {
-	s := started(t, oneLineDraft(), Facts{Entries: []Entry{{Hours: 100}}})
+	s := started(t, oneLineDraft(), Facts{TotalHours: 100})
 	before := len(s.Turns)
-	changes, err := s.EditFacts(FactsEdit{EntryHours: []Hours{100}})
+	changes, err := s.EditFacts(FactsEdit{TotalHours: 100})
 	if err != nil || changes != nil || len(s.Turns) != before {
 		t.Errorf("changes = %v, err %v, turns %d → %d", changes, err, before, len(s.Turns))
 	}
 }
 
 func TestBadSheetEditsAreRefused(t *testing.T) {
-	s := started(t, oneLineDraft(), Facts{Entries: []Entry{{Hours: 100}}})
+	s := started(t, oneLineDraft(), Facts{TotalHours: 100})
 	for _, e := range []FactsEdit{
-		{PeriodFrom: "1.11.2026", EntryHours: []Hours{100}},
-		{EntryHours: []Hours{0}},
-		{EntryHours: []Hours{100, 200}},
+		{PeriodFrom: "1.11.2026", TotalHours: 100},
+		{TotalHours: 0},
 	} {
 		if _, err := s.EditFacts(e); err == nil {
 			t.Errorf("edit %+v was accepted", e)
@@ -64,7 +59,7 @@ func TestBadSheetEditsAreRefused(t *testing.T) {
 }
 
 func TestThePersonMayChangeEverythingOnTheDraftIncludingTheRate(t *testing.T) {
-	s := started(t, twoLineDraft(), Facts{StatedTotal: ptr(Hours(13600))})
+	s := started(t, twoLineDraft(), Facts{TotalHours: 13600})
 	changes, err := s.EditDraft(DraftEdit{
 		Title: "Musterfirma / November 2026", IssueDate: "2026-12-01", DueDate: "2026-12-31",
 		Lines: []LineEdit{{Description: "Betrieb und Weiterentwicklung", Hours: 12600, Rate: 8000}, {Description: "Rufbereitschaft", Hours: 1000, Rate: 5000}},
@@ -85,7 +80,7 @@ func TestThePersonMayChangeEverythingOnTheDraftIncludingTheRate(t *testing.T) {
 }
 
 func TestBadDraftEditsAreRefused(t *testing.T) {
-	s := started(t, oneLineDraft(), Facts{StatedTotal: ptr(Hours(100))})
+	s := started(t, oneLineDraft(), Facts{TotalHours: 100})
 	line := []LineEdit{{Hours: 100, Rate: 7500}}
 	for _, e := range []DraftEdit{
 		{Title: "x", IssueDate: "2026-12-10", DueDate: "2026-12-01", Lines: line},

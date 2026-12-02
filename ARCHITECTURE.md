@@ -1291,15 +1291,17 @@ or a photo of a signed paper sheet. It ends as a draft invoice committed to
 proposed invoice.
 
 **The first read.** The model sees the document once, with the client list, and returns
-the client, the period, one entry per line and the total the sheet itself states.
-`internal/timesheet` keeps hours as integer hundredths, the same unit as an invoice
-line's `quantity`, and checks what it can without the model: the client must exist, the
-dates must parse, and the lines must add up to the stated total. Each miss becomes a
-*doubt*, never a guess. A spreadsheet is turned into cell text with `archive/zip` and
+three things: the client, the period, and the total hours the sheet states. The total is
+the only figure that is billed. The sheet's individual lines are deliberately not read:
+the signed sheet's total is what the client has on record, so it is the only number that
+matters. `internal/timesheet` keeps hours as integer hundredths, the same unit as an
+invoice line's `quantity`, and checks what it can without the model: the client must
+exist and the dates must parse. Each miss becomes a *doubt*, never a guess, and so does
+a total the model had to add up itself because the sheet printed none. A spreadsheet is turned into cell text with `archive/zip` and
 `encoding/xml` before the model sees it, because `.xlsx` is just zipped XML and no
 dependency is needed to read it. Later turns never see the document again: you have the
-sheet in front of you, so a misread value is corrected in the top part of the page, not
-re-read.
+sheet in front of you, so a misread client, period or total is corrected in the top part
+of the page, not re-read.
 
 **The draft continues the client's last invoice.** `internal/draft` (also behind
 `pocket-cfo-ctl new`, §3.3) copies that invoice's title, lines, rates, currency and

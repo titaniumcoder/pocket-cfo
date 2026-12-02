@@ -19,8 +19,7 @@ import (
 )
 
 const timesheetAnswer = `{"client_name":"Musterfirma","recipient_number":2,"period_from":"2026-11-01","period_to":"2026-11-30",
-	"entries":[{"date":"2026-11-03","description":"Ops","hours":60},{"date":"2026-11-20","description":"Dev","hours":74}],
-	"total_hours":136,"doubts":["line 2: the 4 could be a 9"]}`
+	"total_hours":136,"doubts":["the total's 3 could be an 8"]}`
 
 func timesheetServer(t *testing.T, answer string, github map[string][]byte) *server {
 	t.Helper()
@@ -76,18 +75,15 @@ func TestATimesheetIsReadIntoClientPeriodAndHours(t *testing.T) {
 		t.Fatalf("meta = %+v", meta)
 	}
 	f := meta.Timesheet.Facts
-	if f.RecipientNumber != 2 || f.Total() != 13600 || f.EntriesTotal() != 13400 {
+	if f.RecipientNumber != 2 || f.Total() != 13600 || len(f.Doubts) != 1 {
 		t.Errorf("facts = %+v", f)
-	}
-	if len(f.Doubts) != 2 {
-		t.Errorf("doubts = %v, want the model's own plus the 136 vs 134 mismatch", f.Doubts)
 	}
 
 	page := uploadsRequest(t, s, http.MethodGet, "/uploads/"+meta.ID, "admin", nil, "")
 	if page.Code != http.StatusOK {
 		t.Fatalf("GET /uploads/%s = %d", meta.ID, page.Code)
 	}
-	for _, want := range []string{"november.pdf", "Musterfirma GmbH (#2)", "2026-11-01", "136.00", "could be a 9", "74.00"} {
+	for _, want := range []string{"november.pdf", "Musterfirma GmbH (#2)", "2026-11-01", "136.00", "could be an 8"} {
 		if !strings.Contains(page.Body.String(), want) {
 			t.Errorf("the timesheet page is missing %q", want)
 		}
@@ -184,7 +180,7 @@ func waitIdle(t *testing.T, s *server, id string) uploadMeta {
 	return uploadMeta{}
 }
 
-const cleanSheet = `{"client_name":"Musterfirma","recipient_number":2,"period_from":"2026-11-01","period_to":"2026-11-30","entries":[{"hours":136}],"total_hours":136}`
+const cleanSheet = `{"client_name":"Musterfirma","recipient_number":2,"period_from":"2026-11-01","period_to":"2026-11-30","total_hours":136}`
 
 func TestAfterTheReadTheModelProposesTheTitleAndTheDraftIsReady(t *testing.T) {
 	s := timesheetServer(t, "", nil)
@@ -212,7 +208,7 @@ func TestAfterTheReadTheModelProposesTheTitleAndTheDraftIsReady(t *testing.T) {
 
 func TestPickingAClientStartsTheDraft(t *testing.T) {
 	s := timesheetServer(t, "", nil)
-	s.llm, _ = sequenceParserStub(t, `{"client_name":"MF","recipient_number":null,"entries":[{"hours":10}]}`, `{"message":"Ready."}`)
+	s.llm, _ = sequenceParserStub(t, `{"client_name":"MF","recipient_number":null,"total_hours":10}`, `{"message":"Ready."}`)
 	meta := uploadTimesheet(t, s, "november.pdf", []byte("%PDF"))
 	open := meta.Timesheet.OpenQuestions()
 	if meta.Timesheet.Draft != nil || len(open) != 1 || open[0].Kind != "client" {
@@ -239,7 +235,7 @@ func TestAClientWithoutInvoicesGetsNoDraftOnThePage(t *testing.T) {
 		"is_business": true, "language": "de", "payment_terms_days": 14,
 		"address": map[string]any{"line1": "Street 1", "postal_code": "1000", "city": "Vienna", "country_code": "AT"},
 	})
-	s.llm, _ = sequenceParserStub(t, `{"recipient_number":3,"entries":[{"hours":10}]}`)
+	s.llm, _ = sequenceParserStub(t, `{"recipient_number":3,"total_hours":10}`)
 	meta := uploadTimesheet(t, s, "november.pdf", []byte("%PDF"))
 	if meta.Timesheet.Draft != nil || !strings.Contains(meta.Timesheet.Stopped, "Fresh GmbH has no invoice yet") {
 		t.Errorf("session = %+v", meta.Timesheet)
@@ -277,14 +273,13 @@ func TestNothingCanBeSaidWhileTheModelIsThinking(t *testing.T) {
 	}
 }
 
-func TestCorrectingTheSheetUpdatesTheDraftAndLetsTheModelReact(t *testing.T) {
+func TestCorrectingTheTotalUpdatesTheDraftAndLetsTheModelReact(t *testing.T) {
 	s := timesheetServer(t, "", nil)
 	var prompts *[]string
 	s.llm, prompts = sequenceParserStub(t, timesheetAnswer, `{"message":"ok"}`, `{"message":"Noted the correction."}`)
 	meta := uploadTimesheet(t, s, "november.pdf", []byte("%PDF"))
 	w := postForm(t, s, "/uploads/"+meta.ID+"/facts", url.Values{
-		"client": {"2"}, "period_from": {"2026-11-01"}, "period_to": {"2026-11-30"},
-		"stated_total": {""}, "entry-0": {"60"}, "entry-1": {"79,5"},
+		"client": {"2"}, "period_from": {"2026-11-01"}, "period_to": {"2026-11-30"}, "total_hours": {"139,5"},
 	})
 	if w.Code != http.StatusSeeOther {
 		t.Fatalf("facts = %d %s", w.Code, w.Body)
@@ -293,7 +288,7 @@ func TestCorrectingTheSheetUpdatesTheDraftAndLetsTheModelReact(t *testing.T) {
 	if got := *meta.Timesheet.Draft.Lines[0].Quantity; got != 13950 {
 		t.Errorf("quantity = %d, want the corrected 139.50 h on the one line", got)
 	}
-	if len(*prompts) != 3 || !strings.Contains((*prompts)[2], "sheet line 2 from 74.00 to 79.50 h") {
+	if len(*prompts) != 3 || !strings.Contains((*prompts)[2], "total from 136.00 to 139.50 h") {
 		t.Errorf("the model must hear about the correction; prompts = %d", len(*prompts))
 	}
 }

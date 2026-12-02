@@ -36,19 +36,9 @@
         </dd>
         <dt>Period</dt>
         <dd><input type="date" name="period_from" value="{{$.Facts.PeriodFrom}}"{{if not $editable}} disabled{{end}}> – <input type="date" name="period_to" value="{{$.Facts.PeriodTo}}"{{if not $editable}} disabled{{end}}></dd>
-        <dt>Stated total</dt>
-        <dd><input type="text" inputmode="decimal" name="stated_total" class="hours" value="{{with $.Facts.StatedTotal}}{{.}}{{end}}" placeholder="none"{{if not $editable}} disabled{{end}}> h <span class="muted">· lines add up to {{$.Facts.EntriesTotal}} h</span></dd>
+        <dt>Total hours</dt>
+        <dd><input type="text" inputmode="decimal" name="total_hours" class="hours" value="{{$.Facts.TotalHours}}" required{{if not $editable}} disabled{{end}}> h</dd>
       </dl>
-      {{if $.Facts.Entries}}
-      <div class="table-wrap">
-        <table class="data">
-          <thead><tr><th>Date</th><th>Description</th><th class="num">Hours</th></tr></thead>
-          <tbody>
-            {{range $i, $e := $.Facts.Entries}}<tr><td>{{$e.Date}}</td><td>{{$e.Description}}</td><td class="num"><input type="text" inputmode="decimal" name="entry-{{$i}}" class="hours" value="{{$e.Hours}}"{{if not $editable}} disabled{{end}}></td></tr>{{end}}
-          </tbody>
-        </table>
-      </div>
-      {{end}}
       {{if $editable}}<div class="inline-form"><button type="submit">Save corrections</button></div>{{end}}
     </form>
     {{end}}

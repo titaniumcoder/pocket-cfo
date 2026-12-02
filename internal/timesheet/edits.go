@@ -36,44 +36,28 @@ func parseDecimal(text string) (float64, error) {
 }
 
 type FactsEdit struct {
-	PeriodFrom  string
-	PeriodTo    string
-	StatedTotal *Hours
-	EntryHours  []Hours
+	PeriodFrom string
+	PeriodTo   string
+	TotalHours Hours
 }
 
 func (s *Session) EditFacts(e FactsEdit) ([]string, error) {
-	var changes []string
 	for _, d := range []struct{ label, value string }{{"start", e.PeriodFrom}, {"end", e.PeriodTo}} {
 		if d.value != "" && !isoDate.MatchString(d.value) {
 			return nil, fmt.Errorf("the period's %s %q is not YYYY-MM-DD", d.label, d.value)
 		}
 	}
-	if len(e.EntryHours) != len(s.Facts.Entries) {
-		return nil, fmt.Errorf("the sheet has %d lines, the edit %d", len(s.Facts.Entries), len(e.EntryHours))
+	if e.TotalHours <= 0 {
+		return nil, fmt.Errorf("the total needs more than 0 hours")
 	}
-	for i, h := range e.EntryHours {
-		if h <= 0 {
-			return nil, fmt.Errorf("sheet line %d needs more than 0 hours", i+1)
-		}
-	}
+	var changes []string
 	if e.PeriodFrom != s.Facts.PeriodFrom || e.PeriodTo != s.Facts.PeriodTo {
 		s.Facts.PeriodFrom, s.Facts.PeriodTo = e.PeriodFrom, e.PeriodTo
 		changes = append(changes, fmt.Sprintf("period to %s – %s", orQuestion(e.PeriodFrom), orQuestion(e.PeriodTo)))
 	}
-	for i, h := range e.EntryHours {
-		if h != s.Facts.Entries[i].Hours {
-			changes = append(changes, fmt.Sprintf("sheet line %d from %s to %s h", i+1, s.Facts.Entries[i].Hours, h))
-			s.Facts.Entries[i].Hours = h
-		}
-	}
-	if !sameHours(e.StatedTotal, s.Facts.StatedTotal) {
-		if e.StatedTotal == nil {
-			changes = append(changes, "no stated total")
-		} else {
-			changes = append(changes, fmt.Sprintf("stated total to %s h", *e.StatedTotal))
-		}
-		s.Facts.StatedTotal = e.StatedTotal
+	if e.TotalHours != s.Facts.TotalHours {
+		changes = append(changes, fmt.Sprintf("total from %s to %s h", s.Facts.TotalHours, e.TotalHours))
+		s.Facts.TotalHours = e.TotalHours
 	}
 	if len(changes) == 0 {
 		return nil, nil
@@ -86,13 +70,6 @@ func (s *Session) EditFacts(e FactsEdit) ([]string, error) {
 	}
 	s.Say(FromNote, "You changed the sheet: "+strings.Join(changes, "; ")+".")
 	return changes, nil
-}
-
-func sameHours(a, b *Hours) bool {
-	if a == nil || b == nil {
-		return a == b
-	}
-	return *a == *b
 }
 
 func orQuestion(s string) string {

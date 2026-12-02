@@ -65,7 +65,8 @@ func uploadTimesheet(t *testing.T, s *server, name string, data []byte) uploadMe
 	if w.Code != http.StatusSeeOther {
 		t.Fatalf("POST /uploads = %d, body %s", w.Code, w.Body)
 	}
-	return waitForStatus(t, s, "parsed", "failed")
+	meta := waitForStatus(t, s, "parsed", "failed")
+	return waitIdle(t, s, meta.ID)
 }
 
 func TestATimesheetIsReadIntoClientPeriodAndHours(t *testing.T) {

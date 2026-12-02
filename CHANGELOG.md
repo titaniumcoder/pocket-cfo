@@ -8,6 +8,12 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+### Added
+
+- A recipient can carry a `billing_email` beside its contact `email`. The invoicing
+  dashboard shows it under the contact address. It falls back to `email` when absent and
+  never logs in to the client portal.
+
 ## [5.2.2] - 2026-12-01
 
 ### Removed

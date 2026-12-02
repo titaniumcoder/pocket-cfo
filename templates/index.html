@@ -41,7 +41,7 @@
         <tr>
           <td>{{.LegalName}}</td>
           <td class="address">{{.AddressLine}}</td>
-          <td class="email"><a href="mailto:{{.Email}}" title="{{.Email}}">{{.Email}}</a></td>
+          <td class="email"><a href="mailto:{{.Email}}" title="{{.Email}}">{{.Email}}</a>{{if ne .BillingEmail .Email}}<a class="billing-email muted" href="mailto:{{.BillingEmail}}" title="Billing: {{.BillingEmail}}">Billing: {{.BillingEmail}}</a>{{end}}</td>
           <td class="num col-wide">{{money .TotalInFrame}}</td>
           <td class="num col-wide{{if ne .Outstanding 0}} outstanding-nonzero{{end}}">{{money .Outstanding}}</td>
           <td class="num money-stack">

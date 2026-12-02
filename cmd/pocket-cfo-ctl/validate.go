@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/mail"
 	"os"
 	"path/filepath"
 	"strings"
@@ -23,6 +24,17 @@ import (
 	"github.com/titaniumcoder/pocket-cfo/internal/validate"
 	"github.com/titaniumcoder/pocket-cfo/schemas"
 )
+
+func refuseMalformedBillingEmail(r recipient.RecipientJson) error {
+	if r.BillingEmail == nil {
+		return nil
+	}
+	billing := strings.TrimSpace(*r.BillingEmail)
+	if parsed, err := mail.ParseAddress(billing); err != nil || parsed.Address != billing {
+		return fmt.Errorf("recipient %d has billing_email %q, which is not a plain email address", r.Number, *r.BillingEmail)
+	}
+	return nil
+}
 
 func runValidate(args []string) int {
 	dataDir := "data"
@@ -48,6 +60,9 @@ func runValidate(args []string) int {
 		normalized := strings.ToLower(strings.TrimSpace(r.Email))
 		if prev, taken := recipientEmails[normalized]; taken {
 			return fmt.Errorf("recipient %d repeats %s, already used by recipient %d — a client's email login could not tell their portals apart", r.Number, r.Email, prev)
+		}
+		if err := refuseMalformedBillingEmail(r); err != nil {
+			return err
 		}
 		recipientEmails[normalized] = r.Number
 		knownRecipients[r.Number] = true

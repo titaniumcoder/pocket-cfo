@@ -23,6 +23,7 @@
     "language": { "type": "string", "enum": ["de", "en", "fr", "bg"] },
     "payment_terms_days": { "type": "integer", "minimum": 0 },
     "email": { "type": "string", "format": "email" },
+    "billing_email": { "type": "string", "format": "email" },
     "access_passkey": { "type": "string", "minLength": 1 },
     "tracking_client_id": {
       "type": "integer",

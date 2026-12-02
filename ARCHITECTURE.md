@@ -129,9 +129,16 @@ BIC), logo, default currency. Example shape:
   "is_business": true,
   "language": "de",
   "payment_terms_days": 30,
-  "email": "buchhaltung@musterfirma.example"
+  "email": "buchhaltung@musterfirma.example",
+  "billing_email": "rechnungen@musterfirma.example"
 }
 ```
+
+`email` is the client's contact address and its portal login (§8). The optional
+`billing_email` is where invoices go when that is a different address, such as accounts
+payable. Without one, `email` is the billing address too. It is informational only: it
+never logs in to the portal, so `pocket-cfo-ctl validate` checks only its form and lets
+recipients share it.
 
 The optional `tracking_client_id` ties the recipient to a Toggl client: invoices for it
 scope the estimate machinery (§10) to that client's hours, and its tracked work shows on

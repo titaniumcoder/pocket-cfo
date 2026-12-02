@@ -69,6 +69,7 @@ type RecipientRow struct {
 	LegalName    string
 	AddressLine  string
 	Email        string
+	BillingEmail string
 	TotalInFrame int64
 	Outstanding  int64
 }
@@ -193,10 +194,11 @@ func aggregateRecipientRows(recipients []recipient.RecipientJson, all []computed
 		}
 
 		row := RecipientRow{
-			Number:      r.Number,
-			LegalName:   r.LegalName,
-			AddressLine: formatAddress(r.Address),
-			Email:       r.Email,
+			Number:       r.Number,
+			LegalName:    r.LegalName,
+			AddressLine:  formatAddress(r.Address),
+			Email:        r.Email,
+			BillingEmail: r.BillingAddress(),
 		}
 		for _, c := range cs {
 			if c.inv.Status != invoice.InvoiceJsonStatusIssued {

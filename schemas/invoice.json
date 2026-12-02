@@ -261,6 +261,10 @@
         "email": {
           "type": "string",
           "format": "email"
+        },
+        "billing_email": {
+          "type": "string",
+          "format": "email"
         }
       }
     },

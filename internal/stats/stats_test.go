@@ -382,3 +382,23 @@ func TestRecipientRowsSortCaseInsensitively(t *testing.T) {
 		t.Errorf("rows = %v, want %v", got, want)
 	}
 }
+
+func TestRecipientRowsCarryTheBillingAddressOrFallBackToTheContact(t *testing.T) {
+	billing := "ap@acme.example"
+	recipients := []recipient.RecipientJson{
+		{Number: 1, LegalName: "Acme AG", Email: "contact@acme.example", BillingEmail: &billing},
+		{Number: 2, LegalName: "Beta AG", Email: "contact@beta.example"},
+	}
+	_, rows, _, err := Aggregate([]*invoice.InvoiceJson{invFor(1, 1), invFor(2, 2)}, recipients, nil, nil, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, r := range rows {
+		got[r.Email] = r.BillingEmail
+	}
+	want := map[string]string{"contact@acme.example": billing, "contact@beta.example": "contact@beta.example"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("billing addresses = %v, want %v", got, want)
+	}
+}

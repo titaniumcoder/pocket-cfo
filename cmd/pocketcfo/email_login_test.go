@@ -326,6 +326,7 @@ func newClientPortalServer(t *testing.T, usersJSON string) *server {
 		Language:      recipient.RecipientJsonLanguageDe,
 		Address:       recipient.Address{Line1: "Weg 1", PostalCode: "1000", City: "Wien", CountryCode: "AT"},
 		AccessPasskey: strp("portal-passkey"),
+		BillingEmail:  strp("billing@example.com"),
 	})
 	s.cfg.clientLinkSecret = "portal-link-secret"
 	return s
@@ -470,4 +471,23 @@ func (s *server) serveGet(path string) *httptest.ResponseRecorder {
 	w := httptest.NewRecorder()
 	s.routes().ServeHTTP(w, r)
 	return w
+}
+
+func TestABillingAddressNeverOpensThePortal(t *testing.T) {
+	s := newClientPortalServer(t, "")
+
+	token, err := auth.GenerateLoginToken(s.cfg.otpLinkSecret, "billing@example.com", time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := httptest.NewRequest(http.MethodGet, "/auth/email/callback?token="+token, nil)
+	w := httptest.NewRecorder()
+	s.handleEmailLoginCallback(w, r)
+
+	if w.Header().Get("Location") == "/invoicing/client" {
+		t.Fatal("a recipient's billing_email was let into its portal; only the contact email logs in")
+	}
+	if _, isClient := s.recipientByEmail("billing@example.com"); isClient {
+		t.Error("recipientByEmail matched a billing_email; only the contact email identifies a client")
+	}
 }

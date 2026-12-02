@@ -12,5 +12,6 @@
   "is_business": true,
   "language": "de",
   "payment_terms_days": 30,
-  "email": "buchhaltung@musterfirma.example"
+  "email": "buchhaltung@musterfirma.example",
+  "billing_email": "rechnungen@musterfirma.example"
 }

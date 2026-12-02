@@ -41,6 +41,8 @@ func TestHTML_RendersReferenceInvoices(t *testing.T) {
 	for _, number := range []string{"INV-0000000001", "INV-0000000002"} {
 		t.Run(number, func(t *testing.T) {
 			inv := loadFixture(t, number)
+			billing := "billing-" + inv.Recipient.Email
+			inv.Recipient.BillingEmail = &billing
 			totals, err := money.Compute(inv)
 			if err != nil {
 				t.Fatalf("compute: %v", err)
@@ -90,6 +92,9 @@ func TestHTML_RendersReferenceInvoices(t *testing.T) {
 			// The recipient's email is dropped (a spacer div replaces it).
 			if strings.Contains(out, inv.Recipient.Email) {
 				t.Errorf("rendered HTML still contains the recipient email %q", inv.Recipient.Email)
+			}
+			if strings.Contains(out, billing) {
+				t.Errorf("rendered HTML contains the recipient billing email %q", billing)
 			}
 
 			// The recipient block never shows a tax ID — only a VAT ID, and

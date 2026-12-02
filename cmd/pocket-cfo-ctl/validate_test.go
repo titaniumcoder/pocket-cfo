@@ -254,13 +254,18 @@ func TestRunValidate_RequiresDistinctRecipientEmails(t *testing.T) {
 		writeUsers()
 		writeBudget()
 	}
-	writeRecipient := func(number int, email string) {
-		writeJSON(t, fmt.Sprintf("data/recipients/%04d.json", number), map[string]any{
+	writeRecipientWith := func(number int, email string, extra map[string]any) {
+		doc := map[string]any{
 			"number": number, "legal_name": "Client", "email": email,
 			"is_business": true, "language": "de", "payment_terms_days": 14,
 			"address": map[string]any{"line1": "Street 1", "postal_code": "1000", "city": "Vienna", "country_code": "AT"},
-		})
+		}
+		for k, v := range extra {
+			doc[k] = v
+		}
+		writeJSON(t, fmt.Sprintf("data/recipients/%04d.json", number), doc)
 	}
+	writeRecipient := func(number int, email string) { writeRecipientWith(number, email, nil) }
 
 	t.Run("duplicates fail", func(t *testing.T) {
 		newFixture(t)
@@ -283,6 +288,24 @@ func TestRunValidate_RequiresDistinctRecipientEmails(t *testing.T) {
 		writeRecipient(2, "two@example.com")
 		if code := runValidate(nil); code != 0 {
 			t.Errorf("runValidate = %d, want 0 for distinct recipient addresses", code)
+		}
+	})
+	t.Run("a shared billing address passes, it never logs in", func(t *testing.T) {
+		newFixture(t)
+		writeRecipientWith(1, "one@example.com", map[string]any{"billing_email": "ap@example.com"})
+		writeRecipientWith(2, "two@example.com", map[string]any{"billing_email": "ap@example.com"})
+		writeRecipientWith(3, "three@example.com", map[string]any{"billing_email": "one@example.com"})
+		if code := runValidate(nil); code != 0 {
+			t.Errorf("runValidate = %d, want 0 for billing addresses shared across recipients", code)
+		}
+	})
+	t.Run("a malformed billing address fails", func(t *testing.T) {
+		for _, billing := range []string{"not an address", "Accounts <ap@example.com>", ""} {
+			newFixture(t)
+			writeRecipientWith(1, "one@example.com", map[string]any{"billing_email": billing})
+			if code := runValidate(nil); code == 0 {
+				t.Errorf("runValidate = 0, want a problem for billing_email %q", billing)
+			}
 		}
 	})
 }

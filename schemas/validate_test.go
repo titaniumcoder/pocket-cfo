@@ -233,3 +233,11 @@ func invoiceDoc2(t *testing.T, line map[string]any) map[string]any {
 	lines[0] = line
 	return doc
 }
+
+func TestAnInvoiceSnapshotMayCarryTheBillingEmail(t *testing.T) {
+	doc := invoiceDoc(t)
+	doc["recipient"].(map[string]any)["billing_email"] = "ap@example-client.example"
+	if err := Validate(Invoice, mustJSON(t, doc)); err != nil {
+		t.Errorf("a recipient snapshot with billing_email was refused: %v", err)
+	}
+}

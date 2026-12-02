@@ -15,6 +15,9 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
   never logs in to the client portal.
 - `pocket-cfo-ctl new <recipient>` writes the next draft invoice for a client, continued
   from its most recent invoice, with the next number, today's dates and fresh snapshots.
+- The uploads page takes timesheets: a client's PDF, Excel (.xlsx) or photographed hour
+  sheet is read into client, period and hours, shown on its own page with every doubt the
+  reading raised, such as a stated total the lines do not add up to.
 
 ## [5.2.2] - 2026-12-01
 

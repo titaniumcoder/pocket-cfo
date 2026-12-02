@@ -29,7 +29,27 @@
     </form>
   </section>
 
+  <section class="panel">
+    <h2 class="section-title">Send in a timesheet</h2>
+    <p class="section-note">A client's hour sheet — PDF, Excel (.xlsx) or a photo of a signed paper sheet. It is read into client, period and hours, and you settle anything unclear on its own page before a draft invoice is committed to <code>data/invoices/</code>.</p>
+    <form method="post" action="/uploads" enctype="multipart/form-data" class="inline-form upload-form">
+      <input type="hidden" name="kind" value="timesheet">
+      <input type="file" name="files" accept=".pdf,.xlsx,.csv,image/*" required>
+      <button type="submit">Upload timesheet</button>
+    </form>
+  </section>
+
   {{range .Uploads}}
+  {{if eq .Kind "timesheet"}}
+  <section class="panel upload" data-status="{{.Status}}">
+    <h2 class="section-title"><a href="/uploads/{{.ID}}">{{.Name}}</a> <span class="badge badge-draft">timesheet</span> <span class="badge {{if eq .Status "parsed"}}badge-issued{{else if eq .Status "failed"}}badge-overdue{{else if eq .Status "imported"}}badge-paid{{else}}badge-draft{{end}}">{{.Status}}</span></h2>
+    <p class="section-note">uploaded {{datetime .UploadedAt}} by {{.UploadedBy}}</p>
+    {{if .Error}}<p class="error">{{.Error}}</p>{{end}}
+    {{if eq .Status "pending" "parsing"}}<p class="stale-note" data-uploads-busy>Being read; the page refreshes itself until it is done.</p>{{end}}
+    <p><a href="/uploads/{{.ID}}">Open the timesheet</a></p>
+    <form class="inline-form" method="post" action="/uploads/{{.ID}}/delete"><button class="link" type="submit">Delete this upload</button></form>
+  </section>
+  {{else}}
   <section class="panel upload" data-status="{{.Status}}">
     <h2 class="section-title">{{.Name}} <span class="badge {{if eq .Status "parsed"}}badge-issued{{else if eq .Status "failed"}}badge-overdue{{else if eq .Status "imported"}}badge-paid{{else}}badge-draft{{end}}">{{.Status}}</span></h2>
     <p class="section-note">{{.Size}} bytes, uploaded {{datetime .UploadedAt}} by {{.UploadedBy}}{{if .Model}} — parsed with {{.Model}}{{end}}{{if .ImportedTo}} — imported into {{range .ImportedTo}}<code>{{.}}.json</code> {{end}}{{end}}</p>
@@ -79,6 +99,7 @@
 
     <form class="inline-form" method="post" action="/uploads/{{.ID}}/delete"><button class="link" type="submit">Delete this upload</button></form>
   </section>
+  {{end}}
   {{else}}
   <section class="panel">
     <p class="section-note">Nothing in the inbox yet.</p>

@@ -45,12 +45,14 @@ type uploadMeta struct {
 	Size         int64               `json:"size"`
 	UploadedAt   time.Time           `json:"uploaded_at"`
 	UploadedBy   string              `json:"uploaded_by"`
+	Kind         string              `json:"kind,omitempty"`
 	Account      string              `json:"account,omitempty"`
 	Status       string              `json:"status"`
 	Error        string              `json:"error,omitempty"`
 	Model        string              `json:"model,omitempty"`
 	Transactions []stagedTransaction `json:"transactions,omitempty"`
 	ImportedTo   []string            `json:"imported_to,omitempty"`
+	Timesheet    *timesheetUpload    `json:"timesheet,omitempty"`
 }
 
 type stagedTransaction struct {
@@ -113,10 +115,10 @@ func mustOpenParser(cfg config, shared *http.Client) *llm.Client {
 
 func (u uploadsStore) open() error { return os.MkdirAll(u.dir, 0o700) }
 
-func (u uploadsStore) save(name string, data []byte, account, by string) (uploadMeta, error) {
+func (u uploadsStore) save(name string, data []byte, kind, account, by string) (uploadMeta, error) {
 	name = sanitizeUploadName(name)
-	if !uploadExtension.MatchString(name) {
-		return uploadMeta{}, fmt.Errorf("%s is not a statement pocket-cfo can read (csv, txt, pdf or a photo)", name)
+	if err := refuseUnreadable(name, kind); err != nil {
+		return uploadMeta{}, err
 	}
 	id := ""
 	for try := 0; try < 3; try++ {
@@ -134,7 +136,7 @@ func (u uploadsStore) save(name string, data []byte, account, by string) (upload
 	}
 	meta := uploadMeta{
 		ID: id, Name: name, Size: int64(len(data)),
-		UploadedAt: time.Now().UTC(), UploadedBy: by, Account: account,
+		UploadedAt: time.Now().UTC(), UploadedBy: by, Account: account, Kind: kind,
 		Status: "pending",
 	}
 	return meta, u.saveMeta(meta)
@@ -302,6 +304,7 @@ func (s *server) registerUploads(mux *http.ServeMux) {
 	mux.HandleFunc("GET /uploads", s.handleUploads)
 	mux.HandleFunc("POST /uploads", s.handleUploadPost)
 	mux.HandleFunc("GET /uploads/status", s.handleUploadsStatus)
+	mux.HandleFunc("GET /uploads/{id}", s.handleTimesheet)
 	mux.HandleFunc("POST /uploads/{id}/category", s.handleUploadCategory)
 	mux.HandleFunc("POST /uploads/{id}/confirm", s.handleUploadConfirm)
 	mux.HandleFunc("POST /uploads/{id}/parse", s.handleUploadParse)
@@ -381,6 +384,7 @@ func (s *server) handleUploadPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	account := strings.TrimSpace(r.FormValue("account"))
+	kind := uploadKind(r.FormValue("kind"))
 	files := r.MultipartForm.File["files"]
 	if len(files) == 0 {
 		http.Error(w, "choose at least one file", http.StatusBadRequest)
@@ -393,7 +397,7 @@ func (s *server) handleUploadPost(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, fmt.Sprintf("%s: %v", fh.Filename, err), http.StatusBadRequest)
 			return
 		}
-		meta, err := s.uploads.save(fh.Filename, data, account, sess.Login)
+		meta, err := s.uploads.save(fh.Filename, data, kind, account, sess.Login)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
@@ -439,7 +443,11 @@ func (s *server) parseUpload(meta uploadMeta) {
 	ctx, cancel := context.WithTimeout(context.Background(), uploadTimeout)
 	defer cancel()
 
-	err := s.parseUploadContext(ctx, &meta)
+	read := s.parseUploadContext
+	if meta.Kind == timesheetKind {
+		read = s.readTimesheet
+	}
+	err := read(ctx, &meta)
 	if err != nil {
 		meta.Status, meta.Error = "failed", err.Error()
 	} else {
@@ -638,6 +646,10 @@ func (s *server) handleUploadCategory(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if meta.Kind == timesheetKind {
+		http.Error(w, "that upload is a timesheet, not a statement", http.StatusConflict)
+		return
+	}
 	if s.uploadJobs.running(meta.ID) {
 		http.Error(w, "that upload is still being parsed; wait for it to finish", http.StatusConflict)
 		return
@@ -711,6 +723,10 @@ func (s *server) handleUploadDelete(w http.ResponseWriter, r *http.Request) {
 func (s *server) handleUploadConfirm(w http.ResponseWriter, r *http.Request) {
 	meta, ok := s.uploadFor(w, r)
 	if !ok {
+		return
+	}
+	if meta.Kind == timesheetKind {
+		http.Error(w, "that upload is a timesheet, not a statement", http.StatusConflict)
 		return
 	}
 	if s.uploadJobs.running(meta.ID) {

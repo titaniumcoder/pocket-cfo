@@ -29,12 +29,13 @@ import (
 )
 
 type server struct {
-	cfg         config
-	httpClient  *http.Client
-	indexTmpl   *template.Template
-	clientTmpl  *template.Template
-	infoTmpl    *template.Template
-	uploadsTmpl *template.Template
+	cfg           config
+	httpClient    *http.Client
+	indexTmpl     *template.Template
+	clientTmpl    *template.Template
+	infoTmpl      *template.Template
+	uploadsTmpl   *template.Template
+	timesheetTmpl *template.Template
 
 	uploads    *uploadsStore
 	llm        *llm.Client
@@ -155,6 +156,7 @@ func main() {
 	s.uploads = mustOpenUploads(cfg)
 	s.uploadJobs = newUploadJobs()
 	s.uploadsTmpl = mustPageTemplate(templatesDir + "/uploads.html")
+	s.timesheetTmpl = mustPageTemplate(templatesDir + "/timesheet.html")
 	if cfg.openAIKey != "" {
 		s.llm = mustOpenParser(cfg, httpClient)
 	}

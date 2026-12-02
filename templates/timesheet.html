@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pocket CFO — Timesheet</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMxYTczZTgiLz48cmVjdCB4PSIxNCIgeT0iMzYiIHdpZHRoPSI5IiBoZWlnaHQ9IjE2IiByeD0iMiIgZmlsbD0iI2ZmZiIvPjxyZWN0IHg9IjI3LjUiIHk9IjI2IiB3aWR0aD0iOSIgaGVpZ2h0PSIyNiIgcng9IjIiIGZpbGw9IiNmZmYiLz48cmVjdCB4PSI0MSIgeT0iMTQiIHdpZHRoPSI5IiBoZWlnaHQ9IjM4IiByeD0iMiIgZmlsbD0iI2ZmZiIvPjwvc3ZnPgo=">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+<main>
+<main>
+  <h1 class="print-title">Pocket CFO — Timesheet</h1>
+  {{template "sitehead" .Header}}
+
+  <section class="panel timesheet-read">
+    <h2 class="section-title">{{.Upload.Name}} <span class="badge {{if eq .Upload.Status "parsed"}}badge-issued{{else if eq .Upload.Status "failed"}}badge-overdue{{else if eq .Upload.Status "imported"}}badge-paid{{else}}badge-draft{{end}}">{{.Upload.Status}}</span></h2>
+    <p class="section-note">uploaded {{datetime .Upload.UploadedAt}} by {{.Upload.UploadedBy}}{{if .Upload.Model}} — read with {{.Upload.Model}}{{end}} · <a href="/uploads">back to the inbox</a></p>
+    {{if .Upload.Error}}<p class="error">{{.Upload.Error}}</p>{{end}}
+    {{if eq .Upload.Status "pending" "parsing"}}<p class="stale-note" data-uploads-busy>Being read; the page refreshes itself until it is done.</p>{{end}}
+    {{if and (eq .Upload.Status "failed" "pending") .Parsing}}
+    <form class="inline-form" method="post" action="/uploads/{{.Upload.ID}}/parse"><button type="submit">Read again</button></form>
+    {{end}}
+
+    {{if .Upload.Timesheet}}
+    <dl class="timesheet-facts">
+      <dt>Client</dt><dd>{{if .Client}}{{.Client}}{{else}}<span class="outstanding-nonzero">not matched</span>{{if .Facts.ClientName}} — the sheet says “{{.Facts.ClientName}}”{{end}}{{end}}</dd>
+      <dt>Period</dt><dd>{{or .Facts.PeriodFrom "?"}} – {{or .Facts.PeriodTo "?"}}</dd>
+      <dt>Total hours</dt><dd>{{.Facts.Total}}{{if .Facts.StatedTotal}} (stated on the sheet){{end}}</dd>
+    </dl>
+    {{if .Facts.Doubts}}
+    <ul class="timesheet-doubts">
+      {{range .Facts.Doubts}}<li>{{.}}</li>{{end}}
+    </ul>
+    {{end}}
+    {{if .Facts.Entries}}
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Date</th><th>Description</th><th class="num">Hours</th></tr></thead>
+        <tbody>
+          {{range .Facts.Entries}}<tr><td>{{.Date}}</td><td>{{.Description}}</td><td class="num">{{.Hours}}</td></tr>{{end}}
+        </tbody>
+      </table>
+    </div>
+    {{end}}
+    {{end}}
+  </section>
+</main>
+</body>
+</html>

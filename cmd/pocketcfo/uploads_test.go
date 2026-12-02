@@ -60,6 +60,20 @@ func uploadsRequest(t *testing.T, s *server, method, path, permission string, bo
 	return w
 }
 
+func multipartBodyWithKind(t *testing.T, name string, data []byte, kind string) (io.Reader, string) {
+	t.Helper()
+	var buf bytes.Buffer
+	w := multipart.NewWriter(&buf)
+	w.WriteField("kind", kind)
+	fw, err := w.CreateFormFile("files", name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fw.Write(data)
+	w.Close()
+	return &buf, w.FormDataContentType()
+}
+
 func multipartBody(t *testing.T, files map[string][]byte, account string) (io.Reader, string) {
 	t.Helper()
 	var buf bytes.Buffer

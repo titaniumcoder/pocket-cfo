@@ -670,6 +670,8 @@ select.ts-input { appearance: none; padding-right: 2rem; cursor: pointer;
 .ts-form .ts-lines td { vertical-align: middle; }
 .ts-form .ts-lines .ts-number { width: 8rem; min-width: 0; }
 .ts-form .ts-lines td:has(.ts-number) { width: 8rem; }
+.ts-form .ts-lines .ts-unit { width: 5rem; min-width: 0; }
+.ts-form .ts-lines td:has(.ts-unit) { width: 5rem; }
 .ts-lines tfoot td { border-top: 1px solid var(--sub-border); }
 .ts-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: 1rem; }
 

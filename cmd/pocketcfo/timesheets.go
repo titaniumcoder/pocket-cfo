@@ -235,9 +235,12 @@ func draftEditFrom(r *http.Request) (timesheet.DraftEdit, error) {
 		if err != nil {
 			return edit, fmt.Errorf("line %d: %v", i+1, err)
 		}
-		edit.Lines = append(edit.Lines, timesheet.LineEdit{
-			Description: r.FormValue(fmt.Sprintf("description-%d", i)), Hours: hours, Rate: rate,
-		})
+		line := timesheet.LineEdit{Description: r.FormValue(fmt.Sprintf("description-%d", i)), Hours: hours, Rate: rate}
+		if field := fmt.Sprintf("unit-%d", i); r.Form.Has(field) {
+			unit := r.FormValue(field)
+			line.Unit = &unit
+		}
+		edit.Lines = append(edit.Lines, line)
 	}
 	return edit, nil
 }

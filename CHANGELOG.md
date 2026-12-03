@@ -8,6 +8,17 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+### Added
+
+- The draft page shows and saves each line's unit, so an expense can be a line of
+  quantity 1 in "Stk." beside the hours. The draft chat now gives such a line a unit
+  that is not an hour unit.
+
+### Fixed
+
+- The mail placeholder `{hours}` counts only lines billed in hours; an expense line no
+  longer adds its quantity to it.
+
 ## [6.0.0] - 2026-12-04
 
 ### Added

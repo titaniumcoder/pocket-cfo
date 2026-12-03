@@ -88,16 +88,17 @@
 
       <div class="table-wrap">
         <table class="data ts-lines">
-          <thead><tr><th>Description</th><th class="num">Hours</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead>
+          <thead><tr><th>Description</th><th class="num">Quantity</th><th>Unit</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead>
           <tbody>
             {{$n := 0}}
             {{range .Lines}}
             {{if .Text}}
-            <tr><td colspan="4" class="muted">{{.Description}}</td></tr>
+            <tr><td colspan="5" class="muted">{{.Description}}</td></tr>
             {{else}}
             <tr>
               <td><input type="text" name="description-{{$n}}" value="{{.Description}}" class="ts-input"{{if not $editable}} disabled{{end}}></td>
               <td class="num"><input type="text" inputmode="decimal" name="hours-{{$n}}" value="{{.Hours}}" class="ts-input ts-number"{{if not $editable}} disabled{{end}}></td>
+              <td><input type="text" name="unit-{{$n}}" value="{{.Unit}}" class="ts-input ts-unit" placeholder="hrs"{{if not $editable}} disabled{{end}}></td>
               <td class="num"><input type="text" inputmode="decimal" name="rate-{{$n}}" value="{{.Rate}}" class="ts-input ts-number"{{if not $editable}} disabled{{end}}></td>
               <td class="num">{{money .Amount}}</td>
             </tr>
@@ -106,10 +107,10 @@
             {{end}}
           </tbody>
           <tfoot>
-            {{if .Problem}}<tr><td colspan="4" class="error">{{.Problem}}</td></tr>{{end}}
-            <tr><td colspan="3">Net</td><td class="num">{{money .Net}}</td></tr>
-            {{if .VAT}}<tr><td colspan="3">VAT</td><td class="num">{{money .VAT}}</td></tr>{{end}}
-            <tr class="total"><td colspan="3"><strong>Total {{.Currency}}</strong></td><td class="num"><strong>{{money .Total}}</strong></td></tr>
+            {{if .Problem}}<tr><td colspan="5" class="error">{{.Problem}}</td></tr>{{end}}
+            <tr><td colspan="4">Net</td><td class="num">{{money .Net}}</td></tr>
+            {{if .VAT}}<tr><td colspan="4">VAT</td><td class="num">{{money .VAT}}</td></tr>{{end}}
+            <tr class="total"><td colspan="4"><strong>Total {{.Currency}}</strong></td><td class="num"><strong>{{money .Total}}</strong></td></tr>
           </tfoot>
         </table>
       </div>

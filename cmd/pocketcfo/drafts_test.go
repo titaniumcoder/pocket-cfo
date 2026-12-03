@@ -399,3 +399,25 @@ func TestADraftIssuedInTheRepoLosesItsDraftActionsBeforeTheDeploy(t *testing.T) 
 		}
 	}
 }
+
+func TestTheDraftPageShowsAndSavesEachLinesUnit(t *testing.T) {
+	s, _ := draftsServer(t, "draft")
+	page := uploadsRequest(t, s, http.MethodGet, "/invoicing/drafts/INV-0000000003", "admin", nil, "")
+	if !strings.Contains(page.Body.String(), `name="unit-0" value="hrs"`) {
+		t.Errorf("the page does not show the line's unit")
+	}
+	form := url.Values{
+		"sha": {"basesha"}, "title": {"Example Project / December 2026"},
+		"issue_date": {"2026-12-01"}, "due_date": {"2026-12-15"},
+		"description-0": {"Zugticket"}, "hours-0": {"1"}, "unit-0": {"Stk."}, "rate-0": {"89,40"},
+	}
+	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003", "admin", strings.NewReader(form.Encode()), formType)
+	if w.Code != http.StatusSeeOther {
+		t.Fatalf("POST = %d %s", w.Code, w.Body)
+	}
+	var saved invoice.InvoiceJson
+	json.Unmarshal([]byte(githubPuts[0].Body), &saved)
+	if l := saved.Lines[0]; l.Unit == nil || *l.Unit != "Stk." || *l.Quantity != 100 || *l.UnitPrice != 8940 {
+		t.Errorf("saved line %+v", l)
+	}
+}

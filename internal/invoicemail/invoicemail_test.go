@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titaniumcoder/pocket-cfo/internal/schema/invoice"
 	"github.com/titaniumcoder/pocket-cfo/internal/schema/issuer"
 )
 
@@ -70,5 +71,15 @@ func TestAnIssuerWithoutASignatureSendsTheBodyAlone(t *testing.T) {
 func TestTitleWordsDropsTheSlashBetweenClientAndMonth(t *testing.T) {
 	if got := titleWords("ORF / Dezember 2026"); got != "ORF Dezember 2026" {
 		t.Errorf("got %q", got)
+	}
+}
+
+func TestHoursCountOnlyLinesBilledInHours(t *testing.T) {
+	hrs, std, pcs, eight, one := "hrs", "Std.", "Stk.", 800, 100
+	inv := &invoice.InvoiceJson{Lines: []invoice.Line{
+		{Quantity: &eight, Unit: &hrs}, {Quantity: &eight, Unit: &std}, {Quantity: &one, Unit: &pcs}, {Quantity: &one},
+	}}
+	if got := billedHours(inv); got != "16.00" {
+		t.Errorf("billedHours = %s, want 16.00", got)
 	}
 }

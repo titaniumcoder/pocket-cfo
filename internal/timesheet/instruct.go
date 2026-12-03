@@ -21,6 +21,7 @@ Rules:
 - Change only what the instruction asks for, and keep every other value exactly as you received it.
 - Write descriptions in the invoice's language.
 - An item line has a quantity, a unit and a unit price; a text line has only a description.
+- Worked hours carry the unit "hrs". An expense or any other cost that is not time (a ticket, a device, a flat fee) is its own line with quantity 1, its amount as the unit price, and a unit in the invoice's language that is not an hour unit, such as "Stk." in German or "pcs" in English.
 - Return a doubt again unless the instruction settles it. Never add a doubt.
 - The client, currency, language, tax, number and status are not yours to change. If the instruction asks for one of those, or is unclear, return the draft unchanged and say why in message.`
 

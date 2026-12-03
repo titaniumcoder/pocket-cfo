@@ -57,3 +57,19 @@ func TestBadDraftEditsAreRefused(t *testing.T) {
 		}
 	}
 }
+
+func TestTheUnitOfALineCanBeChangedOrLeftAlone(t *testing.T) {
+	s := started(t, twoLineDraft(), Facts{TotalHours: 13600})
+	pcs := "Stk."
+	changes, err := s.EditDraft(DraftEdit{
+		Title: s.Draft.Title, IssueDate: s.Draft.IssueDate.Format("2006-01-02"), DueDate: s.Draft.DueDate.Format("2006-01-02"),
+		Lines: []LineEdit{{Hours: Hours(*s.Draft.Lines[1].Quantity), Rate: *s.Draft.Lines[1].UnitPrice},
+			{Hours: Hours(*s.Draft.Lines[2].Quantity), Rate: *s.Draft.Lines[2].UnitPrice, Unit: &pcs}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(changes) != 1 || *s.Draft.Lines[2].Unit != "Stk." || s.Draft.Lines[1].Unit == nil {
+		t.Errorf("changes %v, units %v %v", changes, s.Draft.Lines[1].Unit, s.Draft.Lines[2].Unit)
+	}
+}

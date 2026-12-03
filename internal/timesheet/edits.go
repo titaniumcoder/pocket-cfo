@@ -38,6 +38,7 @@ func parseDecimal(text string) (float64, error) {
 type LineEdit struct {
 	Description string
 	Hours       Hours
+	Unit        *string
 	Rate        int
 }
 
@@ -105,7 +106,14 @@ func ApplyEdit(draft *invoice.InvoiceJson, e DraftEdit) ([]string, error) {
 		if line.Quantity == nil || Hours(*line.Quantity) != edit.Hours {
 			q := int(edit.Hours)
 			line.Quantity = &q
-			changes = append(changes, fmt.Sprintf("line %d to %s h", n+1, edit.Hours))
+			changes = append(changes, fmt.Sprintf("line %d's quantity to %s", n+1, edit.Hours))
+		}
+		if edit.Unit != nil && unitOf(line) != strings.TrimSpace(*edit.Unit) {
+			line.Unit = nil
+			if u := strings.TrimSpace(*edit.Unit); u != "" {
+				line.Unit = &u
+			}
+			changes = append(changes, fmt.Sprintf("line %d's unit to %q", n+1, unitOf(line)))
 		}
 		if line.UnitPrice == nil || *line.UnitPrice != edit.Rate {
 			r := edit.Rate
@@ -120,4 +128,11 @@ func ApplyEdit(draft *invoice.InvoiceJson, e DraftEdit) ([]string, error) {
 		}
 	}
 	return changes, nil
+}
+
+func unitOf(line *invoice.Line) string {
+	if line.Unit == nil {
+		return ""
+	}
+	return *line.Unit
 }

@@ -8,6 +8,8 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+## [5.8.0] - 2026-12-03
+
 ### Added
 
 - The invoice list says when the data repo has commits the deployment does not show
@@ -868,7 +870,8 @@ Re-tag of 0.3.0 with no changes.
 - A zero-month recurring category previews its next occurrence.
 - Leftover Invoicer branding and the `GITHUB_REPO` bug from the merge; the finance tracker's GitHub login link pointed at a nonexistent route.
 
-[Unreleased]: https://github.com/titaniumcoder/pocket-cfo/compare/v5.7.0...HEAD
+[Unreleased]: https://github.com/titaniumcoder/pocket-cfo/compare/v5.8.0...HEAD
+[5.8.0]: https://github.com/titaniumcoder/pocket-cfo/compare/v5.7.0...v5.8.0
 [5.7.0]: https://github.com/titaniumcoder/pocket-cfo/compare/v5.6.0...v5.7.0
 [5.6.0]: https://github.com/titaniumcoder/pocket-cfo/compare/v5.5.0...v5.6.0
 [5.5.0]: https://github.com/titaniumcoder/pocket-cfo/compare/v5.4.0...v5.5.0

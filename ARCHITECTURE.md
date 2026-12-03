@@ -1317,14 +1317,15 @@ what only a human's phone could capture.
 
 ### 12.1 Timesheets
 
-The inbox takes a second kind of upload: a client's own hour sheet, as a PDF, an `.xlsx`
-or a photo of a signed paper sheet. It is read and committed at once as a draft invoice
-in `data/invoices/`; everything after that happens on the draft itself, in git. The app
-keeps nothing about the sheet: no copy of the file, no session, no page of its own. The
-sheet is in the owner's mail (and in S3 for 30 days when it came by mail, §12.2), and the
-draft is in the data repo, so a restart or a second machine loses nothing that matters.
-While a sheet is being read, the uploads page lists it from memory, and then links the
-draft or says why there is none.
+A client's own hour sheet, as a PDF, an `.xlsx` or a photo of a signed paper sheet,
+arrives by mail (§12.2); the uploads page takes statements only. It once took sheets
+too, but forwarding the client's mail is the shorter path, and only a mailed sheet is
+kept where it can go out with the invoice. The sheet is read and committed at once as a
+draft invoice in `data/invoices/`; everything after that happens on the draft itself, in
+git. The app keeps nothing about the sheet on its volume: the mail is in S3 for 30 days
+(§12.2) and the draft is in the data repo, so a restart or a second machine loses
+nothing that matters. While a sheet is being read, the uploads page lists it from
+memory, and then links the draft or says why there is none.
 
 **The first read.** The model sees the document once, with the client list, and returns
 three things: the client, the period, and the total hours the sheet states. The total is
@@ -1423,8 +1424,7 @@ invoice" form.
 
 ### 12.2 Timesheets by mail
 
-A timesheet can also arrive by mail, without anyone opening the uploads page. pocket-cfo
-gets no access to a mailbox for this: it has an address of its own, and the owner
+A timesheet arrives by mail. pocket-cfo gets no access to a mailbox for this: it has an address of its own, and the owner
 forwards to it, by hand or with a Gmail filter. That keeps the app's reach to the mails
 it is sent, rather than an inbox it could read, and an arriving mail is the trigger, so
 nothing has to run on a clock while the Fly machine is stopped.
@@ -1447,9 +1447,8 @@ so the address cannot be used to make the app mail anyone. Gmail's one-time forw
 confirmation is the one exception, recognised by a DMARC-aligned `From:
 forwarding-noreply@google.com`, and passed on to the owner instead.
 
-**Then the upload flow.** `internal/inbound` walks the MIME tree, forwarded
-`message/rfc822` parts included, and every attachment §12.1 reads goes through §12.1
-exactly as an upload does. A redelivered mail is recognised by its SES message id for as
+**Then the reading.** `internal/inbound` walks the MIME tree, forwarded
+`message/rfc822` parts included, and every attachment §12.1 reads goes through §12.1. A redelivered mail is recognised by its SES message id for as
 long as the machine runs. When a sheet is done the owner gets one mail, at
 `INBOUND_NOTIFY_EMAIL`: the invoice number, client, hours and total, any doubts, and a
 link to the draft's page; or why nothing was drafted. The app sends nothing to anyone

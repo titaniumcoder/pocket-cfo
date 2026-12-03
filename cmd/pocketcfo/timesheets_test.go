@@ -60,11 +60,7 @@ func copyDir(t *testing.T, from, to string) {
 
 func uploadSheet(t *testing.T, s *server, name string, data []byte) sheetJob {
 	t.Helper()
-	body, contentType := multipartBodyWithKind(t, name, data, "timesheet")
-	w := uploadsRequest(t, s, http.MethodPost, "/uploads", "admin", body, contentType)
-	if w.Code != http.StatusSeeOther {
-		t.Fatalf("POST /uploads = %d, body %s", w.Code, w.Body)
-	}
+	s.startSheet(name, data, nil, "mail "+ownerAddress, nil)
 	return waitForSheet(t, s)
 }
 
@@ -215,26 +211,20 @@ func TestABrokenSpreadsheetIsNotDraftedAndSaysWhy(t *testing.T) {
 	}
 }
 
-func TestAStatementCannotBeAnXlsxButATimesheetCan(t *testing.T) {
-	if refuseUnreadable("hours.xlsx", "") == nil {
+func TestAStatementCannotBeAnXlsx(t *testing.T) {
+	if refuseUnreadableStatement("hours.xlsx") == nil {
 		t.Error("a statement upload accepted an .xlsx")
-	}
-	if err := refuseUnreadable("hours.xlsx", timesheetKind); err != nil {
-		t.Errorf("a timesheet upload refused an .xlsx: %v", err)
-	}
-	if refuseUnreadable("hours.exe", timesheetKind) == nil {
-		t.Error("a timesheet upload accepted an .exe")
 	}
 }
 
-func TestATimesheetWithAnUnreadableNameIsRefusedAtTheDoor(t *testing.T) {
+func TestTheUploadsPageNoLongerTakesTimesheets(t *testing.T) {
 	s := timesheetServer(t, cleanSheet, nil)
-	body, contentType := multipartBodyWithKind(t, "hours.exe", []byte("MZ"), "timesheet")
+	body, contentType := multipartBodyWithKind(t, "hours.xlsx", []byte("PK"), "timesheet")
 	if w := uploadsRequest(t, s, http.MethodPost, "/uploads", "admin", body, contentType); w.Code != http.StatusBadRequest {
-		t.Errorf("POST hours.exe = %d, want 400", w.Code)
+		t.Errorf("POST hours.xlsx as a timesheet = %d, want 400", w.Code)
 	}
 	if len(s.sheets.list()) != 0 {
-		t.Error("an unreadable file was handed to the reader")
+		t.Error("an uploaded sheet was handed to the timesheet reader")
 	}
 }
 

@@ -27,20 +27,7 @@ const timesheetKind = "timesheet"
 
 var timesheetExtension = regexp.MustCompile(`(?i)\.(csv|txt|pdf|xlsx|png|jpe?g|webp|gif|heic)$`)
 
-func uploadKind(form string) string {
-	if form == timesheetKind {
-		return timesheetKind
-	}
-	return ""
-}
-
-func refuseUnreadable(name, kind string) error {
-	if kind == timesheetKind {
-		if !timesheetExtension.MatchString(name) {
-			return fmt.Errorf("%s is not a timesheet pocket-cfo can read (pdf, xlsx, csv or a photo)", name)
-		}
-		return nil
-	}
+func refuseUnreadableStatement(name string) error {
 	if !uploadExtension.MatchString(name) {
 		return fmt.Errorf("%s is not a statement pocket-cfo can read (csv, txt, pdf or a photo)", name)
 	}

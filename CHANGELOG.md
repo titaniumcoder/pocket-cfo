@@ -21,6 +21,12 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
   expires after 30 days. A client's `invoice_mail` can set `attach_timesheet: true` to
   have it ticked by default.
 
+### Removed
+
+- The uploads page no longer takes timesheets; forward them to pocket-cfo's mail address
+  instead. Only a mailed sheet is kept where it can be attached to the invoice mail. The
+  page still lists the sheets that arrived by mail and takes statements as before.
+
 ## [5.8.2] - 2026-12-03
 
 ### Fixed

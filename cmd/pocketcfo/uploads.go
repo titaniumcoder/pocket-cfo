@@ -114,9 +114,9 @@ func mustOpenParser(cfg config, shared *http.Client) *llm.Client {
 
 func (u uploadsStore) open() error { return os.MkdirAll(u.dir, 0o700) }
 
-func (u uploadsStore) save(name string, data []byte, kind, account, by string) (uploadMeta, error) {
+func (u uploadsStore) save(name string, data []byte, account, by string) (uploadMeta, error) {
 	name = sanitizeUploadName(name)
-	if err := refuseUnreadable(name, kind); err != nil {
+	if err := refuseUnreadableStatement(name); err != nil {
 		return uploadMeta{}, err
 	}
 	id := ""
@@ -135,7 +135,7 @@ func (u uploadsStore) save(name string, data []byte, kind, account, by string) (
 	}
 	meta := uploadMeta{
 		ID: id, Name: name, Size: int64(len(data)),
-		UploadedAt: time.Now().UTC(), UploadedBy: by, Account: account, Kind: kind,
+		UploadedAt: time.Now().UTC(), UploadedBy: by, Account: account,
 		Status: "pending",
 	}
 	return meta, u.saveMeta(meta)
@@ -392,7 +392,6 @@ func (s *server) handleUploadPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	account := strings.TrimSpace(r.FormValue("account"))
-	kind := uploadKind(r.FormValue("kind"))
 	files := r.MultipartForm.File["files"]
 	if len(files) == 0 {
 		http.Error(w, "choose at least one file", http.StatusBadRequest)
@@ -405,16 +404,7 @@ func (s *server) handleUploadPost(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, fmt.Sprintf("%s: %v", fh.Filename, err), http.StatusBadRequest)
 			return
 		}
-		if kind == timesheetKind {
-			if err := refuseUnreadable(fh.Filename, kind); err != nil {
-				http.Error(w, err.Error(), http.StatusBadRequest)
-				return
-			}
-			s.startSheet(fh.Filename, data, nil, sess.Login, nil)
-			saved++
-			continue
-		}
-		meta, err := s.uploads.save(fh.Filename, data, kind, account, sess.Login)
+		meta, err := s.uploads.save(fh.Filename, data, account, sess.Login)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return

@@ -30,13 +30,8 @@
   </section>
 
   <section class="panel">
-    <h2 class="section-title">Send in a timesheet</h2>
-    <p class="section-note">A client's hour sheet — PDF, Excel (.xlsx) or a photo of a signed paper sheet. It is read into client, period and hours and committed straight away as a draft invoice in <code>data/invoices/</code>, with anything unclear noted on the draft; you check and edit it on the draft's own page. The sheet itself is not kept.</p>
-    <form method="post" action="/uploads" enctype="multipart/form-data" class="inline-form upload-form">
-      <input type="hidden" name="kind" value="timesheet">
-      <input type="file" name="files" accept=".pdf,.xlsx,.csv,image/*" required>
-      <button type="submit">Upload timesheet</button>
-    </form>
+    <h2 class="section-title">Timesheets by mail</h2>
+    <p class="section-note">Forward a client's hour sheet (PDF, Excel or a photo of a signed paper sheet) to pocket-cfo's mail address. It is read into client, period and hours and committed straight away as a draft invoice in <code>data/invoices/</code>, with anything unclear noted on the draft, and you get a mail with the link. The mail is kept for 30 days, so the sheet can go out with the invoice.{{if not .Sheets}} No sheet has arrived since the app last started.{{end}}</p>
     {{if .Sheets}}
     <ul class="sheet-jobs">
       {{range .Sheets}}

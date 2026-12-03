@@ -140,6 +140,18 @@ payable. Without one, `email` is the billing address too. It is informational on
 never logs in to the portal, so `pocket-cfo-ctl validate` checks only its form and lets
 recipients share it.
 
+The optional `invoice_mail` is the email an issued invoice goes out with:
+`{"subject": "Rechnung {number} – PO 4711 – {title}", "body": "…", "cc": ["…"]}`.
+Clients often run automations on the subject, so it is filled in by code, never written
+by a model: `pocket-cfo-ctl mail INV-…` prints `{invoice, to, cc, subject, body, pdf}` as
+JSON, with `to` the billing address. The placeholders are a fixed set — `{number}`,
+`{title}`, `{issue_date}`, `{due_date}`, `{total}`, `{currency}`, `{hours}` — and
+`validate` rejects any other, so a typo fails CI instead of reaching the client. Without
+a template a short default in the invoice's language is used. The command refuses a
+draft, and exits 3 while the issued PDF is not rendered yet, so a caller can tell
+"wait" from "wrong". It sends nothing: whoever runs it puts the result in a mail draft,
+and a person presses Send.
+
 The optional `tracking_client_id` ties the recipient to a Toggl client: invoices for it
 scope the estimate machinery (§10) to that client's hours, and its tracked work shows on
 the dashboard as invoiced work rather than as an unlinked mistake.

@@ -21,6 +21,7 @@ var commands = map[string]func([]string) int{
 	"prune":     runPrune,
 	"validate":  runValidate,
 	"new":       runNew,
+	"mail":      runMail,
 	"invoices":  runInvoices,
 	"budget":    runBudget,
 	"actuals":   runActuals,
@@ -61,6 +62,10 @@ func runHelp(_ []string) int {
 	fmt.Println("  translate   fill missing Bulgarian text on draft invoices via DeepL")
 	fmt.Println("  new         write the next draft invoice for a client, continued from its")
 	fmt.Println("              most recent invoice ('new [--date YYYY-MM-DD] <recipient-number>')")
+	fmt.Println("  mail        print the email an issued invoice goes out with, as JSON: to")
+	fmt.Println("              (billing_email), cc, subject and body from the client's invoice_mail")
+	fmt.Println("              template, and the PDF's path ('mail <INV-number>'; exit 3 while the")
+	fmt.Println("              PDF is not rendered yet)")
 	fmt.Println("  delete      delete a draft invoice and its build artifacts (see 'delete -h')")
 	fmt.Println("  prune       remove build/*-DRAFT.pdf relics whose JSON no longer exists (see 'prune -h')")
 	fmt.Println("  validate    validate a data checkout — recipients, invoices, issuer.json,")

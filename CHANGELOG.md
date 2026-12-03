@@ -13,6 +13,11 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 - A recipient can carry a `billing_email` beside its contact `email`. The invoicing
   dashboard shows it under the contact address. It falls back to `email` when absent and
   never logs in to the client portal.
+- A recipient can carry an `invoice_mail` template (subject, body, cc) with the
+  placeholders `{number}`, `{title}`, `{issue_date}`, `{due_date}`, `{total}`,
+  `{currency}` and `{hours}`; `validate` rejects any other. `pocket-cfo-ctl mail
+  <INV-number>` prints an issued invoice's email as JSON — to the billing address, the
+  template filled in, the PDF's path — and exits 3 while the PDF is not rendered yet.
 - `pocket-cfo-ctl new <recipient>` writes the next draft invoice for a client, continued
   from its most recent invoice, with the next number, today's dates and fresh snapshots.
 - The uploads page takes timesheets: a client's PDF, Excel (.xlsx) or photographed hour

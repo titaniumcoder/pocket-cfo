@@ -13,6 +13,7 @@ import (
 	"github.com/titaniumcoder/pocket-cfo/internal/finance/accountsdata"
 	"github.com/titaniumcoder/pocket-cfo/internal/finance/actualsdata"
 	"github.com/titaniumcoder/pocket-cfo/internal/finance/budgetdata"
+	"github.com/titaniumcoder/pocket-cfo/internal/invoicemail"
 	"github.com/titaniumcoder/pocket-cfo/internal/schema/invoice"
 	"github.com/titaniumcoder/pocket-cfo/internal/schema/issuer"
 	"github.com/titaniumcoder/pocket-cfo/internal/schema/notes"
@@ -32,6 +33,21 @@ func refuseMalformedBillingEmail(r recipient.RecipientJson) error {
 	billing := strings.TrimSpace(*r.BillingEmail)
 	if parsed, err := mail.ParseAddress(billing); err != nil || parsed.Address != billing {
 		return fmt.Errorf("recipient %d has billing_email %q, which is not a plain email address", r.Number, *r.BillingEmail)
+	}
+	return nil
+}
+
+func refuseBrokenInvoiceMail(r recipient.RecipientJson) error {
+	if r.InvoiceMail == nil {
+		return nil
+	}
+	if err := invoicemail.CheckTemplate(*r.InvoiceMail); err != nil {
+		return fmt.Errorf("recipient %d: %w", r.Number, err)
+	}
+	for _, cc := range r.InvoiceMail.Cc {
+		if parsed, err := mail.ParseAddress(cc); err != nil || parsed.Address != cc {
+			return fmt.Errorf("recipient %d has invoice_mail cc %q, which is not a plain email address", r.Number, cc)
+		}
 	}
 	return nil
 }
@@ -62,6 +78,9 @@ func runValidate(args []string) int {
 			return fmt.Errorf("recipient %d repeats %s, already used by recipient %d — a client's email login could not tell their portals apart", r.Number, r.Email, prev)
 		}
 		if err := refuseMalformedBillingEmail(r); err != nil {
+			return err
+		}
+		if err := refuseBrokenInvoiceMail(r); err != nil {
 			return err
 		}
 		recipientEmails[normalized] = r.Number

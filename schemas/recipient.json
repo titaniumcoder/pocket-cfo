@@ -24,6 +24,17 @@
     "payment_terms_days": { "type": "integer", "minimum": 0 },
     "email": { "type": "string", "format": "email" },
     "billing_email": { "type": "string", "format": "email" },
+    "invoice_mail": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subject", "body"],
+      "description": "The email an issued invoice goes out with: `pocket-cfo-ctl mail` fills the placeholders {number}, {title}, {issue_date}, {due_date}, {total}, {currency} and {hours}. Without it, a default in the invoice's language is used.",
+      "properties": {
+        "subject": { "type": "string", "minLength": 1 },
+        "body": { "type": "string", "minLength": 1 },
+        "cc": { "type": "array", "items": { "type": "string", "format": "email" } }
+      }
+    },
     "access_passkey": { "type": "string", "minLength": 1 },
     "tracking_client_id": {
       "type": "integer",

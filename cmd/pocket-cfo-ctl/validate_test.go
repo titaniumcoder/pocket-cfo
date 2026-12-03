@@ -299,6 +299,29 @@ func TestRunValidate_RequiresDistinctRecipientEmails(t *testing.T) {
 			t.Errorf("runValidate = %d, want 0 for billing addresses shared across recipients", code)
 		}
 	})
+	t.Run("a mail template with only known placeholders passes", func(t *testing.T) {
+		newFixture(t)
+		writeRecipientWith(1, "one@example.com", map[string]any{"invoice_mail": map[string]any{
+			"subject": "Rechnung {number} – PO 4711 – {title}", "body": "{total} {currency} bis {due_date}, {hours} h", "cc": []string{"ap@example.com"},
+		}})
+		if code := runValidate(nil); code != 0 {
+			t.Errorf("runValidate = %d, want 0", code)
+		}
+	})
+	t.Run("a mistyped placeholder fails before it reaches a client", func(t *testing.T) {
+		for _, tmpl := range []map[string]any{
+			{"subject": "Rechnung {nummer}", "body": "x"},
+			{"subject": "Rechnung {number}", "body": "fällig {due}"},
+			{"subject": "Rechnung {number}\nBcc: x@example.com", "body": "x"},
+			{"subject": "Rechnung {number}", "body": "x", "cc": []string{"Accounts <ap@example.com>"}},
+		} {
+			newFixture(t)
+			writeRecipientWith(1, "one@example.com", map[string]any{"invoice_mail": tmpl})
+			if code := runValidate(nil); code == 0 {
+				t.Errorf("runValidate = 0, want a problem for %v", tmpl)
+			}
+		}
+	})
 	t.Run("a malformed billing address fails", func(t *testing.T) {
 		for _, billing := range []string{"not an address", "Accounts <ap@example.com>", ""} {
 			newFixture(t)

@@ -1396,6 +1396,12 @@ leave a hole `validate` refuses, and the server checks this against the repo's o
 listing rather than the deployed checkout. The pipeline's `prune` step then drops the
 orphaned `-DRAFT.pdf`. An issued invoice is never deleted (§3.7).
 
+**The list lags, the writes do not.** The invoice list reads the deployed checkout,
+which catches up only once the data pipeline has deployed; every page and write above
+reads the repo itself. So that the gap is visible, the list asks GitHub how many commits
+`main` is ahead of the deployed `DATA_COMMIT` (cached for 30 seconds, given up after 2)
+and says so above the list while it is not zero.
+
 **Duplicating an invoice.** Any invoice in the list, issued or draft, can be copied into
 a new draft: the same title, lines and client, dated today with the client's current
 payment terms, fresh issuer and recipient snapshots and tax block (the same step as a

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titaniumcoder/pocket-cfo/internal/buildinfo"
 	"github.com/titaniumcoder/pocket-cfo/internal/schema/invoice"
 )
 
@@ -319,5 +320,21 @@ func TestOnlyTheAdminIssuesAFreshDraft(t *testing.T) {
 	}
 	if len(githubPuts) != 0 {
 		t.Errorf("puts = %+v", githubPuts)
+	}
+}
+
+func TestTheInvoiceListSaysWhenTheDataRepoIsAheadOfTheDeployment(t *testing.T) {
+	s, _ := draftsServer(t, "draft")
+	before := buildinfo.Data
+	t.Cleanup(func() { buildinfo.Data = before })
+	buildinfo.Data.Commit = "deployedsha"
+	githubAhead = 2
+	if body := uploadsRequest(t, s, http.MethodGet, "/invoicing", "admin", nil, "").Body.String(); !strings.Contains(body, "The data repo has 2 commits this list does not show yet") {
+		t.Error("the list does not say the deployment is behind")
+	}
+	githubAhead = 0
+	s.undeployed = undeployedCache{}
+	if body := uploadsRequest(t, s, http.MethodGet, "/invoicing", "admin", nil, "").Body.String(); strings.Contains(body, "this list does not show yet") {
+		t.Error("the list warns while the deployment is current")
 	}
 }

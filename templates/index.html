@@ -58,6 +58,7 @@
 
   <section class="panel">
     <h2 class="section-title">Invoices</h2>
+    {{if .Undeployed}}<p class="stale-note">The data repo has {{.Undeployed}} {{if eq .Undeployed 1}}commit{{else}}commits{{end}} this list does not show yet; it catches up once the data pipeline has deployed. Editing, issuing and deleting always work on the repo's current version.</p>{{end}}
     {{if .Issued}}<p class="stale-note">{{.Issued}} is issued in the data repo; the data pipeline renders its final PDF, and Send appears once it is up to date.</p>{{end}}
     {{if .Deleted}}<p class="stale-note">{{.Deleted}} is deleted in the data repo; it leaves this list once the data pipeline has deployed.</p>{{end}}
     <div class="table-wrap">

@@ -219,3 +219,24 @@ func (c *ContentsClient) Delete(ctx context.Context, path, sha, message string) 
 	}
 	return fmt.Errorf("github DELETE %s: %s", path, resp.Status)
 }
+
+type compareResponse struct {
+	AheadBy int `json:"ahead_by"`
+}
+
+func (c *ContentsClient) CommitsSince(ctx context.Context, base string) (int, error) {
+	url := fmt.Sprintf("%s/repos/%s/compare/%s...HEAD", c.baseURL(), c.Repo, base)
+	resp, err := c.do(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return 0, fmt.Errorf("github compare %s...HEAD: %s", base, resp.Status)
+	}
+	var body compareResponse
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		return 0, fmt.Errorf("github compare %s...HEAD: %w", base, err)
+	}
+	return body.AheadBy, nil
+}

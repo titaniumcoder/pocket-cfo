@@ -31,6 +31,7 @@ import (
 
 type server struct {
 	cfg         config
+	undeployed  undeployedCache
 	httpClient  *http.Client
 	indexTmpl   *template.Template
 	clientTmpl  *template.Template
@@ -329,6 +330,7 @@ func (s *server) loadInvoicingView(r *http.Request, sess auth.Session) (any, err
 		LastNumber   string
 		Deleted      string
 		Issued       string
+		Undeployed   int
 	}{
 		Header:       s.header(sess, webui.PageInvoicing, webui.ParsePeriod(r.URL.Query().Get("year"), r.URL.Query().Get("month"))),
 		Years:        years,
@@ -343,6 +345,7 @@ func (s *server) loadInvoicingView(r *http.Request, sess auth.Session) (any, err
 		LastNumber:   s.lastInvoiceNumber(),
 		Deleted:      invoiceNumberIn(r.URL.Query().Get("deleted")),
 		Issued:       invoiceNumberIn(r.URL.Query().Get("issued")),
+		Undeployed:   s.undeployedCommits(r.Context()),
 	}, nil
 }
 

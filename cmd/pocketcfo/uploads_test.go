@@ -122,8 +122,12 @@ type putCall struct {
 
 func githubStub(t *testing.T, files map[string][]byte) *httptest.Server {
 	t.Helper()
-	githubPuts, githubDeletes = nil, nil
+	githubPuts, githubDeletes, githubAhead = nil, nil, 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/repos/datum/compare/") {
+			json.NewEncoder(w).Encode(map[string]int{"ahead_by": githubAhead})
+			return
+		}
 		if !strings.HasPrefix(r.URL.Path, "/repos/datum/contents/") {
 			http.NotFound(w, r)
 			return
@@ -184,6 +188,8 @@ func githubStub(t *testing.T, files map[string][]byte) *httptest.Server {
 var githubPuts []putCall
 
 var githubDeletes []putCall
+
+var githubAhead int
 
 func listStubDirectory(w http.ResponseWriter, r *http.Request, files map[string][]byte, dir string) {
 	var entries []map[string]string

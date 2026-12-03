@@ -8,6 +8,11 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+### Added
+
+- The invoice list says when the data repo has commits the deployment does not show
+  yet, until the data pipeline has deployed them.
+
 ## [5.7.0] - 2026-12-03
 
 ### Added

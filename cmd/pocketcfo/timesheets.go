@@ -147,8 +147,8 @@ func (s *server) timesheetStart(recipientNumber int, clients []timesheet.Client)
 	}
 	inv, err := draft.FromLastInvoice(in)
 	if errors.Is(err, draft.ErrNoHistory) {
-		start.NoDraft = fmt.Sprintf("%s has no invoice yet, so there is nothing to continue from. Write the first one by hand.", in.Recipient.LegalName)
-		return start
+		inv, err = draft.FirstFor(in, 100)
+		start.Doubts = append(start.Doubts, fmt.Sprintf("This is the first invoice for %s, so there was no earlier one to take the line and its rate from: set the rate (it is 0) and the line's text.", in.Recipient.LegalName))
 	}
 	if err != nil {
 		start.NoDraft = "I could not start a draft: " + err.Error()

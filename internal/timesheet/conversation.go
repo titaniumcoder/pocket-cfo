@@ -65,6 +65,7 @@ type Start struct {
 	History []Past
 	Clients []Client
 	NoDraft string
+	Doubts  []string
 }
 
 func (s *Session) OpenQuestions() []Question {
@@ -119,6 +120,7 @@ func (s *Session) Begin(start Start) {
 		return
 	}
 	s.Draft = start.Draft
+	s.Facts.Doubts = append(s.Facts.Doubts, start.Doubts...)
 	s.Template = cloneLines(start.Draft.Lines)
 	s.Facts.RecipientNumber = start.Draft.Recipient.Number
 	billable := billableIndexes(s.Draft.Lines)

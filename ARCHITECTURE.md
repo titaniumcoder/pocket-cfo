@@ -1341,11 +1341,13 @@ dependency is needed to read it. The model sees the document only in this first 
 **The draft continues the client's last invoice.** `internal/draft` (also behind
 `pocket-cfo-ctl new`, §3.3) copies that invoice's title, lines, rates, currency and
 language, gives it the next number and today's dates, and refreshes the snapshots and
-the tax block. A sheet whose client matches none of `data/recipients`, or whose client
-has no invoice yet, is not drafted at all: a draft needs a recipient and something to
-continue, and a half-made invoice in the repo would fail its CI and block every other
-push. The owner is told why instead, and adds the client or writes its first invoice by
-hand.
+the tax block. A client with no invoice yet gets a first draft instead
+(`draft.FirstFor`): one line of the sheet's hours, "Services" in the client's language,
+in `hrs`, at a rate of 0, with the VAT rate and note of the client's tax regime, and a
+doubt asking for the rate and the line's text. The doubt blocks issuing, so a 0 rate
+cannot reach a client. A sheet whose client matches none of `data/recipients` is not
+drafted at all: a draft needs a recipient, and a half-made invoice in the repo would fail
+its CI and block every other push. The owner is told why instead, and adds the client.
 
 **Fitting the lines.** One more model call sees the draft, the client's last three
 invoices and the facts read from the sheet, and may return a new title and the billed

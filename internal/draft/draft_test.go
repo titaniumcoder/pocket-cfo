@@ -194,3 +194,30 @@ func TestADuplicateCopiesTheChosenInvoiceWithoutItsDoubtsOrItsTimesheet(t *testi
 		t.Error("duplicating changed the source")
 	}
 }
+
+func TestAClientsFirstInvoiceBillsTheHoursAtNoRateUnderItsOwnTax(t *testing.T) {
+	in := repoInputs(t, 2, time.Date(2026, 12, 4, 0, 0, 0, 0, time.UTC))
+	got, err := FirstFor(in, 9425)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l := got.Lines[0]
+	if len(got.Lines) != 1 || *l.Quantity != 9425 || *l.UnitPrice != 0 || *l.Unit != "hrs" || *l.Description.De != "Dienstleistungen" || got.Language != "de" {
+		t.Errorf("first invoice %+v, line %+v", got, l)
+	}
+	if got.Number != "INV-0000000003" || got.Status != invoice.InvoiceJsonStatusDraft || got.DueDate.Sub(got.IssueDate.Time) != time.Duration(in.Recipient.PaymentTermsDays)*24*time.Hour {
+		t.Errorf("number %s, status %s, issued %s due %s", got.Number, got.Status, got.IssueDate.Format(time.DateOnly), got.DueDate.Format(time.DateOnly))
+	}
+	raw, err := Marshal(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := schemas.Validate(schemas.Invoice, raw); err != nil {
+		t.Errorf("schema: %v", err)
+	}
+	var back invoice.InvoiceJson
+	json.Unmarshal(raw, &back)
+	if err := validate.BeforeTranslation(validate.Doc{Base: back.Number, Inv: &back}, in.Catalog); err != nil {
+		t.Errorf("§4.3 rules: %v", err)
+	}
+}

@@ -52,7 +52,7 @@ func FromInvoice(source *invoice.InvoiceJson, in Inputs) (*invoice.InvoiceJson, 
 	if err != nil {
 		return nil, fmt.Errorf("recipient %d: %w", in.Recipient.Number, err)
 	}
-	taxBlock, err := resolveTax(in.Issuer, in.Recipient, in.Catalog)
+	taxBlock, _, err := resolveTax(in.Issuer, in.Recipient, in.Catalog)
 	if err != nil {
 		return nil, err
 	}
@@ -69,6 +69,54 @@ func FromInvoice(source *invoice.InvoiceJson, in Inputs) (*invoice.InvoiceJson, 
 	next.Recipient = recipientSnapshot
 	next.Tax = taxBlock
 	return next, nil
+}
+
+var servicesInLanguage = map[invoice.InvoiceJsonLanguage]string{
+	invoice.InvoiceJsonLanguageDe: "Dienstleistungen",
+	invoice.InvoiceJsonLanguageEn: "Services",
+	invoice.InvoiceJsonLanguageFr: "Prestations de services",
+	invoice.InvoiceJsonLanguageBg: "Услуги",
+}
+
+const hoursUnit = "hrs"
+
+func FirstFor(in Inputs, hundredthsOfHours int) (*invoice.InvoiceJson, error) {
+	issuerSnapshot, err := snapshotOf[invoice.IssuerSnapshot](in.Issuer)
+	if err != nil {
+		return nil, fmt.Errorf("issuer: %w", err)
+	}
+	recipientSnapshot, err := snapshotOf[invoice.RecipientSnapshot](in.Recipient)
+	if err != nil {
+		return nil, fmt.Errorf("recipient %d: %w", in.Recipient.Number, err)
+	}
+	taxBlock, vatRate, err := resolveTax(in.Issuer, in.Recipient, in.Catalog)
+	if err != nil {
+		return nil, err
+	}
+	language := invoice.InvoiceJsonLanguage(in.Recipient.Language)
+	services, ok := servicesInLanguage[language]
+	if !ok {
+		return nil, fmt.Errorf("recipient %d writes in %q, which invoices do not support", in.Recipient.Number, in.Recipient.Language)
+	}
+	var description invoice.LocalizedString
+	description.Set(language, services)
+	quantity, price, unit := hundredthsOfHours, 0, hoursUnit
+	issue := dayOf(in.Today)
+	return &invoice.InvoiceJson{
+		SchemaVersion: 1,
+		Number:        NextNumber(in.Invoices),
+		Status:        invoice.InvoiceJsonStatusDraft,
+		Type:          "invoice",
+		Title:         in.Recipient.LegalName,
+		IssueDate:     types.SerializableDate{Time: issue},
+		DueDate:       types.SerializableDate{Time: issue.AddDate(0, 0, in.Recipient.PaymentTermsDays)},
+		Currency:      in.Issuer.DefaultCurrency,
+		Language:      language,
+		Issuer:        issuerSnapshot,
+		Recipient:     recipientSnapshot,
+		Lines:         []invoice.Line{{Description: description, Quantity: &quantity, Unit: &unit, UnitPrice: &price, VatRate: &vatRate}},
+		Tax:           taxBlock,
+	}, nil
 }
 
 func LatestFor(invoices []*invoice.InvoiceJson, recipientNumber int) (*invoice.InvoiceJson, bool) {
@@ -110,27 +158,27 @@ func NextNumberAfter(numbers []string) string {
 	return fmt.Sprintf("INV-%010d", highest+1)
 }
 
-func resolveTax(iss issuer.IssuerJson, rec recipient.RecipientJson, cat *notes.NotesJson) (invoice.Tax, error) {
+func resolveTax(iss issuer.IssuerJson, rec recipient.RecipientJson, cat *notes.NotesJson) (invoice.Tax, int, error) {
 	regime, err := tax.Resolve(tax.IssuerOfDocument(iss), tax.RecipientOfDocument(rec))
 	if err != nil {
-		return invoice.Tax{}, fmt.Errorf("no tax regime applies to recipient %d: %w", rec.Number, err)
+		return invoice.Tax{}, 0, fmt.Errorf("no tax regime applies to recipient %d: %w", rec.Number, err)
 	}
 	if cat == nil {
-		return invoice.Tax{}, errors.New("the note catalog is missing, so the draft's tax note cannot be filled in")
+		return invoice.Tax{}, 0, errors.New("the note catalog is missing, so the draft's tax note cannot be filled in")
 	}
 	entry, ok := cat.Regimes[string(regime.Key)]
 	if !ok {
-		return invoice.Tax{}, fmt.Errorf("the note catalog has no entry for regime %q", regime.Key)
+		return invoice.Tax{}, 0, fmt.Errorf("the note catalog has no entry for regime %q", regime.Key)
 	}
 	note, err := snapshotOf[invoice.LocalizedString](entry.Text)
 	if err != nil {
-		return invoice.Tax{}, err
+		return invoice.Tax{}, 0, err
 	}
 	return invoice.Tax{
 		Regime:    invoice.TaxRegime(regime.Key),
 		Citations: append([]string(nil), entry.Citations...),
 		Note:      note,
-	}, nil
+	}, regime.VATRate, nil
 }
 
 func snapshotOf[T any](from any) (T, error) {

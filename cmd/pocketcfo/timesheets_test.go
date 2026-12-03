@@ -152,19 +152,27 @@ func TestASheetForAnUnknownClientIsNotDrafted(t *testing.T) {
 	}
 }
 
-func TestAClientWithoutInvoicesIsNotDrafted(t *testing.T) {
+func TestAClientsFirstSheetIsDraftedAtNoRateWithADoubtToSetIt(t *testing.T) {
 	s := timesheetServer(t, "", nil)
 	repo := &repoStub{invoices: []string{"INV-0000000001.json", "INV-0000000002.json"}}
 	repo.serve(t, s)
 	writeJSON(t, recipientsDir+"/0003.json", map[string]any{
-		"number": 3, "legal_name": "Fresh GmbH", "email": "fresh@example.com",
+		"number": 3, "legal_name": "Fresh GmbH", "email": "fresh@example.com", "vat_id": "ATU12345678",
 		"is_business": true, "language": "de", "payment_terms_days": 14,
 		"address": map[string]any{"line1": "Street 1", "postal_code": "1000", "city": "Vienna", "country_code": "AT"},
 	})
-	s.llm, _ = sequenceParserStub(t, `{"recipient_number":3,"total_hours":10}`)
+	s.llm, _ = sequenceParserStub(t, `{"recipient_number":3,"total_hours":10}`, `{"message":"10 h.","changes":{"title":"Fresh GmbH / November 2026","lines":[{"description":"Dienstleistungen","hours":10}]}}`)
 	job := uploadSheet(t, s, "november.pdf", []byte("%PDF"))
-	if len(repo.puts) != 0 || !strings.Contains(job.Outcome.Refusal, "Fresh GmbH has no invoice yet") {
-		t.Errorf("outcome = %+v, puts = %d", job.Outcome, len(repo.puts))
+	if len(repo.puts) != 1 || job.Outcome.Number != "INV-0000000003" {
+		t.Fatalf("outcome = %+v, puts = %d", job.Outcome, len(repo.puts))
+	}
+	var drafted invoice.InvoiceJson
+	json.Unmarshal([]byte(repo.puts[0].Body), &drafted)
+	if l := drafted.Lines[0]; *l.Quantity != 1000 || *l.UnitPrice != 0 || drafted.Recipient.Number != 3 {
+		t.Errorf("quantity %d price %d for client %d", *l.Quantity, *l.UnitPrice, drafted.Recipient.Number)
+	}
+	if !strings.Contains(strings.Join(drafted.Doubts, " "), "first invoice for Fresh GmbH") {
+		t.Errorf("doubts %v", drafted.Doubts)
 	}
 }
 

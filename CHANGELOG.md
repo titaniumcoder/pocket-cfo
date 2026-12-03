@@ -14,6 +14,10 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
   quantity 1 in "Stk." beside the hours. The draft chat now gives such a line a unit
   that is not an hour unit.
 
+- A timesheet for a client with no invoice yet is drafted instead of refused: one line of
+  the sheet's hours at a rate of 0, under the client's tax regime, with a doubt asking for
+  the rate, which blocks issuing until it is settled.
+
 ### Fixed
 
 - The mail placeholder `{hours}` counts only lines billed in hours; an expense line no

@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 
 	"github.com/titaniumcoder/pocket-cfo/internal/api"
@@ -17,6 +18,7 @@ import (
 	"github.com/titaniumcoder/pocket-cfo/internal/draft"
 	"github.com/titaniumcoder/pocket-cfo/internal/llm"
 	"github.com/titaniumcoder/pocket-cfo/internal/schema/invoice"
+	"github.com/titaniumcoder/pocket-cfo/internal/stats"
 	"github.com/titaniumcoder/pocket-cfo/internal/timesheet"
 	"github.com/titaniumcoder/pocket-cfo/internal/webui"
 )
@@ -42,6 +44,8 @@ type draftPageView struct {
 	Instruction string
 	Deleting    bool
 	Deletable   bool
+	Issuing     bool
+	OpenBefore  []string
 }
 
 type draftNotice struct {
@@ -50,6 +54,7 @@ type draftNotice struct {
 	said        string
 	instruction string
 	deleting    bool
+	issuing     bool
 }
 
 func (s *server) registerDrafts(mux *http.ServeMux) {
@@ -57,6 +62,7 @@ func (s *server) registerDrafts(mux *http.ServeMux) {
 	mux.HandleFunc("POST /invoicing/drafts/{number}", s.handleDraftSave)
 	mux.HandleFunc("POST /invoicing/drafts/{number}/ask", s.handleDraftAsk)
 	mux.HandleFunc("POST /invoicing/drafts/{number}/delete", s.handleDraftDelete)
+	mux.HandleFunc("POST /invoicing/drafts/{number}/issue", s.handleDraftIssue)
 	mux.HandleFunc("POST /invoicing/duplicate/{number}", s.handleDuplicate)
 }
 
@@ -105,7 +111,7 @@ func (s *server) handleDraftPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
-	s.renderDraftPage(w, r, sess, draftNotice{saved: q.Get("saved") == "1", deleting: q.Get("delete") == "1"}, http.StatusOK)
+	s.renderDraftPage(w, r, sess, draftNotice{saved: q.Get("saved") == "1", deleting: q.Get("delete") == "1", issuing: q.Get("issue") == "1"}, http.StatusOK)
 }
 
 func (s *server) renderDraftPage(w http.ResponseWriter, r *http.Request, sess auth.Session, notice draftNotice, status int) {
@@ -138,6 +144,8 @@ func (s *server) renderDraftPage(w http.ResponseWriter, r *http.Request, sess au
 		Instruction: notice.instruction,
 		Deleting:    notice.deleting,
 		Deletable:   s.apiService().Store != nil && s.noLaterInvoiceOnDisk(number),
+		Issuing:     notice.issuing,
+		OpenBefore:  earlierDraftsOnDisk(number),
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
@@ -367,4 +375,36 @@ func (s *server) handleDuplicate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, "/invoicing/drafts/"+copied.Number, http.StatusSeeOther)
+}
+
+func earlierDraftsOnDisk(number string) []string {
+	invoices, err := stats.LoadInvoices(invoicesDir)
+	if err != nil {
+		return nil
+	}
+	var open []string
+	for _, inv := range invoices {
+		if inv.Number < number && inv.Status == invoice.InvoiceJsonStatusDraft {
+			open = append(open, inv.Number)
+		}
+	}
+	sort.Strings(open)
+	return open
+}
+
+func (s *server) handleDraftIssue(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), apiRequestTimeout)
+	defer cancel()
+	d, ok := s.openDraftForWrite(ctx, w, r)
+	if !ok {
+		return
+	}
+	if len(d.inv.Doubts) > 0 {
+		s.renderDraftPage(w, r, d.sess, draftNotice{problem: "Settle the doubts first: check them against the timesheet, then save the draft. Nothing was issued.", issuing: true}, http.StatusConflict)
+		return
+	}
+	d.inv.Status = invoice.InvoiceJsonStatusIssued
+	if s.commitDraftEdit(ctx, w, r, d, fmt.Sprintf("invoices: issue %s", d.number), draftNotice{issuing: true}) {
+		http.Redirect(w, r, "/invoicing?issued="+d.number, http.StatusSeeOther)
+	}
 }

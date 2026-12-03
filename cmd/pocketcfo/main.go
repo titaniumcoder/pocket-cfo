@@ -328,6 +328,7 @@ func (s *server) loadInvoicingView(r *http.Request, sess auth.Session) (any, err
 		CanWrite     bool
 		LastNumber   string
 		Deleted      string
+		Issued       string
 	}{
 		Header:       s.header(sess, webui.PageInvoicing, webui.ParsePeriod(r.URL.Query().Get("year"), r.URL.Query().Get("month"))),
 		Years:        years,
@@ -340,11 +341,12 @@ func (s *server) loadInvoicingView(r *http.Request, sess auth.Session) (any, err
 		CanEdit:      s.admin(sess),
 		CanWrite:     s.admin(sess) && s.apiService().Store != nil,
 		LastNumber:   s.lastInvoiceNumber(),
-		Deleted:      deletedDraftNotice(r.URL.Query().Get("deleted")),
+		Deleted:      invoiceNumberIn(r.URL.Query().Get("deleted")),
+		Issued:       invoiceNumberIn(r.URL.Query().Get("issued")),
 	}, nil
 }
 
-func deletedDraftNotice(number string) string {
+func invoiceNumberIn(number string) string {
 	if draftNumberPattern.MatchString(number) {
 		return number
 	}

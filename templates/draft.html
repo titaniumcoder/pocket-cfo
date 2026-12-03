@@ -27,6 +27,20 @@
     </div>
     {{end}}
 
+    {{if .Issuing}}
+    <form method="post" action="/invoicing/drafts/{{.Draft.Number}}/issue" class="doubts delete-confirm" id="issue">
+      <input type="hidden" name="sha" value="{{.SHA}}">
+      {{if .Doubts}}
+      <p><strong>{{.Draft.Number}} cannot be issued yet:</strong> its doubts below are still open. Check them against the timesheet and save the draft, which settles them.</p>
+      {{else}}
+      <p><strong>Issue {{.Draft.Number}}?</strong> {{.Draft.Client}}, <strong>{{.Draft.Currency}} {{money .Draft.Total}}</strong>, issued {{.Draft.IssueDate}}, due {{.Draft.DueDate}}. To change the dates, save them in the form below first. Once issued the invoice is never edited again: the data pipeline renders its final PDF, and Send appears beside it once that is up to date.</p>
+      {{if .OpenBefore}}<p class="muted">Still drafts with an earlier number: {{range $i, $n := .OpenBefore}}{{if $i}}, {{end}}{{$n}}{{end}}. Numbers should run in the order invoices are issued.</p>{{end}}
+      <button type="submit" class="btn btn-primary">Issue invoice</button>
+      {{end}}
+      <a class="link" href="/invoicing/drafts/{{.Draft.Number}}">Not yet</a>
+    </form>
+    {{end}}
+
     {{if .Deleting}}
     <form method="post" action="/invoicing/drafts/{{.Draft.Number}}/delete" class="doubts delete-confirm" id="delete">
       <input type="hidden" name="sha" value="{{.SHA}}">
@@ -102,6 +116,7 @@
 
       <div class="ts-actions">
         {{if $editable}}<button type="submit" class="btn btn-primary">Save — commit the draft</button>{{else}}<span class="muted">GITHUB_DATA_TOKEN is not set, so this draft is read-only here</span>{{end}}
+        {{if and $editable (not $.Issuing)}}<a class="btn btn-secondary" href="/invoicing/drafts/{{$.Draft.Number}}?issue=1#issue">Issue…</a>{{end}}
         {{if and $.Deletable (not $.Deleting)}}<a class="link" href="/invoicing/drafts/{{$.Draft.Number}}?delete=1#delete">Delete draft…</a>{{end}}
       </div>
     </form>

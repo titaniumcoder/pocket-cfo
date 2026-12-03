@@ -327,7 +327,7 @@ a.paid-link { color: var(--good-strong); font-size: .8rem; margin-left: .4rem; }
 table.invoices { table-layout: fixed; }
 table.invoices th, table.invoices td { overflow: hidden; vertical-align: middle; }
 table.invoices th.num, table.invoices td.num { width: 9rem; }
-table.invoices th.invoice-actions, table.invoices td.invoice-actions { width: 7.5rem; text-align: right; white-space: nowrap; padding-left: 0; }
+table.invoices th.invoice-actions, table.invoices td.invoice-actions { width: 9.5rem; text-align: right; white-space: nowrap; padding-left: 0; }
 .invoice-line { display: flex; align-items: baseline; gap: .4rem; min-width: 0; }
 .invoice-line > .badge { flex: 0 0 auto; min-width: 4.6rem; margin-right: .2rem; text-align: center; }
 .invoice-link { display: flex; gap: .35em; min-width: 0; white-space: nowrap; font-weight: 600; }
@@ -459,7 +459,7 @@ details.card .table-wrap { margin: .5rem 0 .25rem; }
   }
   table.data th.money-stack, table.data td.money-stack { white-space: nowrap; }
   table.invoices th.num, table.invoices td.num { width: 6.5rem; }
-  table.invoices th.invoice-actions, table.invoices td.invoice-actions { width: 5.4rem; }
+  table.invoices th.invoice-actions, table.invoices td.invoice-actions { width: 3.8rem; }
   table.invoices .icon-button { width: 1.75rem; height: 1.75rem; }
 }
 

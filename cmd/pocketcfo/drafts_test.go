@@ -251,6 +251,9 @@ func TestTheInvoiceListOffersDeletingOnlyTheLatestDraft(t *testing.T) {
 	if !strings.Contains(body, `action="/invoicing/duplicate/INV-0000000003"`) {
 		t.Error("an invoice in the list has no duplicate button")
 	}
+	if !strings.Contains(body, `href="/invoicing/drafts/INV-0000000003?issue=1#issue"`) {
+		t.Error("a draft in the list has no issue button")
+	}
 }
 
 func TestDuplicatingAnInvoiceCommitsTheNextDraftAndOpensIt(t *testing.T) {
@@ -279,5 +282,42 @@ func TestOnlyTheAdminDuplicates(t *testing.T) {
 	}
 	if w := uploadsRequest(t, s, http.MethodPost, "/invoicing/duplicate/INV-0000000009", "admin", nil, ""); w.Code != http.StatusNotFound {
 		t.Errorf("duplicating a missing invoice = %d", w.Code)
+	}
+}
+
+func TestIssuingADraftCommitsItAsIssued(t *testing.T) {
+	s, _ := draftsServer(t, "draft")
+	page := uploadsRequest(t, s, http.MethodGet, "/invoicing/drafts/INV-0000000003?issue=1", "admin", nil, "").Body.String()
+	if !strings.Contains(page, `action="/invoicing/drafts/INV-0000000003/issue"`) || len(githubPuts) != 0 {
+		t.Fatalf("the confirmation page lacks the issue form, or already wrote: %+v", githubPuts)
+	}
+	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/issue", "admin", shaForm("basesha"), formType)
+	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/invoicing?issued=INV-0000000003" {
+		t.Fatalf("POST issue = %d %s", w.Code, w.Body)
+	}
+	var issued invoice.InvoiceJson
+	if len(githubPuts) != 1 || json.Unmarshal([]byte(githubPuts[0].Body), &issued) != nil || issued.Status != invoice.InvoiceJsonStatusIssued || githubPuts[0].Message != "invoices: issue INV-0000000003" {
+		t.Errorf("puts = %+v", githubPuts)
+	}
+}
+
+func TestADraftWithOpenDoubtsIsNotIssued(t *testing.T) {
+	s, _ := draftsServer(t, "draft", "was it 7 h?")
+	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/issue", "admin", shaForm("basesha"), formType)
+	if w.Code != http.StatusConflict || !strings.Contains(w.Body.String(), "Settle the doubts first") || len(githubPuts) != 0 {
+		t.Errorf("POST issue = %d, puts %+v", w.Code, githubPuts)
+	}
+}
+
+func TestOnlyTheAdminIssuesAFreshDraft(t *testing.T) {
+	s, _ := draftsServer(t, "draft")
+	if w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/issue", "readonly", shaForm("basesha"), formType); w.Code != http.StatusForbidden {
+		t.Errorf("POST issue as readonly = %d", w.Code)
+	}
+	if w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/issue", "admin", shaForm("oldersha"), formType); w.Code != http.StatusConflict {
+		t.Errorf("POST issue on a stale page = %d", w.Code)
+	}
+	if len(githubPuts) != 0 {
+		t.Errorf("puts = %+v", githubPuts)
 	}
 }

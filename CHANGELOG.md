@@ -8,6 +8,11 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+### Added
+
+- A draft can be issued from the invoice list or its draft page, after a confirmation
+  step that shows the client, total and dates; a draft with open doubts is refused.
+
 ## [5.6.0] - 2026-12-03
 
 ### Added

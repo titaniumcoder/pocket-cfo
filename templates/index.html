@@ -58,6 +58,7 @@
 
   <section class="panel">
     <h2 class="section-title">Invoices</h2>
+    {{if .Issued}}<p class="stale-note">{{.Issued}} is issued in the data repo; the data pipeline renders its final PDF, and Send appears once it is up to date.</p>{{end}}
     {{if .Deleted}}<p class="stale-note">{{.Deleted}} is deleted in the data repo; it leaves this list once the data pipeline has deployed.</p>{{end}}
     <div class="table-wrap">
     <table class="data invoices">
@@ -97,14 +98,15 @@
           </td>
           <td class="num">{{money .GrandTotal}}</td>
           <td class="invoice-actions">
-            {{if $.CanWrite}}<form method="post" action="/invoicing/duplicate/{{.Number}}" class="inline-form"><button type="submit" class="icon-button" title="Duplicate {{.Number}} as a new draft" aria-label="Duplicate {{.Number}} as a new draft"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></form>{{end}}
+            {{if $.CanWrite}}<form method="post" action="/invoicing/duplicate/{{.Number}}" class="inline-form col-secondary"><button type="submit" class="icon-button" title="Duplicate {{.Number}} as a new draft" aria-label="Duplicate {{.Number}} as a new draft"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></form>{{end}}
             {{if eq .State "draft"}}
               {{if $.CanEdit}}<a class="icon-button" href="/invoicing/drafts/{{.Number}}" title="Edit draft {{.Number}}" aria-label="Edit draft {{.Number}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>{{end}}
+              {{if $.CanWrite}}<a class="icon-button" href="/invoicing/drafts/{{.Number}}?issue=1#issue" title="Issue {{.Number}}…" aria-label="Issue {{.Number}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></a>{{end}}
               {{if $.CanWrite}}
                 {{if eq .Number $.LastNumber}}
-                <a class="icon-button icon-danger" href="/invoicing/drafts/{{.Number}}?delete=1#delete" title="Delete draft {{.Number}}" aria-label="Delete draft {{.Number}}">{{template "trash-icon"}}</a>
+                <a class="icon-button icon-danger col-secondary" href="/invoicing/drafts/{{.Number}}?delete=1#delete" title="Delete draft {{.Number}}" aria-label="Delete draft {{.Number}}">{{template "trash-icon"}}</a>
                 {{else}}
-                <span class="icon-button icon-disabled" title="Only the latest invoice can be deleted: numbers are gapless" aria-label="Delete draft {{.Number}} (not possible: a later invoice exists)">{{template "trash-icon"}}</span>
+                <span class="icon-button icon-disabled col-secondary" title="Only the latest invoice can be deleted: numbers are gapless" aria-label="Delete draft {{.Number}} (not possible: a later invoice exists)">{{template "trash-icon"}}</span>
                 {{end}}
               {{end}}
             {{else if and $.CanSend (index $.PDFCurrent .Number)}}

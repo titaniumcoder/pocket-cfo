@@ -845,7 +845,7 @@ parts keeps them; only the landing page differs.
 | POST | `/toggl/reset` — wipe the Toggl cache (owner) |
 | GET | `/info` — configuration view (owner) |
 | GET+POST | `/uploads`, `/uploads/{id}/(category\|confirm\|parse\|delete)`, `/uploads/purge`, `/uploads/status` — admin only |
-| GET+POST | `/invoicing/drafts/{number}`, `POST /invoicing/drafts/{number}/ask`, `POST /invoicing/drafts/{number}/delete`, `POST /invoicing/duplicate/{number}` — a committed draft's edit page, its instructions, deleting the latest draft and copying any invoice into a new one (§12.1), admin only |
+| GET+POST | `/invoicing/drafts/{number}`, `POST /invoicing/drafts/{number}/ask`, `POST /invoicing/drafts/{number}/issue`, `POST /invoicing/drafts/{number}/delete`, `POST /invoicing/duplicate/{number}` — a committed draft's edit page, its instructions, issuing it, deleting the latest draft and copying any invoice into a new one (§12.1), admin only |
 | GET | `/api/...`, `/mcp` — the agent-facing surface, bearer token only, sessions irrelevant |
 | GET | `/static/{file}`, `/robots.txt` — public, no data |
 
@@ -1378,7 +1378,16 @@ add one. The result goes through the same schema and `validate.BeforeTranslation
 and the same SHA-guarded write as the form, with the instruction in the commit message,
 so git holds what was asked; an answer that does not check out changes nothing. Each
 instruction stands alone, with the current draft as its context: there is no
-conversation to keep. Flipping `status` to `issued` stays a hand edit.
+conversation to keep.
+
+**Issuing.** The page issues a draft too, after a confirmation step that shows the
+client, total and the dates that go on the invoice; the dates are changed in the form
+first, never silently. It flips `status` to `issued` through the same SHA-guarded write,
+and refuses while doubts are open, as `validate` would. A still-open draft with an
+earlier number is named in the confirmation, since numbers should follow the order of
+issue, but does not block. From then on the invoice is write-once (§1): the pipeline
+renders its final PDF, and Send appears once that is current. Issuing by hand in the data
+repo works as before.
 
 **Deleting a draft.** The page also deletes a draft, after a confirmation step, by a
 SHA-guarded delete of its JSON through the Contents API. Only the latest invoice can

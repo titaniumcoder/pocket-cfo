@@ -8,6 +8,18 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+### Added
+
+- The latest invoice, while it is a draft, can be deleted from the invoice list or its
+  draft page, after a confirmation step; the deletion is committed to the data repo.
+  Earlier drafts show the delete button greyed out, since invoice numbers stay gapless.
+
+### Changed
+
+- The invoice list shows each invoice on two lines (number and title, then client,
+  dates, payment and PDF state), with edit, send and delete as icon buttons at the
+  right instead of text links.
+
 ## [5.5.0] - 2026-12-03
 
 ### Added

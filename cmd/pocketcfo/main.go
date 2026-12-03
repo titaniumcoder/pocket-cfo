@@ -325,6 +325,9 @@ func (s *server) loadInvoicingView(r *http.Request, sess auth.Session) (any, err
 		PDFCurrent   map[string]bool
 		CanSend      bool
 		CanEdit      bool
+		CanDelete    bool
+		LastNumber   string
+		Deleted      string
 	}{
 		Header:       s.header(sess, webui.PageInvoicing, webui.ParsePeriod(r.URL.Query().Get("year"), r.URL.Query().Get("month"))),
 		Years:        years,
@@ -335,7 +338,17 @@ func (s *server) loadInvoicingView(r *http.Request, sess auth.Session) (any, err
 		PDFCurrent:   pdfCurrentMap(invoices),
 		CanSend:      s.canSendInvoices(sess),
 		CanEdit:      s.admin(sess),
+		CanDelete:    s.admin(sess) && s.apiService().Store != nil,
+		LastNumber:   s.lastInvoiceNumber(),
+		Deleted:      deletedDraftNotice(r.URL.Query().Get("deleted")),
 	}, nil
+}
+
+func deletedDraftNotice(number string) string {
+	if draftNumberPattern.MatchString(number) {
+		return number
+	}
+	return ""
 }
 
 func pdfCurrentMap(invoices []*invoice.InvoiceJson) map[string]bool {

@@ -297,7 +297,7 @@ table.data th.num, table.data td.num { text-align: right; white-space: nowrap; f
 table.data th.code, table.data td.code { font-family: ui-monospace, 'SF Mono', Consolas, monospace; font-size: .85rem; }
 table.data td.outstanding-nonzero, .outstanding-nonzero { color: var(--danger); font-weight: 700; }
 .money-stack { display: none; }
-table.data tr.row-draft { opacity: .65; font-style: italic; }
+table.data tr.row-draft td:not(.invoice-actions) { opacity: .65; font-style: italic; }
 table.data tr.row-draft a { color: var(--muted); }
 
 .badge {
@@ -320,30 +320,25 @@ table.data tr.row-draft a { color: var(--muted); }
 
 a.paid-link { color: var(--good-strong); font-size: .8rem; margin-left: .4rem; }
 
-/* An invoice line stays one line. Fixed table layout gives the fixed-width
-   columns definite widths, so the invoice column gets what is left — which
-   is what lets the title inside it shrink and ellipsize instead of pushing
-   the amount off the right edge. The full text stays on the link's title
-   attribute, so nothing is actually lost. */
-/* Percentages, not rem: fixed widths in absolute units over-allocate on a
-   narrow screen, squeezing the invoice column until its contents spill over
-   the next one. The four date columns are alike; invoice, recipient and
-   total share what remains, the invoice column taking the leftover. */
-table.invoices { table-layout: fixed; min-width: 56rem; }
-/* Cells clip rather than spill: with fixed layout a column can end up
-   narrower than its content, and unclipped that draws over its neighbour. */
-table.invoices th, table.invoices td { overflow: hidden; }
-table.invoices th:nth-child(2), table.invoices td:nth-child(2) { width: 15%; }
-table.invoices th:nth-child(3), table.invoices td:nth-child(3),
-table.invoices th:nth-child(4), table.invoices td:nth-child(4),
-table.invoices th:nth-child(5), table.invoices td:nth-child(5),
-table.invoices th:nth-child(6), table.invoices td:nth-child(6) { width: 11%; }
-table.invoices th:nth-child(7), table.invoices td:nth-child(7) { width: 12%; }
+/* Each invoice takes two lines: number and title get the whole width on the
+   first, recipient, dates and status sit on the second, and the actions stay
+   at the right edge. The title still ellipsizes, with the full text on the
+   link's title attribute. */
+table.invoices { table-layout: fixed; }
+table.invoices th, table.invoices td { overflow: hidden; vertical-align: middle; }
+table.invoices th.num, table.invoices td.num { width: 9rem; }
+table.invoices th.invoice-actions, table.invoices td.invoice-actions { width: 5.5rem; text-align: right; white-space: nowrap; padding-left: 0; }
 .invoice-line { display: flex; align-items: baseline; gap: .4rem; min-width: 0; }
-.invoice-line > .badge, .invoice-line > .pdf-status, .invoice-line > .paid-link { flex: 0 0 auto; }
-.invoice-link { display: flex; min-width: 0; white-space: nowrap; }
+.invoice-line > .badge { flex: 0 0 auto; min-width: 4.6rem; margin-right: .2rem; text-align: center; }
+.invoice-link { display: flex; gap: .35em; min-width: 0; white-space: nowrap; font-weight: 600; }
 .invoice-number { flex: 0 0 auto; }
 .invoice-title { overflow: hidden; text-overflow: ellipsis; }
+.invoice-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .9rem; margin-top: .2rem; font-size: .8rem; color: var(--muted); }
+.invoice-meta .pdf-status, .invoice-meta .paid-link { margin-left: 0; }
+.icon-button.icon-danger:hover { color: var(--danger); }
+.icon-button.icon-disabled { opacity: .2; cursor: not-allowed; }
+.icon-button.icon-disabled:hover { background: none; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* A whole panel section that folds away — the Configuration block starts
    collapsed, since it's reference material you look up rather than read. */
@@ -463,9 +458,9 @@ details.card .table-wrap { margin: .5rem 0 .25rem; }
     display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   table.data th.money-stack, table.data td.money-stack { white-space: nowrap; }
-  /* With only number and amount left there is nothing to ration, and the
-     fixed widths above were sized for the full set of columns. */
-  table.invoices { table-layout: auto; min-width: 0; }
+  table.invoices th.num, table.invoices td.num { width: 6.5rem; }
+  table.invoices th.invoice-actions, table.invoices td.invoice-actions { width: 4.2rem; }
+  table.invoices .icon-button { width: 1.9rem; height: 1.9rem; }
 }
 
 @media print {
@@ -657,6 +652,10 @@ select.ts-input { appearance: none; padding-right: 2rem; cursor: pointer;
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 .btn-primary { background: var(--blue); color: #fff; }
 .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover:not(:disabled) { filter: brightness(1.08); }
+.delete-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
+.delete-confirm p { flex: 1 1 100%; margin: 0; }
 .btn-secondary { background: transparent; color: inherit; border-color: var(--input-border); }
 .btn-secondary:hover:not(:disabled) { background: var(--hover-bg); }
 .btn-chip { background: var(--badge-issued-bg); color: var(--badge-issued-fg); border-radius: 999px; padding: .35rem .85rem; font-size: .85rem; }
@@ -697,4 +696,3 @@ select.ts-input { appearance: none; padding-right: 2rem; cursor: pointer;
 .send-done { color: var(--good); font-weight: 600; }
 .send-sent { color: var(--muted); }
 .send-again { display: inline-flex; align-items: center; gap: .4rem; margin-right: 1rem; }
-.send-link { font-size: .8rem; }

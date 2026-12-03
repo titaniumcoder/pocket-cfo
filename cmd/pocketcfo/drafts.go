@@ -14,6 +14,7 @@ import (
 
 	"github.com/titaniumcoder/pocket-cfo/internal/api"
 	"github.com/titaniumcoder/pocket-cfo/internal/auth"
+	"github.com/titaniumcoder/pocket-cfo/internal/draft"
 	"github.com/titaniumcoder/pocket-cfo/internal/llm"
 	"github.com/titaniumcoder/pocket-cfo/internal/schema/invoice"
 	"github.com/titaniumcoder/pocket-cfo/internal/timesheet"
@@ -39,6 +40,8 @@ type draftPageView struct {
 	Problem     string
 	Said        string
 	Instruction string
+	Deleting    bool
+	Deletable   bool
 }
 
 type draftNotice struct {
@@ -46,12 +49,14 @@ type draftNotice struct {
 	problem     string
 	said        string
 	instruction string
+	deleting    bool
 }
 
 func (s *server) registerDrafts(mux *http.ServeMux) {
 	mux.HandleFunc("GET /invoicing/drafts/{number}", s.handleDraftPage)
 	mux.HandleFunc("POST /invoicing/drafts/{number}", s.handleDraftSave)
 	mux.HandleFunc("POST /invoicing/drafts/{number}/ask", s.handleDraftAsk)
+	mux.HandleFunc("POST /invoicing/drafts/{number}/delete", s.handleDraftDelete)
 }
 
 func draftPath(number string) string {
@@ -93,7 +98,8 @@ func (s *server) handleDraftPage(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	s.renderDraftPage(w, r, sess, draftNotice{saved: r.URL.Query().Get("saved") == "1"}, http.StatusOK)
+	q := r.URL.Query()
+	s.renderDraftPage(w, r, sess, draftNotice{saved: q.Get("saved") == "1", deleting: q.Get("delete") == "1"}, http.StatusOK)
 }
 
 func (s *server) renderDraftPage(w http.ResponseWriter, r *http.Request, sess auth.Session, notice draftNotice, status int) {
@@ -124,6 +130,8 @@ func (s *server) renderDraftPage(w http.ResponseWriter, r *http.Request, sess au
 		Problem:     notice.problem,
 		Said:        notice.said,
 		Instruction: notice.instruction,
+		Deleting:    notice.deleting,
+		Deletable:   s.apiService().Store != nil && s.noLaterInvoiceOnDisk(number),
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
@@ -261,4 +269,60 @@ func (s *server) handleDraftAsk(w http.ResponseWriter, r *http.Request) {
 	}
 	notice.saved, notice.instruction = true, ""
 	s.renderDraftPage(w, r, d.sess, notice, http.StatusOK)
+}
+
+const notLastDraftProblem = "Only the latest invoice can be deleted: invoice numbers are gapless, so deleting this one would leave a hole that validate refuses. Delete the later drafts first, or reuse this one."
+
+func (s *server) noLaterInvoiceOnDisk(number string) bool {
+	return number >= s.lastInvoiceNumber()
+}
+
+func (s *server) lastInvoiceNumber() string {
+	entries, err := os.ReadDir(invoicesDir)
+	if err != nil {
+		return ""
+	}
+	var names []string
+	for _, e := range entries {
+		names = append(names, e.Name())
+	}
+	return previousNumber(draft.NextNumberAfter(names))
+}
+
+func previousNumber(next string) string {
+	var n int
+	if _, err := fmt.Sscanf(next, "INV-%d", &n); err != nil || n <= 1 {
+		return ""
+	}
+	return fmt.Sprintf("INV-%010d", n-1)
+}
+
+func (s *server) handleDraftDelete(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), apiRequestTimeout)
+	defer cancel()
+	s.draftCommits.Lock()
+	defer s.draftCommits.Unlock()
+	d, ok := s.openDraftForWrite(ctx, w, r)
+	if !ok {
+		return
+	}
+	names, err := d.store.List(ctx, repoInvoicesDir)
+	if err != nil {
+		serverError(w, r, "listing the invoices", err)
+		return
+	}
+	if draft.NextNumberAfter(names) != draft.NextNumberAfter([]string{d.number}) {
+		s.renderDraftPage(w, r, d.sess, draftNotice{problem: notLastDraftProblem}, http.StatusConflict)
+		return
+	}
+	if err := d.store.Delete(ctx, draftPath(d.number), d.sha, fmt.Sprintf("invoices: delete draft %s", d.number)); err != nil {
+		var apiErr *api.Error
+		if errors.As(err, &apiErr) && apiErr.Code == api.CodeConflict {
+			s.renderDraftPage(w, r, d.sess, draftNotice{problem: staleDraftProblem}, http.StatusConflict)
+			return
+		}
+		serverError(w, r, "deleting "+d.number, err)
+		return
+	}
+	http.Redirect(w, r, "/invoicing?deleted="+d.number, http.StatusSeeOther)
 }

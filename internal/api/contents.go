@@ -18,6 +18,7 @@ type Store interface {
 	Get(ctx context.Context, path string) (content []byte, sha string, err error)
 	Put(ctx context.Context, path string, content []byte, baseSHA, message string) (sha string, err error)
 	List(ctx context.Context, path string) (names []string, err error)
+	Delete(ctx context.Context, path, sha, message string) error
 }
 
 type ContentsClient struct {

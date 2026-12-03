@@ -15,12 +15,13 @@ import (
 func draftsServer(t *testing.T, status string, doubts ...string) (*server, map[string][]byte) {
 	t.Helper()
 	files := map[string][]byte{}
-	page, err := filepath.Abs(filepath.Join("..", "..", "templates", "draft.html"))
+	templates, err := filepath.Abs(filepath.Join("..", "..", "templates"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	s := timesheetServer(t, "", files)
-	s.draftTmpl = mustPageTemplate(page)
+	s.draftTmpl = mustPageTemplate(filepath.Join(templates, "draft.html"))
+	s.indexTmpl = mustPageTemplate(filepath.Join(templates, "index.html"))
 	raw, err := os.ReadFile(filepath.Join("data", "invoices", "INV-0000000002.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -177,5 +178,74 @@ func TestAnInstructionOnAStaleDraftIsNotSentToTheModel(t *testing.T) {
 	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/ask", "admin", askForm("oldersha", "add travel"), formType)
 	if w.Code != http.StatusConflict || len(*prompts) != 0 || len(githubPuts) != 0 {
 		t.Errorf("POST ask = %d, %d prompts, %d puts", w.Code, len(*prompts), len(githubPuts))
+	}
+}
+
+func shaForm(sha string) *strings.Reader {
+	return strings.NewReader(url.Values{"sha": {sha}}.Encode())
+}
+
+func TestTheLatestDraftCanBeDeletedAfterConfirming(t *testing.T) {
+	s, files := draftsServer(t, "draft")
+	page := uploadsRequest(t, s, http.MethodGet, "/invoicing/drafts/INV-0000000003?delete=1", "admin", nil, "")
+	if !strings.Contains(page.Body.String(), `action="/invoicing/drafts/INV-0000000003/delete"`) || len(githubDeletes) != 0 {
+		t.Fatalf("the confirmation page = %d %s, deletes %+v", page.Code, page.Body, githubDeletes)
+	}
+	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/delete", "admin", shaForm("basesha"), formType)
+	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/invoicing?deleted=INV-0000000003" {
+		t.Fatalf("POST delete = %d %s", w.Code, w.Body)
+	}
+	if _, left := files["data/invoices/INV-0000000003.json"]; left || len(githubDeletes) != 1 || githubDeletes[0].Message != "invoices: delete draft INV-0000000003" {
+		t.Errorf("deletes = %+v", githubDeletes)
+	}
+}
+
+func TestADraftWithALaterInvoiceIsNotDeleted(t *testing.T) {
+	s, files := draftsServer(t, "draft")
+	files["data/invoices/INV-0000000004.json"] = files["data/invoices/INV-0000000003.json"]
+	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/delete", "admin", shaForm("basesha"), formType)
+	if w.Code != http.StatusConflict || !strings.Contains(w.Body.String(), "gapless") || len(githubDeletes) != 0 {
+		t.Errorf("POST delete = %d, deletes %+v", w.Code, githubDeletes)
+	}
+}
+
+func TestAnIssuedInvoiceIsNeverDeleted(t *testing.T) {
+	s, _ := draftsServer(t, "issued")
+	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/delete", "admin", shaForm("basesha"), formType)
+	if w.Code != http.StatusConflict || len(githubDeletes) != 0 {
+		t.Errorf("POST delete = %d, deletes %+v", w.Code, githubDeletes)
+	}
+}
+
+func TestAStaleDraftIsNotDeleted(t *testing.T) {
+	s, _ := draftsServer(t, "draft")
+	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/delete", "admin", shaForm("oldersha"), formType)
+	if w.Code != http.StatusConflict || len(githubDeletes) != 0 {
+		t.Errorf("POST delete = %d, deletes %+v", w.Code, githubDeletes)
+	}
+}
+
+func TestOnlyTheAdminDeletesADraft(t *testing.T) {
+	s, _ := draftsServer(t, "draft")
+	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/delete", "readonly", shaForm("basesha"), formType)
+	if w.Code != http.StatusForbidden || len(githubDeletes) != 0 {
+		t.Errorf("POST delete as readonly = %d, deletes %+v", w.Code, githubDeletes)
+	}
+}
+
+func TestTheInvoiceListOffersDeletingOnlyTheLatestDraft(t *testing.T) {
+	s, files := draftsServer(t, "draft")
+	raw := files["data/invoices/INV-0000000003.json"]
+	mustWriteFile(t, filepath.Join("data", "invoices", "INV-0000000003.json"), string(raw))
+	mustWriteFile(t, filepath.Join("data", "invoices", "INV-0000000004.json"), strings.Replace(string(raw), "INV-0000000003", "INV-0000000004", 1))
+	body := uploadsRequest(t, s, http.MethodGet, "/invoicing", "admin", nil, "").Body.String()
+	if !strings.Contains(body, `href="/invoicing/drafts/INV-0000000004?delete=1#delete"`) {
+		t.Error("the latest draft has no delete button")
+	}
+	if strings.Contains(body, `href="/invoicing/drafts/INV-0000000003?delete=1#delete"`) || !strings.Contains(body, "Delete draft INV-0000000003 (not possible") {
+		t.Error("a draft with a later invoice offers deleting")
+	}
+	if !strings.Contains(uploadsRequest(t, s, http.MethodGet, "/invoicing?deleted=INV-0000000004", "admin", nil, "").Body.String(), "INV-0000000004 is deleted in the data repo") {
+		t.Error("the list does not say the draft was deleted")
 	}
 }

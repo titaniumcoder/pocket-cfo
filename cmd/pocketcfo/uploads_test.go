@@ -122,7 +122,7 @@ type putCall struct {
 
 func githubStub(t *testing.T, files map[string][]byte) *httptest.Server {
 	t.Helper()
-	githubPuts = nil
+	githubPuts, githubDeletes = nil, nil
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !strings.HasPrefix(r.URL.Path, "/repos/datum/contents/") {
 			http.NotFound(w, r)
@@ -133,7 +133,7 @@ func githubStub(t *testing.T, files map[string][]byte) *httptest.Server {
 		case http.MethodGet:
 			content, ok := files[path]
 			if !ok {
-				http.NotFound(w, r)
+				listStubDirectory(w, r, files, path)
 				return
 			}
 			json.NewEncoder(w).Encode(map[string]any{
@@ -159,6 +159,20 @@ func githubStub(t *testing.T, files map[string][]byte) *httptest.Server {
 			files[path] = decoded
 			w.WriteHeader(http.StatusCreated)
 			json.NewEncoder(w).Encode(map[string]any{"content": map[string]any{"sha": "newsha"}})
+		case http.MethodDelete:
+			var body struct{ Message, SHA string }
+			json.NewDecoder(r.Body).Decode(&body)
+			if _, ok := files[path]; !ok {
+				http.NotFound(w, r)
+				return
+			}
+			if body.SHA != "basesha" {
+				w.WriteHeader(http.StatusConflict)
+				return
+			}
+			githubDeletes = append(githubDeletes, putCall{Path: path, Message: body.Message})
+			delete(files, path)
+			w.WriteHeader(http.StatusOK)
 		default:
 			http.NotFound(w, r)
 		}
@@ -168,6 +182,22 @@ func githubStub(t *testing.T, files map[string][]byte) *httptest.Server {
 }
 
 var githubPuts []putCall
+
+var githubDeletes []putCall
+
+func listStubDirectory(w http.ResponseWriter, r *http.Request, files map[string][]byte, dir string) {
+	var entries []map[string]string
+	for path := range files {
+		if name, ok := strings.CutPrefix(path, dir+"/"); ok && !strings.Contains(name, "/") {
+			entries = append(entries, map[string]string{"name": name, "type": "file"})
+		}
+	}
+	if entries == nil {
+		http.NotFound(w, r)
+		return
+	}
+	json.NewEncoder(w).Encode(entries)
+}
 
 const parseAnswer = `[
   {"date":"2026-08-03","description":"LIDL SOFIA 4412","amount":42.18,"account":"Private Checking","category":"00000000-0000-4000-8000-000000000001"},

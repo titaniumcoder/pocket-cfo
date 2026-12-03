@@ -27,6 +27,19 @@
     </div>
     {{end}}
 
+    {{if .Deleting}}
+    <form method="post" action="/invoicing/drafts/{{.Draft.Number}}/delete" class="doubts delete-confirm" id="delete">
+      <input type="hidden" name="sha" value="{{.SHA}}">
+      {{if .Deletable}}
+      <p><strong>Delete draft {{.Draft.Number}}?</strong> This commits the removal of <code>data/invoices/{{.Draft.Number}}.json</code> to the data repo, and the data pipeline drops its <code>-DRAFT.pdf</code>. Git history keeps the draft.</p>
+      <button type="submit" class="btn btn-danger">Delete draft</button>
+      {{else}}
+      <p>Only the latest invoice can be deleted: invoice numbers are gapless, so deleting {{.Draft.Number}} would leave a hole that validate refuses.</p>
+      {{end}}
+      <a class="link" href="/invoicing/drafts/{{.Draft.Number}}">Keep it</a>
+    </form>
+    {{end}}
+
     {{if .CanAsk}}
     <form method="post" action="/invoicing/drafts/{{.Draft.Number}}/ask" class="chat-say draft-ask">
       <input type="hidden" name="sha" value="{{.SHA}}">
@@ -89,6 +102,7 @@
 
       <div class="ts-actions">
         {{if $editable}}<button type="submit" class="btn btn-primary">Save — commit the draft</button>{{else}}<span class="muted">GITHUB_DATA_TOKEN is not set, so this draft is read-only here</span>{{end}}
+        {{if and $.Deletable (not $.Deleting)}}<a class="link" href="/invoicing/drafts/{{$.Draft.Number}}?delete=1#delete">Delete draft…</a>{{end}}
       </div>
     </form>
   </section>

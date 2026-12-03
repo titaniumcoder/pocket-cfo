@@ -845,7 +845,7 @@ parts keeps them; only the landing page differs.
 | POST | `/toggl/reset` — wipe the Toggl cache (owner) |
 | GET | `/info` — configuration view (owner) |
 | GET+POST | `/uploads`, `/uploads/{id}/(category\|confirm\|parse\|delete)`, `/uploads/purge`, `/uploads/status` — admin only |
-| GET+POST | `/invoicing/drafts/{number}`, `POST /invoicing/drafts/{number}/ask` — a committed draft's edit page and its instructions (§12.1), admin only |
+| GET+POST | `/invoicing/drafts/{number}`, `POST /invoicing/drafts/{number}/ask`, `POST /invoicing/drafts/{number}/delete` — a committed draft's edit page, its instructions and deleting the latest draft (§12.1), admin only |
 | GET | `/api/...`, `/mcp` — the agent-facing surface, bearer token only, sessions irrelevant |
 | GET | `/static/{file}`, `/robots.txt` — public, no data |
 
@@ -1379,6 +1379,13 @@ and the same SHA-guarded write as the form, with the instruction in the commit m
 so git holds what was asked; an answer that does not check out changes nothing. Each
 instruction stands alone, with the current draft as its context: there is no
 conversation to keep. Flipping `status` to `issued` stays a hand edit.
+
+**Deleting a draft.** The page also deletes a draft, after a confirmation step, by a
+SHA-guarded delete of its JSON through the Contents API. Only the latest invoice can
+go: numbers are gapless (§4.3), so deleting a draft with a later invoice after it would
+leave a hole `validate` refuses, and the server checks this against the repo's own
+listing rather than the deployed checkout. The pipeline's `prune` step then drops the
+orphaned `-DRAFT.pdf`. An issued invoice is never deleted (§3.7).
 
 ### 12.2 Timesheets by mail
 

@@ -74,7 +74,23 @@ func inboundServer(t *testing.T) *mailDesk {
 		d.sent = append(d.sent, m)
 		return nil
 	}
+	t.Cleanup(func() { waitForNoJobs(t, s) })
 	return d
+}
+
+func waitForNoJobs(t *testing.T, s *server) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		s.uploadJobs.mu.Lock()
+		busy := len(s.uploadJobs.active)
+		s.uploadJobs.mu.Unlock()
+		if busy == 0 {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Error("a job was still running when the test ended")
 }
 
 func (d *mailDesk) post(e inbound.Envelope) *httptest.ResponseRecorder {

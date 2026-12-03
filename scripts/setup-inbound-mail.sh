@@ -398,7 +398,9 @@ done
 printf '  %s✓ subscribed and confirmed%s\n' "$GREEN" "$RESET"
 pause
 
-stage "Gmail: forward timesheets"
+stage "Gmail: forward timesheets automatically (optional)"
+say "Forwarding a timesheet by hand to $INBOUND_ADDRESS needs no setup at all."
+if confirm "Set up a Gmail filter that forwards on its own anyway?"; then
 open_url "https://mail.google.com/mail/u/0/#settings/fwdandpop"
 step "Forwarding → Add a forwarding address → $INBOUND_ADDRESS."
 step "Gmail mails a confirmation code there; pocket-cfo passes it on to you. Enter it in Gmail."
@@ -410,6 +412,7 @@ step "Create a new filter, e.g. From: timesheets@client.example, Has attachment.
 step "Action: Forward it to $INBOUND_ADDRESS. One filter per client."
 note "Forwarding a single mail by hand to $INBOUND_ADDRESS works too."
 pause "Done? Press Enter"
+fi
 
 stage "Test"
 say "Forward a mail with a timesheet attached to $INBOUND_ADDRESS."

@@ -16,6 +16,8 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ### Fixed
 
+- The timesheet reader only proposes a client that can be invoiced, and the draft page's
+  Client dropdown shows the others disabled, with the reason.
 - A Bulgarian client can be invoiced: a domestic invoice charges 20% VAT and prints no
   tax note, so the note catalog needs no `domestic_standard` entry. `validate` rejects a
   domestic invoice that carries a note.

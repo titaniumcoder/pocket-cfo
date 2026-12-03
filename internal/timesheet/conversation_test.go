@@ -78,7 +78,7 @@ func TestSeveralLinesAskHowTheHoursSplit(t *testing.T) {
 
 func TestAnUnmatchedClientBlocksUntilOneIsPicked(t *testing.T) {
 	s := &Session{Facts: Facts{ClientName: "Muster", TotalHours: 100}}
-	s.Begin(Start{Clients: []Client{{1, "Example Client AG"}}})
+	s.Begin(Start{Clients: []Client{{Number: 1, LegalName: "Example Client AG"}}})
 	open := s.OpenQuestions()
 	if len(open) != 1 || open[0].Kind != KindClient || s.Draft != nil || s.ReadyToCommit() {
 		t.Fatalf("open = %+v", open)

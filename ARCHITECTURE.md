@@ -1364,7 +1364,12 @@ mailed sheet and other doubts kept; the closest-match doubt goes, since choosing
 it. When the new client's last invoice has several billed lines, a doubt asks for the
 hours to be spread over them. The contractor's own name on the sheet
 (the issuer's legal name, the signature's name) never counts as a clear match. Only when
-the list of clients is empty, or the model proposes none, is the sheet refused.
+the list of clients is empty, or the model proposes none, is the sheet refused. Only a
+client that can be invoiced is proposed (`draft.Invoiceable`: its tax regime resolves
+and, where the regime prints a note, the catalog has one); the others are listed to the
+model as never to be proposed, and the draft page's dropdown shows them disabled, with
+the reason. A sheet that clearly names such a client is still refused, with the reason,
+because that client needs fixing in the data.
 
 **Fitting the lines.** One more model call sees the draft, the client's last three
 invoices and the facts read from the sheet, and may return a new title and the billed

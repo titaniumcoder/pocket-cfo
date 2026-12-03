@@ -158,6 +158,11 @@ func NextNumberAfter(numbers []string) string {
 	return fmt.Sprintf("INV-%010d", highest+1)
 }
 
+func Invoiceable(iss issuer.IssuerJson, rec recipient.RecipientJson, cat *notes.NotesJson) error {
+	_, _, err := resolveTax(iss, rec, cat)
+	return err
+}
+
 func resolveTax(iss issuer.IssuerJson, rec recipient.RecipientJson, cat *notes.NotesJson) (invoice.Tax, int, error) {
 	regime, err := tax.Resolve(tax.IssuerOfDocument(iss), tax.RecipientOfDocument(rec))
 	if err != nil {

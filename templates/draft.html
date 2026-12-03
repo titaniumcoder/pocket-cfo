@@ -21,7 +21,7 @@
       <input type="hidden" name="sha" value="{{.SHA}}">
       <label>Client
         <select name="recipient" class="ts-input">
-          {{range .Clients}}<option value="{{.Number}}"{{if eq .Number $.Client}} selected{{end}}>{{.LegalName}}</option>{{end}}
+          {{range .Clients}}<option value="{{.Number}}"{{if eq .Number $.Client}} selected{{end}}{{if .NotInvoiceable}} disabled title="{{.NotInvoiceable}}"{{end}}>{{.LegalName}}{{if .NotInvoiceable}} (cannot be invoiced){{end}}</option>{{end}}
         </select>
       </label>
       <button type="submit" class="btn">Change client</button>

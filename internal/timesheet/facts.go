@@ -34,8 +34,9 @@ type Facts struct {
 func (f Facts) Total() Hours { return f.TotalHours }
 
 type Client struct {
-	Number    int
-	LegalName string
+	Number         int
+	LegalName      string
+	NotInvoiceable string
 }
 
 const FirstReadPrompt = `You read timesheets: a client's own hour sheet as a PDF, a spreadsheet, or a photo or scan of a paper sheet. Only three things matter: which client it is for, the period it covers, and its total hours — that total is what gets invoiced.
@@ -65,6 +66,10 @@ type firstRead struct {
 func ClientList(clients []Client) string {
 	var b strings.Builder
 	for _, c := range clients {
+		if c.NotInvoiceable != "" {
+			fmt.Fprintf(&b, "%d — %s (cannot be invoiced, never propose it: %s)\n", c.Number, c.LegalName, c.NotInvoiceable)
+			continue
+		}
 		fmt.Fprintf(&b, "%d — %s\n", c.Number, c.LegalName)
 	}
 	return b.String()
@@ -101,7 +106,7 @@ const ClosestMatchMarker = "is only the closest match"
 
 func proposeClosest(number *int, clients []Client, f *Facts) {
 	for _, c := range clients {
-		if number == nil || c.Number != *number {
+		if number == nil || c.Number != *number || c.NotInvoiceable != "" {
 			continue
 		}
 		f.RecipientNumber, f.Proposed = c.Number, true

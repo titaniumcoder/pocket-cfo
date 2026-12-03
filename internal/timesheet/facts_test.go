@@ -114,3 +114,14 @@ func TestAClearMatchIsNotMarkedAsAProposal(t *testing.T) {
 		t.Errorf("facts %+v", f)
 	}
 }
+
+func TestAClientThatCannotBeInvoicedIsNeverProposed(t *testing.T) {
+	clients := []Client{{Number: 2, LegalName: "Musterfirma GmbH"}, {Number: 4, LegalName: "Broken AG", NotInvoiceable: "no VAT ID"}}
+	if list := ClientList(clients); !strings.Contains(list, "4 — Broken AG (cannot be invoiced, never propose it: no VAT ID)") {
+		t.Errorf("list:\n%s", list)
+	}
+	f, _ := DecodeFirstRead(`{"client_name":"","recipient_number":null,"closest_recipient_number":4,"total_hours":1}`, clients)
+	if f.RecipientNumber != 0 || f.Proposed {
+		t.Errorf("facts %+v", f)
+	}
+}

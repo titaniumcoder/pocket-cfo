@@ -16,6 +16,7 @@ import (
 	"github.com/titaniumcoder/pocket-cfo/internal/llm"
 	"github.com/titaniumcoder/pocket-cfo/internal/money"
 	"github.com/titaniumcoder/pocket-cfo/internal/schema/invoice"
+	"github.com/titaniumcoder/pocket-cfo/internal/schema/issuer"
 	"github.com/titaniumcoder/pocket-cfo/internal/schema/notes"
 	"github.com/titaniumcoder/pocket-cfo/internal/stats"
 	"github.com/titaniumcoder/pocket-cfo/internal/timesheet"
@@ -39,9 +40,21 @@ func (s *server) timesheetClients() ([]timesheet.Client, error) {
 	if err != nil {
 		return nil, err
 	}
+	var iss issuer.IssuerJson
+	if err := readJSON(filepath.Join(dataDir, "issuer.json"), &iss); err != nil {
+		return nil, err
+	}
+	var cat notes.NotesJson
+	if err := readJSON(catalogNotesPath(), &cat); err != nil {
+		return nil, err
+	}
 	clients := make([]timesheet.Client, 0, len(recipients))
 	for _, r := range recipients {
-		clients = append(clients, timesheet.Client{Number: r.Number, LegalName: r.LegalName})
+		c := timesheet.Client{Number: r.Number, LegalName: r.LegalName}
+		if err := draft.Invoiceable(iss, r, &cat); err != nil {
+			c.NotInvoiceable = err.Error()
+		}
+		clients = append(clients, c)
 	}
 	return clients, nil
 }

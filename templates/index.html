@@ -83,6 +83,7 @@
               {{if and .Paid (ne .State "draft")}}
               <a class="paid-link col-secondary" href="/invoicing/invoices/{{.Number}}-paid.pdf">(paid)</a>
               {{end}}
+              {{if and (eq .State "draft") $.CanEdit}}<a class="send-link col-secondary" href="/invoicing/drafts/{{.Number}}">edit…</a>{{end}}
               {{if ne .State "draft"}}
                 {{if index $.PDFCurrent .Number}}
                 <span class="pdf-status pdf-current col-secondary" title="Built PDF matches the current JSON">up to date</span>

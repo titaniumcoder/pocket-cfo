@@ -52,6 +52,17 @@ func (s *Session) EditDraft(e DraftEdit) ([]string, error) {
 	if s.Draft == nil {
 		return nil, fmt.Errorf("there is no draft yet")
 	}
+	changes, err := ApplyEdit(s.Draft, e)
+	if err != nil {
+		return nil, err
+	}
+	if len(changes) > 0 {
+		s.Say(FromNote, "You changed the draft: "+strings.Join(changes, "; ")+".")
+	}
+	return changes, nil
+}
+
+func ApplyEdit(draft *invoice.InvoiceJson, e DraftEdit) ([]string, error) {
 	issue, err := time.Parse("2006-01-02", e.IssueDate)
 	if err != nil {
 		return nil, fmt.Errorf("the issue date %q is not YYYY-MM-DD", e.IssueDate)
@@ -67,7 +78,7 @@ func (s *Session) EditDraft(e DraftEdit) ([]string, error) {
 	if title == "" {
 		return nil, fmt.Errorf("the invoice needs a title")
 	}
-	billable := billableIndexes(s.Draft.Lines)
+	billable := billableIndexes(draft.Lines)
 	if len(e.Lines) != len(billable) {
 		return nil, fmt.Errorf("the draft has %d billed lines, the edit %d", len(billable), len(e.Lines))
 	}
@@ -77,20 +88,20 @@ func (s *Session) EditDraft(e DraftEdit) ([]string, error) {
 		}
 	}
 	var changes []string
-	if title != s.Draft.Title {
-		s.Draft.Title = title
+	if title != draft.Title {
+		draft.Title = title
 		changes = append(changes, "title")
 	}
-	if !issue.Equal(s.Draft.IssueDate.Time) {
-		s.Draft.IssueDate = types.SerializableDate{Time: issue}
+	if !issue.Equal(draft.IssueDate.Time) {
+		draft.IssueDate = types.SerializableDate{Time: issue}
 		changes = append(changes, "issue date "+e.IssueDate)
 	}
-	if !due.Equal(s.Draft.DueDate.Time) {
-		s.Draft.DueDate = types.SerializableDate{Time: due}
+	if !due.Equal(draft.DueDate.Time) {
+		draft.DueDate = types.SerializableDate{Time: due}
 		changes = append(changes, "due date "+e.DueDate)
 	}
 	for n, i := range billable {
-		line, edit := &s.Draft.Lines[i], e.Lines[n]
+		line, edit := &draft.Lines[i], e.Lines[n]
 		if line.Quantity == nil || Hours(*line.Quantity) != edit.Hours {
 			q := int(edit.Hours)
 			line.Quantity = &q
@@ -102,14 +113,11 @@ func (s *Session) EditDraft(e DraftEdit) ([]string, error) {
 			changes = append(changes, fmt.Sprintf("line %d's rate to %.2f", n+1, float64(edit.Rate)/100))
 		}
 		text := strings.TrimSpace(edit.Description)
-		if current, _ := line.Description.Get(s.Draft.Language); text != "" && text != current {
+		if current, _ := line.Description.Get(draft.Language); text != "" && text != current {
 			line.Description = invoice.LocalizedString{}
-			line.Description.Set(s.Draft.Language, text)
+			line.Description.Set(draft.Language, text)
 			changes = append(changes, fmt.Sprintf("line %d's description", n+1))
 		}
-	}
-	if len(changes) > 0 {
-		s.Say(FromNote, "You changed the draft: "+strings.Join(changes, "; ")+".")
 	}
 	return changes, nil
 }

@@ -679,6 +679,8 @@ select.ts-input { appearance: none; padding-right: 2rem; cursor: pointer;
 .chat-you { align-self: flex-end; max-width: 85%; padding: .45rem .8rem; border-radius: 12px 12px 2px 12px; background: var(--blue); color: #fff; }
 .chat-you p { margin: 0; }
 .chat-note { align-self: center; color: var(--muted); font-size: .8rem; }
+.doubts { border-left: 3px solid var(--warn); background: var(--warn-bg); border-radius: 8px; padding: .4rem .8rem; margin: .6rem 0; }
+.doubts ul { margin: .3rem 0; padding-left: 1.2rem; }
 .chat-question { border-left: 3px solid var(--blue); padding: .1rem 0 .1rem .7rem; margin: .35rem 0; }
 .chat-question.chat-settled { border-left-color: var(--input-border); opacity: .75; }
 .chat-options { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }

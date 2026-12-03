@@ -570,7 +570,7 @@ func (e *invalidDraftError) Error() string { return e.err.Error() }
 
 func (s *server) commitDraft(ctx context.Context, svc *api.Service, meta *uploadMeta) error {
 	session := meta.Timesheet
-	raw, err := s.checkedDraft(session)
+	raw, err := checkedDraft(session.Draft)
 	if err != nil {
 		return &invalidDraftError{err}
 	}
@@ -586,8 +586,8 @@ func (s *server) commitDraft(ctx context.Context, svc *api.Service, meta *upload
 	return nil
 }
 
-func (s *server) checkedDraft(session *timesheetUpload) ([]byte, error) {
-	raw, err := draft.Marshal(session.Draft)
+func checkedDraft(inv *invoice.InvoiceJson) ([]byte, error) {
+	raw, err := draft.Marshal(inv)
 	if err != nil {
 		return nil, err
 	}

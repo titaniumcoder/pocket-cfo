@@ -12,6 +12,11 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 - An invoice may carry `doubts`, the reader's open questions about a draft; `validate`
   refuses an issued invoice that still has them.
+- A draft invoice has its own edit page, `/invoicing/drafts/INV-…` (admins; linked as
+  "edit…" from the invoice list). It reads the draft fresh from the data repo, shows its
+  doubts, and saving the form (title, dates, lines, hours, rate) commits the change and
+  settles the doubts. A draft that changed in the repo since the page was opened is
+  never overwritten.
 
 ## [5.4.0] - 2026-12-03
 

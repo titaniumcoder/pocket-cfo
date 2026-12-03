@@ -241,3 +241,25 @@ func TestAnInvoiceSnapshotMayCarryTheBillingEmail(t *testing.T) {
 		t.Errorf("a recipient snapshot with billing_email was refused: %v", err)
 	}
 }
+
+func TestEveryClientIsABusinessSoAPrivateOneIsRefused(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "data", "recipients", "0002.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]any
+	json.Unmarshal(raw, &doc)
+	delete(doc, "is_business")
+	if err := Validate(Recipient, mustJSON(t, doc)); err != nil {
+		t.Errorf("a client without is_business was refused: %v", err)
+	}
+	doc["is_business"] = false
+	if Validate(Recipient, mustJSON(t, doc)) == nil {
+		t.Error("a private client passed")
+	}
+	inv := invoiceDoc(t)
+	inv["recipient"].(map[string]any)["is_business"] = false
+	if Validate(Invoice, mustJSON(t, inv)) == nil {
+		t.Error("an invoice to a private client passed")
+	}
+}

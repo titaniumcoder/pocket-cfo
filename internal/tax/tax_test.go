@@ -10,11 +10,7 @@ import (
 var bg = Issuer{CountryCode: "BG", VATID: "BG000000000"}
 
 func business(country, vatID string) Recipient {
-	return Recipient{CountryCode: country, VATID: vatID, IsBusiness: true}
-}
-
-func consumer(country string) Recipient {
-	return Recipient{CountryCode: country, IsBusiness: false}
+	return Recipient{CountryCode: country, VATID: vatID}
 }
 
 func TestResolve(t *testing.T) {
@@ -56,18 +52,6 @@ func TestResolve(t *testing.T) {
 			want: Regime{Key: OutsideEUPlaceOfSupply, VATRate: 0, VIES: false, Evidence: EvidenceManualDocument},
 		},
 
-		{
-			name: "DE consumer — blocked, never silently zero-rated",
-			iss:  bg, rec: consumer("DE"), wantErr: ErrConsumer,
-		},
-		{
-			name: "US consumer — blocked too; this company invoices businesses only",
-			iss:  bg, rec: consumer("US"), wantErr: ErrConsumer,
-		},
-		{
-			name: "BG consumer — blocked, even though 20% would have been right",
-			iss:  bg, rec: consumer("BG"), wantErr: ErrConsumer,
-		},
 		{
 			name: "DE business with no VAT ID — not a taxable person, so no reverse charge",
 			iss:  bg, rec: business("DE", ""), wantErr: ErrMissingVATID,

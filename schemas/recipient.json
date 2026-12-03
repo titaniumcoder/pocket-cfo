@@ -8,7 +8,6 @@
     "number",
     "legal_name",
     "address",
-    "is_business",
     "language",
     "payment_terms_days",
     "email"
@@ -19,7 +18,7 @@
     "address": { "$ref": "#/$defs/address" },
     "tax_id": { "type": "string" },
     "vat_id": { "type": "string" },
-    "is_business": { "type": "boolean" },
+    "is_business": { "const": true, "description": "Deprecated: every client is a business, so leave it out. Where it is still present it must be true." },
     "language": { "type": "string", "enum": ["de", "en", "fr", "bg"] },
     "payment_terms_days": { "type": "integer", "minimum": 0 },
     "email": { "type": "string", "format": "email" },

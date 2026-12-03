@@ -230,7 +230,6 @@
         "number",
         "legal_name",
         "address",
-        "is_business",
         "language",
         "payment_terms_days",
         "email"
@@ -254,7 +253,8 @@
           "type": "string"
         },
         "is_business": {
-          "type": "boolean"
+          "const": true,
+          "description": "Deprecated: every client is a business, so leave it out. Where it is still present it must be true."
         },
         "language": {
           "type": "string",

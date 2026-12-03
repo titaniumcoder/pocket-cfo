@@ -41,12 +41,9 @@ type Issuer struct {
 type Recipient struct {
 	CountryCode string
 	VATID       string
-	IsBusiness  bool
 }
 
 var (
-	ErrConsumer = errors.New("tax: the recipient is not a business")
-
 	ErrMissingVATID   = errors.New("tax: an EU business recipient has no VAT ID")
 	ErrMalformedVATID = errors.New("tax: the VAT ID does not begin with the recipient's country code")
 
@@ -60,11 +57,6 @@ func Resolve(iss Issuer, rec Recipient) (Regime, error) {
 	recCountry := strings.ToUpper(strings.TrimSpace(rec.CountryCode))
 	if issCountry == "" || recCountry == "" {
 		return Regime{}, fmt.Errorf("%w: issuer %q, recipient %q", ErrNoCountry, iss.CountryCode, rec.CountryCode)
-	}
-
-	if !rec.IsBusiness {
-		return Regime{}, fmt.Errorf("%w: recipient in %s is a private individual, and this company invoices businesses only",
-			ErrConsumer, recCountry)
 	}
 
 	if recCountry == issCountry {

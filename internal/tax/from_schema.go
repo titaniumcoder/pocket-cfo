@@ -14,7 +14,6 @@ func RecipientOf(rec invoice.RecipientSnapshot) Recipient {
 	return Recipient{
 		CountryCode: rec.Address.CountryCode,
 		VATID:       deref(rec.VatId),
-		IsBusiness:  rec.IsBusiness,
 	}
 }
 
@@ -26,7 +25,6 @@ func RecipientOfDocument(doc recipient.RecipientJson) Recipient {
 	return Recipient{
 		CountryCode: doc.Address.CountryCode,
 		VATID:       deref(doc.VatId),
-		IsBusiness:  doc.IsBusiness,
 	}
 }
 

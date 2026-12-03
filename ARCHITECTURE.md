@@ -126,7 +126,6 @@ BIC), logo, default currency. Example shape:
   },
   "tax_id": "ATU00000000",
   "vat_id": "ATU00000000",
-  "is_business": true,
   "language": "de",
   "payment_terms_days": 30,
   "email": "buchhaltung@musterfirma.example",
@@ -442,9 +441,11 @@ both references.
 | BG | `domestic_standard` | 20% | no | — |
 | EU + business + valid VAT ID | `eu_b2b_reverse_charge` | 0% | **yes** | `vies` |
 | non-EU business | `outside_eu_place_of_supply` | 0% | no | `manual_document` |
-| EU consumer | — | — | — | **error, block** |
 
-The EU-consumer branch must fail loudly rather than silently zero-rating.
+Every client is a business: this company invoices businesses only, so there is no
+private client to resolve a regime for. `is_business` has left the recipient file; where
+an older file or an issued invoice's snapshot still carries it, the schema accepts only
+`true`, so a private client cannot be entered at all.
 
 ### 4.2 Note catalog — `catalog/notes.json`
 
@@ -908,7 +909,7 @@ what keeps the edit small — one entry appended, never a rewrite of an issued i
 - **Golden tests on the HTML, not the PDF.** Both references as fixtures. Byte-comparing
   PDFs breaks the day the local chrome moves a major version, reddening CI for reasons unrelated to
   your code.
-- Table tests on `tax.Resolve` — CH, AT, DE, BG, GB, US, EU-consumer.
+- Table tests on `tax.Resolve` — CH, AT, DE, BG, GB, US.
 - **Computation tests first**: both references must total 4.600,00 € and 10.200,00 €.
   Then: two stacked 10% discounts take 19% of the subtotal; a mixed-rate invoice with a
   sum discount splits it proportionally across rate groups; VAT rounds once per group,

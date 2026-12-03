@@ -124,14 +124,6 @@ func TestTheStoredRegimeMustMatchTheParties(t *testing.T) {
 		}
 	})
 
-	t.Run("a consumer has no regime at all", func(t *testing.T) {
-		d := atInvoice(t)
-		d.Inv.Recipient.IsBusiness = false
-		if err := Invoice(d, catalog()); err == nil {
-			t.Error("want an error — this company invoices businesses only")
-		}
-	})
-
 	t.Run("a zero-rated regime with a rated line", func(t *testing.T) {
 		d := atInvoice(t)
 		d.Inv.Lines[0].VatRate = intp(20)

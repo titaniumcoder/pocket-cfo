@@ -8,6 +8,12 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** every client is a business. `is_business` is no longer required in a
+  recipient file, and where it is still present (older files, issued invoices'
+  snapshots) it must be `true`, so a private client can no longer be entered.
+
 ### Fixed
 
 - A Bulgarian client can be invoiced: a domestic invoice charges 20% VAT and prints no

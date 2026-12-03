@@ -255,7 +255,7 @@ func (s *server) handleIndex(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	view, err := s.loadInvoicingView(r, sess)
+	view, err := s.loadInvoicingView(r, sess, takeInvoiceNotice(w, r))
 	if err != nil {
 		serverError(w, r, "loading data", err)
 		return
@@ -277,7 +277,7 @@ func (s *server) checkInvoicingAccess(sess auth.Session) (redirect string, forbi
 	return "", true
 }
 
-func (s *server) loadInvoicingView(r *http.Request, sess auth.Session) (any, error) {
+func (s *server) loadInvoicingView(r *http.Request, sess auth.Session, notice invoiceNotice) (any, error) {
 	recipients, err := stats.LoadRecipients(recipientsDir)
 	if err != nil {
 		return nil, err
@@ -343,17 +343,10 @@ func (s *server) loadInvoicingView(r *http.Request, sess auth.Session) (any, err
 		CanEdit:      s.admin(sess),
 		CanWrite:     s.admin(sess) && s.apiService().Store != nil,
 		LastNumber:   s.lastInvoiceNumber(),
-		Deleted:      invoiceNumberIn(r.URL.Query().Get("deleted")),
-		Issued:       invoiceNumberIn(r.URL.Query().Get("issued")),
+		Deleted:      notice.Deleted,
+		Issued:       notice.Issued,
 		Undeployed:   s.undeployedCommits(r.Context()),
 	}, nil
-}
-
-func invoiceNumberIn(number string) string {
-	if draftNumberPattern.MatchString(number) {
-		return number
-	}
-	return ""
 }
 
 func pdfCurrentMap(invoices []*invoice.InvoiceJson) map[string]bool {

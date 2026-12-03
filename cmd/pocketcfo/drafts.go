@@ -338,7 +338,7 @@ func (s *server) handleDraftDelete(w http.ResponseWriter, r *http.Request) {
 		serverError(w, r, "deleting "+d.number, err)
 		return
 	}
-	http.Redirect(w, r, "/invoicing?deleted="+d.number, http.StatusSeeOther)
+	redirectWithInvoiceNotice(w, r, "deleted", d.number)
 }
 
 func (s *server) handleDuplicate(w http.ResponseWriter, r *http.Request) {
@@ -405,6 +405,6 @@ func (s *server) handleDraftIssue(w http.ResponseWriter, r *http.Request) {
 	}
 	d.inv.Status = invoice.InvoiceJsonStatusIssued
 	if s.commitDraftEdit(ctx, w, r, d, fmt.Sprintf("invoices: issue %s", d.number), draftNotice{issuing: true}) {
-		http.Redirect(w, r, "/invoicing?issued="+d.number, http.StatusSeeOther)
+		redirectWithInvoiceNotice(w, r, "issued", d.number)
 	}
 }

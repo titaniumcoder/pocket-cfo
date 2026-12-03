@@ -3,12 +3,15 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/titaniumcoder/pocket-cfo/internal/auth"
 	"github.com/titaniumcoder/pocket-cfo/internal/buildinfo"
 	"github.com/titaniumcoder/pocket-cfo/internal/schema/invoice"
 )
@@ -193,7 +196,7 @@ func TestTheLatestDraftCanBeDeletedAfterConfirming(t *testing.T) {
 		t.Fatalf("the confirmation page = %d %s, deletes %+v", page.Code, page.Body, githubDeletes)
 	}
 	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/delete", "admin", shaForm("basesha"), formType)
-	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/invoicing?deleted=INV-0000000003" {
+	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/invoicing" {
 		t.Fatalf("POST delete = %d %s", w.Code, w.Body)
 	}
 	if _, left := files["data/invoices/INV-0000000003.json"]; left || len(githubDeletes) != 1 || githubDeletes[0].Message != "invoices: delete draft INV-0000000003" {
@@ -246,9 +249,6 @@ func TestTheInvoiceListOffersDeletingOnlyTheLatestDraft(t *testing.T) {
 	if strings.Contains(body, `href="/invoicing/drafts/INV-0000000003?delete=1#delete"`) || !strings.Contains(body, "Delete draft INV-0000000003 (not possible") {
 		t.Error("a draft with a later invoice offers deleting")
 	}
-	if !strings.Contains(uploadsRequest(t, s, http.MethodGet, "/invoicing?deleted=INV-0000000004", "admin", nil, "").Body.String(), "INV-0000000004 is deleted in the data repo") {
-		t.Error("the list does not say the draft was deleted")
-	}
 	if !strings.Contains(body, `action="/invoicing/duplicate/INV-0000000003"`) {
 		t.Error("an invoice in the list has no duplicate button")
 	}
@@ -293,7 +293,7 @@ func TestIssuingADraftCommitsItAsIssued(t *testing.T) {
 		t.Fatalf("the confirmation page lacks the issue form, or already wrote: %+v", githubPuts)
 	}
 	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/issue", "admin", shaForm("basesha"), formType)
-	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/invoicing?issued=INV-0000000003" {
+	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/invoicing" {
 		t.Fatalf("POST issue = %d %s", w.Code, w.Body)
 	}
 	var issued invoice.InvoiceJson
@@ -336,5 +336,42 @@ func TestTheInvoiceListSaysWhenTheDataRepoIsAheadOfTheDeployment(t *testing.T) {
 	s.undeployed = undeployedCache{}
 	if body := uploadsRequest(t, s, http.MethodGet, "/invoicing", "admin", nil, "").Body.String(); strings.Contains(body, "this list does not show yet") {
 		t.Error("the list warns while the deployment is current")
+	}
+}
+
+func listAfter(t *testing.T, s *server, after *httptest.ResponseRecorder) (*httptest.ResponseRecorder, []*http.Cookie) {
+	t.Helper()
+	r := httptest.NewRequest(http.MethodGet, "/invoicing", nil)
+	encoded, err := auth.Encode(s.cfg.sessionSecret, auth.NewSession("octocat", "admin", time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.AddCookie(&http.Cookie{Name: sessionCookie, Value: encoded})
+	for _, c := range after.Result().Cookies() {
+		if c.MaxAge >= 0 {
+			r.AddCookie(c)
+		}
+	}
+	w := httptest.NewRecorder()
+	s.routes().ServeHTTP(w, r)
+	return w, w.Result().Cookies()
+}
+
+func TestTheDeletedNoticeShowsOnceAndNotOnAReload(t *testing.T) {
+	s, _ := draftsServer(t, "draft")
+	deleted := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/delete", "admin", shaForm("basesha"), formType)
+	list, cleared := listAfter(t, s, deleted)
+	if !strings.Contains(list.Body.String(), "INV-0000000003 is deleted in the data repo") {
+		t.Fatal("the list right after deleting does not say so")
+	}
+	if len(cleared) != 1 || cleared[0].MaxAge >= 0 {
+		t.Errorf("the notice was not cleared: %+v", cleared)
+	}
+	reload, _ := listAfter(t, s, httptest.NewRecorder())
+	if strings.Contains(reload.Body.String(), "is deleted in the data repo") {
+		t.Error("a reload repeats the notice")
+	}
+	if strings.Contains(uploadsRequest(t, s, http.MethodGet, "/invoicing?deleted=INV-0000000003", "admin", nil, "").Body.String(), "is deleted in the data repo") {
+		t.Error("an old address with ?deleted= still shows the notice")
 	}
 }

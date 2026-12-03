@@ -25,6 +25,7 @@ var numberPattern = regexp.MustCompile(`^INV-(\d{10})$`)
 func Invoice(d Doc, cat *notes.NotesJson) error {
 	return errors.Join(
 		checkFilename(d),
+		checkDoubtsSettled(d),
 		checkDates(d),
 		checkDiscounts(d),
 		invoice.ValidateLocalization(d.Inv),
@@ -36,6 +37,7 @@ func Invoice(d Doc, cat *notes.NotesJson) error {
 func BeforeTranslation(d Doc, cat *notes.NotesJson) error {
 	return errors.Join(
 		checkFilename(d),
+		checkDoubtsSettled(d),
 		checkDates(d),
 		checkDiscounts(d),
 		invoice.ValidatePrimaryLanguage(d.Inv),
@@ -49,6 +51,13 @@ func checkFilename(d Doc) error {
 		return nil
 	}
 	return fmt.Errorf("the file is named %s.json but the invoice inside it is %s", d.Base, d.Inv.Number)
+}
+
+func checkDoubtsSettled(d Doc) error {
+	if d.Inv.Status == invoice.InvoiceJsonStatusIssued && len(d.Inv.Doubts) > 0 {
+		return fmt.Errorf("%s is issued but still carries the reader's doubts (%s); settle them on the draft first", d.Inv.Number, strings.Join(d.Inv.Doubts, "; "))
+	}
+	return nil
 }
 
 func checkDates(d Doc) error {

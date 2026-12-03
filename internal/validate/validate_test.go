@@ -318,3 +318,16 @@ func TestADraftAwaitingTranslationPassesOnlyTheChecksBeforeTranslation(t *testin
 		t.Error("a line without text in the invoice's own language was accepted")
 	}
 }
+
+func TestAnIssuedInvoiceMayNotCarryDoubts(t *testing.T) {
+	d := atInvoice(t)
+	d.Inv.Doubts = []string{"the total is smudged"}
+	d.Inv.Status = invoice.InvoiceJsonStatusDraft
+	if err := Invoice(d, catalog()); err != nil {
+		t.Errorf("a draft with doubts = %v, want accepted", err)
+	}
+	d.Inv.Status = invoice.InvoiceJsonStatusIssued
+	if err := Invoice(d, catalog()); err == nil || !strings.Contains(err.Error(), "smudged") {
+		t.Errorf("an issued invoice with doubts = %v, want refused naming the doubt", err)
+	}
+}

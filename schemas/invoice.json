@@ -55,6 +55,14 @@
       "format": "date",
       "description": "Optional. The day this invoice's coverage of Toggl trackings ends, up to and including it — for clients charged more often than monthly. Absent means the invoice covers everything up to the end of its issue month."
     },
+    "doubts": {
+      "type": "array",
+      "description": "Optional, drafts only. What the timesheet reader could not settle with certainty (a smudged figure, a total that does not add up), shown above the draft on its edit page. Saving the draft from that page clears it, and an issued invoice may not carry it.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
     "currency": {
       "type": "string",
       "pattern": "^[A-Z]{3}$"

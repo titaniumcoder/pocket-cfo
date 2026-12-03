@@ -685,3 +685,11 @@ select.ts-input { appearance: none; padding-right: 2rem; cursor: pointer;
 .chat-options .ts-input { width: auto; flex: 1; min-width: 10rem; }
 .chat-say { display: flex; gap: .5rem; }
 .chat-say .ts-input { flex: 1; }
+
+.mail-facts { margin-bottom: 1rem; }
+.mail-subject { font-size: 1.05rem; margin: 1rem 0 .5rem; }
+.mail-body { white-space: pre-wrap; font: inherit; background: var(--zebra-bg); border: 1px solid var(--panel-border); border-radius: 10px; padding: .9rem 1.1rem; margin: 0 0 1rem; }
+.send-done { color: var(--good); font-weight: 600; }
+.send-sent { color: var(--muted); }
+.send-again { display: inline-flex; align-items: center; gap: .4rem; margin-right: 1rem; }
+.send-link { font-size: .8rem; }

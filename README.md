@@ -194,6 +194,7 @@ Secrets and deployment-specific paths come from the environment. Copy `.envrc.ex
 | `OTP_LINK_SECRET` | `cmd/pocketcfo`, prod | any random string; signs the email login link |
 | `AWS_REGION` / `SES_FROM_EMAIL` | `cmd/pocketcfo`, prod | SES sends the login link; unset logs it instead, for local testing |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | `cmd/pocketcfo`, prod | read by the AWS SDK's own credential chain; needs `ses:SendEmail` and `ses:SendRawEmail`, and `s3:GetObject` on the inbound bucket when mail intake is on |
+| `INVOICE_FROM_EMAIL` | `cmd/pocketcfo`, optional | the address an issued invoice is mailed from, also its Bcc and Reply-To (ARCHITECTURE §3.2). Must be a verified SES identity. Unset, there is no "send…" link |
 | `INBOUND_SNS_TOPIC_ARN` | `cmd/pocketcfo`, optional | turns on timesheets by mail (ARCHITECTURE §12.2): the SNS topic SES receiving publishes to. Unset, `POST /inbound/ses` does not exist. Its region is also where the mail is fetched from S3 |
 | `INBOUND_SENDERS` | `cmd/pocketcfo`, with the above | comma-separated envelope senders whose mail is read; everything else is dropped |
 | `INBOUND_NOTIFY_EMAIL` | `cmd/pocketcfo`, optional | who is told what became of a mailed timesheet; defaults to the first of `INBOUND_SENDERS` |

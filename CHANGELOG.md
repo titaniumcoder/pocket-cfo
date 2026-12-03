@@ -18,6 +18,11 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
   Only SNS-signed messages for that topic and mail that passes SPF, spam and virus checks
   from a listed sender are read. Unfinished uploads are picked up again when the app
   starts.
+- "Send to client": with `INVOICE_FROM_EMAIL` set, an administrator sends an issued
+  invoice from a preview page at `/invoicing/send/{number}`: to the billing address,
+  with the client's `invoice_mail` subject and body, the PDF attached, and the sender in
+  Bcc and as Reply-To. Nothing goes out without the click, a stale PDF is never offered,
+  and sending an invoice a second time has to be asked for.
 
 ## [5.3.0] - 2026-12-03
 

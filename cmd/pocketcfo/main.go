@@ -37,6 +37,8 @@ type server struct {
 	infoTmpl      *template.Template
 	uploadsTmpl   *template.Template
 	timesheetTmpl *template.Template
+	sendTmpl      *template.Template
+	sent          *sentStore
 
 	uploads    *uploadsStore
 	llm        *llm.Client
@@ -160,6 +162,8 @@ func main() {
 	s.uploadJobs = newUploadJobs()
 	s.uploadsTmpl = mustPageTemplate(templatesDir + "/uploads.html")
 	s.timesheetTmpl = mustPageTemplate(templatesDir + "/timesheet.html")
+	s.sendTmpl = mustPageTemplate(templatesDir + "/send.html")
+	s.sent = openSentStore(cfg)
 	if cfg.openAIKey != "" {
 		s.llm = mustOpenParser(cfg, httpClient)
 	}
@@ -316,6 +320,7 @@ func (s *server) loadInvoicingView(r *http.Request, sess auth.Session) (any, err
 		Invoices     []stats.InvoiceRow
 		PortalLinks  map[int]string
 		PDFCurrent   map[string]bool
+		CanSend      bool
 	}{
 		Header:       s.header(sess, webui.PageInvoicing, webui.ParsePeriod(r.URL.Query().Get("year"), r.URL.Query().Get("month"))),
 		Years:        years,
@@ -324,6 +329,7 @@ func (s *server) loadInvoicingView(r *http.Request, sess auth.Session) (any, err
 		Invoices:     invoiceRows,
 		PortalLinks:  portalLinks,
 		PDFCurrent:   pdfCurrentMap(invoices),
+		CanSend:      s.canSendInvoices(sess),
 	}, nil
 }
 
@@ -449,6 +455,7 @@ func (s *server) routes() http.Handler {
 	s.registerAPI(mux)
 	s.registerUploads(mux)
 	s.registerInbound(mux)
+	s.registerSend(mux)
 
 	return securityHeaders(mux)
 }

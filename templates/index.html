@@ -86,6 +86,7 @@
               {{if ne .State "draft"}}
                 {{if index $.PDFCurrent .Number}}
                 <span class="pdf-status pdf-current col-secondary" title="Built PDF matches the current JSON">up to date</span>
+                {{if $.CanSend}}<a class="send-link col-secondary" href="/invoicing/send/{{.Number}}">send…</a>{{end}}
                 {{else}}
                 <span class="pdf-status pdf-stale col-secondary" title="Built PDF does not (yet) match the current JSON">stale</span>
                 {{end}}

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pocket CFO — Send {{.Number}}</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMxYTczZTgiLz48cmVjdCB4PSIxNCIgeT0iMzYiIHdpZHRoPSI5IiBoZWlnaHQ9IjE2IiByeD0iMiIgZmlsbD0iI2ZmZiIvPjxyZWN0IHg9IjI3LjUiIHk9IjI2IiB3aWR0aD0iOSIgaGVpZ2h0PSIyNiIgcng9IjIiIGZpbGw9IiNmZmYiLz48cmVjdCB4PSI0MSIgeT0iMTQiIHdpZHRoPSI5IiBoZWlnaHQ9IjM4IiByeD0iMiIgZmlsbD0iI2ZmZiIvPjwvc3ZnPgo=">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+<body>
+<main>
+  <h1 class="print-title">Pocket CFO — Send {{.Number}}</h1>
+  {{template "sitehead" .Header}}
+
+  <section class="panel">
+    <h2 class="section-title">Send {{.Number}} to the client</h2>
+    <p class="section-note">{{.Title}}{{if .Client}} · {{.Client}}{{end}}{{if .Total}} · {{.Total}}{{end}} · <a href="/invoicing">back to invoicing</a></p>
+    {{if .Done}}<p class="send-done">Sent. A copy went to you in Bcc.</p>{{end}}
+    {{if .Sent}}<p class="send-sent">Last sent {{datetime .Sent.SentAt}} by {{.Sent.SentBy}} to {{.Sent.To}}.</p>{{end}}
+    {{if .Problem}}<p class="error">{{.Problem}}</p>{{end}}
+
+    {{if .Mail.To}}
+    <div class="read-facts mail-facts">
+      <div class="read-fact"><span class="read-label">From</span><span class="read-value">{{.From}}</span></div>
+      <div class="read-fact"><span class="read-label">To</span><span class="read-value">{{.Mail.To}}</span></div>
+      {{if .Mail.Cc}}<div class="read-fact"><span class="read-label">Cc</span><span class="read-value">{{range $i, $c := .Mail.Cc}}{{if $i}}, {{end}}{{$c}}{{end}}</span></div>{{end}}
+      <div class="read-fact"><span class="read-label">Bcc and Reply-To</span><span class="read-value">{{.From}}</span></div>
+      <div class="read-fact"><span class="read-label">Attachment</span><span class="read-value"><a href="/invoicing/invoices/{{.PDFName}}">{{.PDFName}}</a></span></div>
+    </div>
+    <h3 class="mail-subject">{{.Mail.Subject}}</h3>
+    <pre class="mail-body">{{.Mail.Body}}</pre>
+    {{if not .Problem}}
+    <form class="ts-actions" method="post" action="/invoicing/send/{{.Number}}">
+      <input type="hidden" name="subject" value="{{.Mail.Subject}}">
+      {{if .Sent}}<label class="send-again"><input type="checkbox" name="again" value="yes" required> send it again</label>{{end}}
+      <button type="submit" class="btn btn-primary">Send to {{.Mail.To}}</button>
+    </form>
+    {{end}}
+    {{end}}
+  </section>
+</main>
+</body>
+</html>

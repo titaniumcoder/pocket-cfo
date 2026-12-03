@@ -78,9 +78,10 @@ type config struct {
 	openAIModel     string
 	openAIExtraBody string
 
-	inboundTopicArn string
-	inboundSenders  []string
-	inboundNotify   string
+	inboundTopicArn  string
+	inboundSenders   []string
+	inboundNotify    string
+	invoiceFromEmail string
 
 	stateDir      string
 	uploadsDir    string
@@ -118,6 +119,7 @@ func loadConfig() config {
 		inboundTopicArn:  strings.TrimSpace(os.Getenv("INBOUND_SNS_TOPIC_ARN")),
 		inboundSenders:   splitAddresses(os.Getenv("INBOUND_SENDERS")),
 		inboundNotify:    strings.TrimSpace(os.Getenv("INBOUND_NOTIFY_EMAIL")),
+		invoiceFromEmail: strings.TrimSpace(os.Getenv("INVOICE_FROM_EMAIL")),
 		stateDir:         os.Getenv("STATE_DIR"),
 		uploadsDir:       os.Getenv("UPLOADS_DIR"),
 		togglCacheDir:    os.Getenv("TOGGL_CACHE_DIR"),

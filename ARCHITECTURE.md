@@ -149,8 +149,19 @@ JSON, with `to` the billing address. The placeholders are a fixed set — `{numb
 `validate` rejects any other, so a typo fails CI instead of reaching the client. Without
 a template a short default in the invoice's language is used. The command refuses a
 draft, and exits 3 while the issued PDF is not rendered yet, so a caller can tell
-"wait" from "wrong". It sends nothing: whoever runs it puts the result in a mail draft,
-and a person presses Send.
+"wait" from "wrong". It sends nothing.
+
+The web app sends the same mail, and only on a person's click. With `INVOICE_FROM_EMAIL`
+set, an administrator sees a "send…" link beside every issued invoice whose PDF is the
+one the pipeline rendered last. It opens `/invoicing/send/{number}`, a preview of exactly
+what goes out: from, to, cc, subject, body and the PDF. The Send button posts the
+subject it showed, and the server refuses when the mail it would compose now differs,
+so what was reviewed is what is sent. The mail goes out through SES from
+`INVOICE_FROM_EMAIL`, with that address in Bcc, so the owner's mailbox keeps a copy,
+and as Reply-To, so the client's answer reaches a person. A sent invoice is recorded
+under `STATE_DIR/sent/`, and sending it again needs a ticked "send it again". The record
+is on the volume and not in the data repo, because it is an operational log, not data an
+invoice depends on.
 
 The optional `tracking_client_id` ties the recipient to a Toggl client: invoices for it
 scope the estimate machinery (§10) to that client's hours, and its tracked work shows on

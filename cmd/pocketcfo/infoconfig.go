@@ -105,6 +105,7 @@ func (s *server) configGroups() []configGroup {
 		{Name: "Email (Amazon SES)", Rows: []configRow{
 			{Name: "AWS_REGION", Value: orUnset(c.sesRegion)},
 			{Name: "SES_FROM_EMAIL", Value: orUnset(c.sesFromEmail)},
+			{Name: "INVOICE_FROM_EMAIL", Value: orUnset(c.invoiceFromEmail)},
 			{Name: "AWS_ACCESS_KEY_ID", Value: maskSecret(os.Getenv("AWS_ACCESS_KEY_ID")), Secret: true},
 			{Name: "AWS_SECRET_ACCESS_KEY", Value: maskSecret(os.Getenv("AWS_SECRET_ACCESS_KEY")), Secret: true},
 		}},

@@ -8,6 +8,12 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+### Added
+
+- Invoice mails end with a signature card (name, role, website, phone, email beside a
+  dark-blue bar), taken from a new optional `mail_signature` in `issuer.json`. They now
+  go out as HTML with a plain-text twin, and the send page previews the HTML version.
+
 ## [5.8.2] - 2026-12-03
 
 ### Fixed

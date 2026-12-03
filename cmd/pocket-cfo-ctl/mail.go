@@ -10,6 +10,7 @@ import (
 
 	"github.com/titaniumcoder/pocket-cfo/internal/invoicemail"
 	"github.com/titaniumcoder/pocket-cfo/internal/schema/invoice"
+	"github.com/titaniumcoder/pocket-cfo/internal/schema/issuer"
 	"github.com/titaniumcoder/pocket-cfo/internal/stats"
 )
 
@@ -51,12 +52,16 @@ func composeMail(number string) (invoicemail.Mail, error) {
 	if err != nil {
 		return invoicemail.Mail{}, err
 	}
+	var iss issuer.IssuerJson
+	if err := readJSONFile(filepath.Join(dataDir, "issuer.json"), &iss); err != nil {
+		return invoicemail.Mail{}, err
+	}
 	for _, r := range recipients {
 		if r.Number != inv.Recipient.Number {
 			continue
 		}
 		pdf := filepath.Join(buildDir, inv.Number+".pdf")
-		m, err := invoicemail.Compose(&inv, r, pdf)
+		m, err := invoicemail.Compose(&inv, r, iss.MailSignature, pdf)
 		if err != nil {
 			return m, err
 		}

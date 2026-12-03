@@ -151,6 +151,13 @@ a template a short default in the invoice's language is used. The command refuse
 draft, and exits 3 while the issued PDF is not rendered yet, so a caller can tell
 "wait" from "wrong". It sends nothing.
 
+Every invoice mail ends with the sender's signature, from the optional `mail_signature`
+in `issuer.json`: `{"name", "title", "website", "phone", "email"}`, only `name` required.
+The mail goes out as HTML with a plain-text twin (`html` and `body` in the JSON). The
+HTML puts the body's paragraphs above a card: the name in bold, then one line per field,
+the links clickable, beside a dark-blue bar. The plain text closes with the standard
+`-- ` line and the same lines. Without a `mail_signature` the mail is the body alone.
+
 The web app sends the same mail, and only on a person's click. With `INVOICE_FROM_EMAIL`
 set, an administrator sees a "send…" link beside every issued invoice whose PDF is the
 one the pipeline rendered last. It opens `/invoicing/send/{number}`, a preview of exactly

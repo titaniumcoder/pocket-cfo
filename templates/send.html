@@ -28,7 +28,9 @@
       <div class="read-fact"><span class="read-label">Attachment</span><span class="read-value"><a href="/invoicing/invoices/{{.PDFName}}">{{.PDFName}}</a></span></div>
     </div>
     <h3 class="mail-subject">{{.Mail.Subject}}</h3>
-    <pre class="mail-body">{{.Mail.Body}}</pre>
+    {{if .Mail.HTML}}<iframe class="mail-html" sandbox title="The mail as the client sees it" srcdoc="{{.Mail.HTML}}"></iframe>
+    <details class="mail-plain"><summary>Plain-text version</summary><pre class="mail-body">{{.Mail.Body}}</pre></details>
+    {{else}}<pre class="mail-body">{{.Mail.Body}}</pre>{{end}}
     {{if not .Problem}}
     <form class="ts-actions" method="post" action="/invoicing/send/{{.Number}}">
       <input type="hidden" name="subject" value="{{.Mail.Subject}}">

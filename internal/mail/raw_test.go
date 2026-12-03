@@ -83,3 +83,45 @@ func TestAMailWithAnInjectedHeaderOrABadAddressIsRefused(t *testing.T) {
 		}
 	}
 }
+
+func TestAnHTMLMailCarriesItsPlainTextTwinBesideTheAttachment(t *testing.T) {
+	raw, err := Compose(Message{
+		From: "rico@example.com", To: []string{"billing@client.example"}, Subject: "Rechnung",
+		Body: "Guten Tag", HTML: "<p>Guten Tag</p>",
+		Attachments: []Attachment{{Name: "a.pdf", ContentType: "application/pdf", Data: []byte("%PDF")}},
+	}, when)
+	if err != nil {
+		t.Fatal(err)
+	}
+	msg, err := netmail.ReadMessage(bytes.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, params, _ := mime.ParseMediaType(msg.Header.Get("Content-Type"))
+	outer := multipart.NewReader(msg.Body, params["boundary"])
+	alt, err := outer.NextPart()
+	if err != nil {
+		t.Fatal(err)
+	}
+	kind, altParams, _ := mime.ParseMediaType(alt.Header.Get("Content-Type"))
+	if kind != "multipart/alternative" {
+		t.Fatalf("first part is %s", kind)
+	}
+	inner := multipart.NewReader(alt, altParams["boundary"])
+	var kinds []string
+	for {
+		p, err := inner.NextPart()
+		if err != nil {
+			break
+		}
+		k, _, _ := mime.ParseMediaType(p.Header.Get("Content-Type"))
+		body, _ := io.ReadAll(p)
+		kinds = append(kinds, k+":"+strings.TrimSpace(string(body)))
+	}
+	if strings.Join(kinds, "|") != "text/plain:Guten Tag|text/html:<p>Guten Tag</p>" {
+		t.Errorf("alternatives %v", kinds)
+	}
+	if attachment, err := outer.NextPart(); err != nil || attachment.FileName() != "a.pdf" {
+		t.Errorf("attachment %v", err)
+	}
+}

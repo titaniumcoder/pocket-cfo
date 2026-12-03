@@ -19,6 +19,7 @@ import (
 	"github.com/titaniumcoder/pocket-cfo/internal/money"
 	"github.com/titaniumcoder/pocket-cfo/internal/render"
 	"github.com/titaniumcoder/pocket-cfo/internal/schema/invoice"
+	"github.com/titaniumcoder/pocket-cfo/internal/schema/issuer"
 	"github.com/titaniumcoder/pocket-cfo/internal/stats"
 	"github.com/titaniumcoder/pocket-cfo/internal/webui"
 )
@@ -121,11 +122,15 @@ func (s *server) composeOutgoing(number string) (outgoing, error) {
 	if err != nil {
 		return outgoing{}, err
 	}
+	var iss issuer.IssuerJson
+	if err := readJSON(filepath.Join(dataDir, "issuer.json"), &iss); err != nil {
+		return outgoing{inv: &inv}, err
+	}
 	for _, r := range recipients {
 		if r.Number != inv.Recipient.Number {
 			continue
 		}
-		m, err := invoicemail.Compose(&inv, r, filepath.Join(buildDir, inv.Number+".pdf"))
+		m, err := invoicemail.Compose(&inv, r, iss.MailSignature, filepath.Join(buildDir, inv.Number+".pdf"))
 		if err != nil {
 			return outgoing{inv: &inv}, err
 		}
@@ -217,7 +222,7 @@ func (s *server) handleSend(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	err = s.sendMail(ctx, mail.Message{
 		From: s.cfg.invoiceFromEmail, To: []string{out.mail.To}, Cc: out.mail.Cc, Bcc: []string{s.cfg.invoiceFromEmail},
-		ReplyTo: s.cfg.invoiceFromEmail, Subject: out.mail.Subject, Body: out.mail.Body,
+		ReplyTo: s.cfg.invoiceFromEmail, Subject: out.mail.Subject, Body: out.mail.Body, HTML: out.mail.HTML,
 		Attachments: []mail.Attachment{{Name: number + ".pdf", ContentType: "application/pdf", Data: pdf}},
 	})
 	if err != nil {

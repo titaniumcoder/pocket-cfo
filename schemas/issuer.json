@@ -12,9 +12,22 @@
     "vat_id": { "type": "string", "minLength": 1 },
     "bank": { "$ref": "#/$defs/bank" },
     "logo": { "type": "string" },
-    "default_currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
+    "default_currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "mail_signature": { "$ref": "#/$defs/mail_signature" }
   },
   "$defs": {
+    "mail_signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "title": { "type": "string" },
+        "website": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" }
+      }
+    },
     "address": {
       "type": "object",
       "additionalProperties": false,

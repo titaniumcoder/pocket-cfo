@@ -9,6 +9,7 @@ import (
 	"github.com/titaniumcoder/pocket-cfo/internal/money"
 	"github.com/titaniumcoder/pocket-cfo/internal/render"
 	"github.com/titaniumcoder/pocket-cfo/internal/schema/invoice"
+	"github.com/titaniumcoder/pocket-cfo/internal/schema/issuer"
 	"github.com/titaniumcoder/pocket-cfo/internal/schema/recipient"
 )
 
@@ -24,6 +25,7 @@ type Mail struct {
 	Cc      []string `json:"cc"`
 	Subject string   `json:"subject"`
 	Body    string   `json:"body"`
+	HTML    string   `json:"html"`
 	PDF     string   `json:"pdf"`
 }
 
@@ -89,7 +91,7 @@ var defaults = map[invoice.InvoiceJsonLanguage]Template{
 	},
 }
 
-func Compose(inv *invoice.InvoiceJson, r recipient.RecipientJson, pdf string) (Mail, error) {
+func Compose(inv *invoice.InvoiceJson, r recipient.RecipientJson, sig *issuer.MailSignature, pdf string) (Mail, error) {
 	if inv.Status != invoice.InvoiceJsonStatusIssued {
 		return Mail{}, fmt.Errorf("%s is a %s, and only an issued invoice is mailed", inv.Number, inv.Status)
 	}
@@ -114,12 +116,17 @@ func Compose(inv *invoice.InvoiceJson, r recipient.RecipientJson, pdf string) (M
 	if cc == nil {
 		cc = []string{}
 	}
+	text, html, err := withSignature(fill(t.Body, values), sig)
+	if err != nil {
+		return Mail{}, err
+	}
 	return Mail{
 		Invoice: inv.Number,
 		To:      r.BillingAddress(),
 		Cc:      cc,
 		Subject: fill(t.Subject, values),
-		Body:    fill(t.Body, values),
+		Body:    text,
+		HTML:    html,
 		PDF:     pdf,
 	}, nil
 }

@@ -35,6 +35,7 @@ type Message struct {
 	ReplyTo     string
 	Subject     string
 	Body        string
+	HTML        string
 	Attachments []Attachment
 }
 
@@ -74,13 +75,13 @@ func Compose(m Message, now time.Time) ([]byte, error) {
 	header("Date", now.Format(time.RFC1123Z))
 	header("MIME-Version", "1.0")
 	if len(m.Attachments) == 0 {
-		writeTextPart(&b, m.Body)
+		writeBody(&b, m)
 		return b.Bytes(), nil
 	}
 	boundary := newBoundary()
 	header("Content-Type", fmt.Sprintf("multipart/mixed; boundary=%q", boundary))
 	b.WriteString("\r\n--" + boundary + "\r\n")
-	writeTextPart(&b, m.Body)
+	writeBody(&b, m)
 	for _, a := range m.Attachments {
 		b.WriteString("\r\n--" + boundary + "\r\n")
 		contentType := a.ContentType
@@ -96,8 +97,22 @@ func Compose(m Message, now time.Time) ([]byte, error) {
 	return b.Bytes(), nil
 }
 
-func writeTextPart(b *bytes.Buffer, body string) {
-	b.WriteString("Content-Type: text/plain; charset=utf-8\r\n")
+func writeBody(b *bytes.Buffer, m Message) {
+	if m.HTML == "" {
+		writeTextPart(b, "text/plain", m.Body)
+		return
+	}
+	boundary := newBoundary()
+	fmt.Fprintf(b, "Content-Type: multipart/alternative; boundary=%q\r\n\r\n", boundary)
+	b.WriteString("--" + boundary + "\r\n")
+	writeTextPart(b, "text/plain", m.Body)
+	b.WriteString("\r\n--" + boundary + "\r\n")
+	writeTextPart(b, "text/html", m.HTML)
+	b.WriteString("\r\n--" + boundary + "--\r\n")
+}
+
+func writeTextPart(b *bytes.Buffer, contentType, body string) {
+	fmt.Fprintf(b, "Content-Type: %s; charset=utf-8\r\n", contentType)
 	b.WriteString("Content-Transfer-Encoding: quoted-printable\r\n\r\n")
 	w := quotedprintable.NewWriter(b)
 	w.Write([]byte(strings.ReplaceAll(strings.ReplaceAll(body, "\r\n", "\n"), "\n", "\r\n")))

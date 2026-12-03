@@ -8,6 +8,8 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+## [6.0.0] - 2026-12-04
+
 ### Added
 
 - Invoice mails end with a signature card (name, role, website, phone, email beside a
@@ -23,8 +25,8 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ### Removed
 
-- The uploads page no longer takes timesheets; forward them to pocket-cfo's mail address
-  instead. Only a mailed sheet is kept where it can be attached to the invoice mail. The
+- **Breaking:** the uploads page no longer takes timesheets; forward them to
+  pocket-cfo's mail address instead. Only a mailed sheet is kept where it can be attached to the invoice mail. The
   page still lists the sheets that arrived by mail and takes statements as before.
 
 ## [5.8.2] - 2026-12-03
@@ -907,7 +909,8 @@ Re-tag of 0.3.0 with no changes.
 - A zero-month recurring category previews its next occurrence.
 - Leftover Invoicer branding and the `GITHUB_REPO` bug from the merge; the finance tracker's GitHub login link pointed at a nonexistent route.
 
-[Unreleased]: https://github.com/titaniumcoder/pocket-cfo/compare/v5.8.2...HEAD
+[Unreleased]: https://github.com/titaniumcoder/pocket-cfo/compare/v6.0.0...HEAD
+[6.0.0]: https://github.com/titaniumcoder/pocket-cfo/compare/v5.8.2...v6.0.0
 [5.8.2]: https://github.com/titaniumcoder/pocket-cfo/compare/v5.8.1...v5.8.2
 [5.8.1]: https://github.com/titaniumcoder/pocket-cfo/compare/v5.8.0...v5.8.1
 [5.8.0]: https://github.com/titaniumcoder/pocket-cfo/compare/v5.7.0...v5.8.0

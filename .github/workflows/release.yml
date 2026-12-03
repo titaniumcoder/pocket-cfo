@@ -47,12 +47,32 @@ jobs:
           tags: |
             ghcr.io/${{ github.repository }}:${{ github.ref_name }}
             ghcr.io/${{ github.repository }}:${{ contains(github.ref_name, '-') && 'next' || 'latest' }}
+          # The runtime stage's apt layer (chromium) and the builder's module
+          # download rarely change between releases; GitHub's build cache keeps
+          # them, so a release only rebuilds the layers its commits touched.
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
+  # One runner per platform, in parallel: built one after another on a single
+  # runner, the ten builds took close to five minutes and held up the data
+  # repo's bump, which waits for every archive. Each leg uploads its own
+  # archive straight to this tag's GitHub Release, so they're plain top-level
+  # download links, not buried in an image. No CGO dependencies anywhere in
+  # the module, so every leg cross-compiles on Linux.
   publish-binaries:
-    name: Build and attach release binaries
+    name: Build and attach ${{ matrix.os }}/${{ matrix.arch }} binaries
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: linux, arch: amd64 }
+          - { os: linux, arch: arm64 }
+          - { os: darwin, arch: amd64 }
+          - { os: darwin, arch: arm64 }
+          - { os: windows, arch: amd64 }
     steps:
       - uses: actions/checkout@v5
 
@@ -64,44 +84,49 @@ jobs:
       - name: Generate
         run: go generate ./...
 
-      # No CGO dependencies anywhere in the module, so a single Linux
-      # runner can cross-compile every target directly - no matrix of
-      # OS-specific runners needed. Each archive bundles both executables
-      # (pocketcfo, pocket-cfo-ctl) for one platform, named/extensioned per
-      # that platform's convention (.zip + .exe on Windows, .tar.gz
-      # elsewhere), and is uploaded straight to this tag's GitHub Release
-      # so they're plain top-level download links, not buried in an image.
+      # Both executables (pocketcfo, pocket-cfo-ctl) in one archive, named and
+      # extensioned per the platform's convention (.zip + .exe on Windows,
+      # .tar.gz elsewhere).
       - name: Cross-compile and package
+        env:
+          GOOS: ${{ matrix.os }}
+          GOARCH: ${{ matrix.arch }}
+          CGO_ENABLED: "0"
         run: |
           set -euo pipefail
           mkdir -p dist
           version="${{ github.ref_name }}"
-          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64; do
-            os="${target%/*}"
-            arch="${target#*/}"
-            ext=""
-            [ "$os" = "windows" ] && ext=".exe"
-            workdir=$(mktemp -d)
-            for bin in pocketcfo pocket-cfo-ctl; do
-              echo "Building ${bin} for ${os}/${arch}"
-              CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build \
-                -ldflags "-X github.com/titaniumcoder/pocket-cfo/internal/buildinfo.Version=${version}" \
-                -o "${workdir}/${bin}${ext}" "./cmd/${bin}"
-            done
-            pkgname="pocketcfo_${version}_${os}_${arch}"
-            if [ "$os" = "windows" ]; then
-              (cd "$workdir" && zip -q "${OLDPWD}/dist/${pkgname}.zip" pocketcfo.exe pocket-cfo-ctl.exe)
-            else
-              tar czf "dist/${pkgname}.tar.gz" -C "$workdir" pocketcfo pocket-cfo-ctl
-            fi
-            rm -rf "$workdir"
+          ext=""
+          [ "$GOOS" = "windows" ] && ext=".exe"
+          workdir=$(mktemp -d)
+          pids=()
+          for bin in pocketcfo pocket-cfo-ctl; do
+            go build \
+              -ldflags "-X github.com/titaniumcoder/pocket-cfo/internal/buildinfo.Version=${version}" \
+              -o "${workdir}/${bin}${ext}" "./cmd/${bin}" &
+            pids+=($!)
           done
+          for pid in "${pids[@]}"; do wait "$pid"; done
+          pkgname="pocketcfo_${version}_${GOOS}_${GOARCH}"
+          if [ "$GOOS" = "windows" ]; then
+            (cd "$workdir" && zip -q "${OLDPWD}/dist/${pkgname}.zip" pocketcfo.exe pocket-cfo-ctl.exe)
+          else
+            tar czf "dist/${pkgname}.tar.gz" -C "$workdir" pocketcfo pocket-cfo-ctl
+          fi
           ls -la dist/
 
+      # release-it creates the GitHub Release seconds after pushing the tag; a
+      # fast leg can get here first, so it waits for the release to exist.
       - name: Upload to the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.ref_name }}" dist/*.tar.gz dist/*.zip --clobber --repo "${{ github.repository }}"
+        run: |
+          set -euo pipefail
+          for _ in $(seq 1 30); do
+            gh release view "${{ github.ref_name }}" --repo "${{ github.repository }}" >/dev/null 2>&1 && break
+            sleep 10
+          done
+          gh release upload "${{ github.ref_name }}" dist/* --clobber --repo "${{ github.repository }}"
 
   # Fires only once BOTH publish jobs have finished, so everything the
   # dispatch promises actually exists by the time it arrives. This used to

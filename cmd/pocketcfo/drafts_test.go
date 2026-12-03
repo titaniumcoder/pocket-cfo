@@ -126,3 +126,56 @@ func TestDraftPagesAreForAdminsOnly(t *testing.T) {
 		t.Errorf("a path outside the invoices was served")
 	}
 }
+
+func askForm(sha, instruction string) *strings.Reader {
+	return strings.NewReader(url.Values{"sha": {sha}, "instruction": {instruction}}.Encode())
+}
+
+const travelAdded = `{"message":"Added the travel costs.","title":"Beispielprojekt / November 2026","issue_date":"2026-12-01","due_date":"2026-12-15",
+	"lines":[{"type":"item","description":"Entwicklung","quantity":136,"unit":"h","unit_price":75},
+	         {"type":"item","description":"Reisekosten","quantity":1,"unit":"pauschal","unit_price":240}],"doubts":[]}`
+
+func TestAnInstructionIsCommittedWithItsWordsInTheCommitMessage(t *testing.T) {
+	s, _ := draftsServer(t, "draft", "the total's 3 could be an 8")
+	var prompts *[]string
+	s.llm, prompts = sequenceParserStub(t, travelAdded)
+	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/ask", "admin", askForm("basesha", "add travel costs, 1 × 240"), formType)
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "Added the travel costs.") {
+		t.Fatalf("POST ask = %d %s", w.Code, w.Body)
+	}
+	if len(*prompts) != 1 || !strings.Contains((*prompts)[0], "add travel costs") || !strings.Contains((*prompts)[0], "the total's 3 could be an 8") {
+		t.Errorf("the model did not see the instruction and the doubts")
+	}
+	if len(githubPuts) != 1 || !strings.Contains(githubPuts[0].Message, "add travel costs, 1 × 240") {
+		t.Fatalf("puts = %+v", githubPuts)
+	}
+	var saved invoice.InvoiceJson
+	if err := json.Unmarshal([]byte(githubPuts[0].Body), &saved); err != nil {
+		t.Fatal(err)
+	}
+	if len(saved.Lines) != 2 || *saved.Lines[1].UnitPrice != 24000 || len(saved.Doubts) != 0 || saved.Recipient.Number != 2 || saved.Number != "INV-0000000003" {
+		t.Errorf("saved %s for #%d: %+v, doubts %v", saved.Number, saved.Recipient.Number, saved.Lines, saved.Doubts)
+	}
+}
+
+func TestAnUnusableAnswerChangesNothing(t *testing.T) {
+	s, _ := draftsServer(t, "draft")
+	s.llm, _ = sequenceParserStub(t, `{"message":"sure","title":"","lines":[]}`)
+	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/ask", "admin", askForm("basesha", "make it nice"), formType)
+	if w.Code != http.StatusBadGateway || !strings.Contains(w.Body.String(), "Nothing was changed") || !strings.Contains(w.Body.String(), "make it nice") {
+		t.Errorf("POST ask = %d %s", w.Code, w.Body)
+	}
+	if len(githubPuts) != 0 {
+		t.Errorf("an unusable answer was committed: %+v", githubPuts)
+	}
+}
+
+func TestAnInstructionOnAStaleDraftIsNotSentToTheModel(t *testing.T) {
+	s, _ := draftsServer(t, "draft")
+	var prompts *[]string
+	s.llm, prompts = sequenceParserStub(t, travelAdded)
+	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/ask", "admin", askForm("oldersha", "add travel"), formType)
+	if w.Code != http.StatusConflict || len(*prompts) != 0 || len(githubPuts) != 0 {
+		t.Errorf("POST ask = %d, %d prompts, %d puts", w.Code, len(*prompts), len(githubPuts))
+	}
+}

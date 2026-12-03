@@ -27,6 +27,18 @@
     </div>
     {{end}}
 
+    {{if .CanAsk}}
+    <form method="post" action="/invoicing/drafts/{{.Draft.Number}}/ask" class="chat-say draft-ask">
+      <input type="hidden" name="sha" value="{{.SHA}}">
+      <label class="field field-wide">
+        <span class="field-label">Ask for a change</span>
+        <textarea name="instruction" class="ts-input" rows="2" maxlength="2000" required placeholder="e.g. add a line for travel costs, 1 × 240 — or split the hours into 100 h development and 36 h operations">{{.Instruction}}</textarea>
+      </label>
+      <button type="submit" class="btn btn-primary">Ask</button>
+    </form>
+    {{if .Said}}<p class="chat-turn chat-app"><strong>Model:</strong> {{.Said}}</p>{{end}}
+    {{end}}
+
     {{$editable := .Writes}}
     <form method="post" action="/invoicing/drafts/{{.Draft.Number}}" class="ts-form">
       <input type="hidden" name="sha" value="{{.SHA}}">

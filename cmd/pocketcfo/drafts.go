@@ -10,9 +10,11 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 
 	"github.com/titaniumcoder/pocket-cfo/internal/api"
 	"github.com/titaniumcoder/pocket-cfo/internal/auth"
+	"github.com/titaniumcoder/pocket-cfo/internal/llm"
 	"github.com/titaniumcoder/pocket-cfo/internal/schema/invoice"
 	"github.com/titaniumcoder/pocket-cfo/internal/timesheet"
 	"github.com/titaniumcoder/pocket-cfo/internal/webui"
@@ -22,19 +24,34 @@ var draftNumberPattern = regexp.MustCompile(`^INV-[0-9]{10}$`)
 
 var errNotADraft = errors.New("not a draft")
 
+const staleDraftProblem = "The draft changed in the data repo since you opened it, so nothing was saved. This is the current version; make the change again."
+
+const maxInstruction = 2000
+
 type draftPageView struct {
-	Header  webui.Header
-	Draft   *draftView
-	Doubts  []string
-	SHA     string
-	Writes  bool
-	Saved   bool
-	Problem string
+	Header      webui.Header
+	Draft       *draftView
+	Doubts      []string
+	SHA         string
+	Writes      bool
+	CanAsk      bool
+	Saved       bool
+	Problem     string
+	Said        string
+	Instruction string
+}
+
+type draftNotice struct {
+	saved       bool
+	problem     string
+	said        string
+	instruction string
 }
 
 func (s *server) registerDrafts(mux *http.ServeMux) {
 	mux.HandleFunc("GET /invoicing/drafts/{number}", s.handleDraftPage)
 	mux.HandleFunc("POST /invoicing/drafts/{number}", s.handleDraftSave)
+	mux.HandleFunc("POST /invoicing/drafts/{number}/ask", s.handleDraftAsk)
 }
 
 func draftPath(number string) string {
@@ -76,10 +93,10 @@ func (s *server) handleDraftPage(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	s.renderDraftPage(w, r, sess, r.URL.Query().Get("saved") == "1", "", http.StatusOK)
+	s.renderDraftPage(w, r, sess, draftNotice{saved: r.URL.Query().Get("saved") == "1"}, http.StatusOK)
 }
 
-func (s *server) renderDraftPage(w http.ResponseWriter, r *http.Request, sess auth.Session, saved bool, problem string, status int) {
+func (s *server) renderDraftPage(w http.ResponseWriter, r *http.Request, sess auth.Session, notice draftNotice, status int) {
 	number := r.PathValue("number")
 	ctx, cancel := context.WithTimeout(r.Context(), apiRequestTimeout)
 	defer cancel()
@@ -97,13 +114,16 @@ func (s *server) renderDraftPage(w http.ResponseWriter, r *http.Request, sess au
 		return
 	}
 	view := draftPageView{
-		Header:  s.header(sess, webui.PageInvoicing, webui.ParsePeriod("", "")),
-		Draft:   describeDraft(inv, s.clientName(inv.Recipient.Number)),
-		Doubts:  inv.Doubts,
-		SHA:     sha,
-		Writes:  s.apiService().Store != nil,
-		Saved:   saved,
-		Problem: problem,
+		Header:      s.header(sess, webui.PageInvoicing, webui.ParsePeriod("", "")),
+		Draft:       describeDraft(inv, s.clientName(inv.Recipient.Number)),
+		Doubts:      inv.Doubts,
+		SHA:         sha,
+		Writes:      s.apiService().Store != nil,
+		CanAsk:      s.apiService().Store != nil && s.llm != nil,
+		Saved:       notice.saved,
+		Problem:     notice.problem,
+		Said:        notice.said,
+		Instruction: notice.instruction,
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
@@ -112,62 +132,133 @@ func (s *server) renderDraftPage(w http.ResponseWriter, r *http.Request, sess au
 	}
 }
 
-func (s *server) handleDraftSave(w http.ResponseWriter, r *http.Request) {
+type draftWrite struct {
+	sess   auth.Session
+	store  api.Store
+	number string
+	inv    *invoice.InvoiceJson
+	sha    string
+}
+
+func (s *server) openDraftForWrite(ctx context.Context, w http.ResponseWriter, r *http.Request) (draftWrite, bool) {
 	sess, ok := s.uploadsSession(w, r)
 	if !ok {
-		return
+		return draftWrite{}, false
 	}
 	store := s.apiService().Store
 	if store == nil {
 		http.Error(w, "writes are not configured — set GITHUB_DATA_TOKEN to save the draft", http.StatusServiceUnavailable)
-		return
+		return draftWrite{}, false
 	}
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
+		return draftWrite{}, false
 	}
 	number := r.PathValue("number")
-	ctx, cancel := context.WithTimeout(r.Context(), apiRequestTimeout)
-	defer cancel()
 	inv, sha, err := s.committedDraft(ctx, number)
-	if errors.Is(err, fs.ErrNotExist) {
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
 		http.NotFound(w, r)
-		return
-	}
-	if errors.Is(err, errNotADraft) {
+		return draftWrite{}, false
+	case errors.Is(err, errNotADraft):
 		http.Error(w, number+" is not a draft anymore", http.StatusConflict)
-		return
-	}
-	if err != nil {
+		return draftWrite{}, false
+	case err != nil:
 		serverError(w, r, "reading "+number, err)
-		return
+		return draftWrite{}, false
 	}
 	if r.FormValue("sha") != sha {
-		s.renderDraftPage(w, r, sess, false, "The draft changed in the data repo since you opened it, so your edit was not saved. This is the current version; make the change again.", http.StatusConflict)
+		s.renderDraftPage(w, r, sess, draftNotice{problem: staleDraftProblem, instruction: r.FormValue("instruction")}, http.StatusConflict)
+		return draftWrite{}, false
+	}
+	return draftWrite{sess: sess, store: store, number: number, inv: inv, sha: sha}, true
+}
+
+func (s *server) commitDraftEdit(ctx context.Context, w http.ResponseWriter, r *http.Request, d draftWrite, message string, notice draftNotice) bool {
+	raw, err := checkedDraft(d.inv)
+	if err != nil {
+		notice.problem = "The draft would not validate, so nothing was saved: " + err.Error()
+		s.renderDraftPage(w, r, d.sess, notice, http.StatusBadRequest)
+		return false
+	}
+	if _, err := d.store.Put(ctx, draftPath(d.number), raw, d.sha, message); err != nil {
+		var apiErr *api.Error
+		if errors.As(err, &apiErr) && apiErr.Code == api.CodeConflict {
+			notice.problem = staleDraftProblem
+			s.renderDraftPage(w, r, d.sess, notice, http.StatusConflict)
+			return false
+		}
+		serverError(w, r, "saving "+d.number, err)
+		return false
+	}
+	return true
+}
+
+func (s *server) handleDraftSave(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), apiRequestTimeout)
+	defer cancel()
+	d, ok := s.openDraftForWrite(ctx, w, r)
+	if !ok {
 		return
 	}
 	edit, err := draftEditFrom(r)
 	if err == nil {
-		_, err = timesheet.ApplyEdit(inv, edit)
+		_, err = timesheet.ApplyEdit(d.inv, edit)
 	}
 	if err != nil {
-		s.renderDraftPage(w, r, sess, false, err.Error(), http.StatusBadRequest)
+		s.renderDraftPage(w, r, d.sess, draftNotice{problem: err.Error()}, http.StatusBadRequest)
 		return
 	}
-	inv.Doubts = nil
-	raw, err := checkedDraft(inv)
+	d.inv.Doubts = nil
+	if s.commitDraftEdit(ctx, w, r, d, fmt.Sprintf("invoices: edit draft %s", d.number), draftNotice{}) {
+		http.Redirect(w, r, "/invoicing/drafts/"+d.number+"?saved=1", http.StatusSeeOther)
+	}
+}
+
+func (s *server) handleDraftAsk(w http.ResponseWriter, r *http.Request) {
+	if s.llm == nil {
+		http.Error(w, "nothing answers instructions: OPENAI_API_KEY is unset", http.StatusServiceUnavailable)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), sheetReadTimeout)
+	defer cancel()
+	d, ok := s.openDraftForWrite(ctx, w, r)
+	if !ok {
+		return
+	}
+	instruction := strings.TrimSpace(r.FormValue("instruction"))
+	if instruction == "" || len(instruction) > maxInstruction {
+		s.renderDraftPage(w, r, d.sess, draftNotice{problem: fmt.Sprintf("Write an instruction of at most %d characters.", maxInstruction), instruction: instruction}, http.StatusBadRequest)
+		return
+	}
+	before, _ := json.Marshal(d.inv)
+	out, err := s.llm.Complete(ctx, []llm.Message{
+		{Role: "system", Content: timesheet.InstructPrompt},
+		{Role: "user", Content: timesheet.InstructMessage(d.inv, instruction)},
+	}, nil)
+	var edited timesheet.Instructed
+	if err == nil {
+		edited, err = timesheet.DecodeInstructed(out.Message.Content)
+	}
+	if err == nil {
+		err = timesheet.ApplyInstructed(d.inv, edited)
+	}
 	if err != nil {
-		s.renderDraftPage(w, r, sess, false, "The draft would not validate: "+err.Error(), http.StatusBadRequest)
+		s.renderDraftPage(w, r, d.sess, draftNotice{problem: "Nothing was changed: " + err.Error(), instruction: instruction}, http.StatusBadGateway)
 		return
 	}
-	if _, err := store.Put(ctx, draftPath(number), raw, sha, fmt.Sprintf("invoices: edit draft %s", number)); err != nil {
-		var apiErr *api.Error
-		if errors.As(err, &apiErr) && apiErr.Code == api.CodeConflict {
-			s.renderDraftPage(w, r, sess, false, "The draft changed in the data repo while you saved, so your edit was not saved. This is the current version; make the change again.", http.StatusConflict)
-			return
+	notice := draftNotice{said: strings.TrimSpace(edited.Message), instruction: instruction}
+	if after, _ := json.Marshal(d.inv); string(after) == string(before) {
+		if notice.said == "" {
+			notice.said = "The draft is unchanged."
 		}
-		serverError(w, r, "saving "+number, err)
+		s.renderDraftPage(w, r, d.sess, notice, http.StatusOK)
 		return
 	}
-	http.Redirect(w, r, "/invoicing/drafts/"+number+"?saved=1", http.StatusSeeOther)
+	message := fmt.Sprintf("invoices: edit draft %s by instruction\n\n%s\n\n%s", d.number, instruction, notice.said)
+	if !s.commitDraftEdit(ctx, w, r, d, message, notice) {
+		return
+	}
+	notice.saved, notice.instruction = true, ""
+	s.renderDraftPage(w, r, d.sess, notice, http.StatusOK)
 }

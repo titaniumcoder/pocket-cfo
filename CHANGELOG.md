@@ -17,6 +17,10 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
   doubts, and saving the form (title, dates, lines, hours, rate) commits the change and
   settles the doubts. A draft that changed in the repo since the page was opened is
   never overwritten.
+- The draft's page takes a written instruction for what the form cannot do ("add a
+  line for travel costs, 1 × 240", "split the hours"): the model rewrites the draft's
+  title, dates and lines, the result is validated and committed with the instruction
+  in the commit message. Client, number, currency, language and tax stay locked.
 
 ### Changed
 

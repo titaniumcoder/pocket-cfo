@@ -845,7 +845,7 @@ parts keeps them; only the landing page differs.
 | POST | `/toggl/reset` — wipe the Toggl cache (owner) |
 | GET | `/info` — configuration view (owner) |
 | GET+POST | `/uploads`, `/uploads/{id}/(category\|confirm\|parse\|delete)`, `/uploads/purge`, `/uploads/status` — admin only |
-| GET+POST | `/invoicing/drafts/{number}` — a committed draft's edit page (§12.1), admin only |
+| GET+POST | `/invoicing/drafts/{number}`, `POST /invoicing/drafts/{number}/ask` — a committed draft's edit page and its instructions (§12.1), admin only |
 | GET | `/api/...`, `/mcp` — the agent-facing surface, bearer token only, sessions irrelevant |
 | GET | `/static/{file}`, `/robots.txt` — public, no data |
 
@@ -1364,7 +1364,21 @@ shows its doubts above it. Saving the form (title, dates, each billed line's tex
 and rate) commits the change and settles the doubts. The page carries the blob SHA it
 was read at, and GitHub refuses a write against any other, so an edit made in the
 meantime (by hand, by the pipeline's translation commit) is never overwritten; the page
-shows the current version instead. Flipping `status` to `issued` stays a hand edit.
+shows the current version instead.
+
+**Asking for a change.** What the form cannot do (add or remove a line, add a text
+line, split hours) the page takes as one written instruction. The model gets the
+draft's editable part (title, dates, every line with quantity, unit and price in
+decimals, the open doubts) and the instruction, and returns that part whole. Go rebuilds
+the lines from it: an item needs a quantity and a price, a new item takes the VAT rate
+the draft's items already have, and a line whose text did not change keeps its
+translation. The client, number, currency, language and tax block are not in what the
+model sees or returns. A doubt stays unless the answer drops it, and the model cannot
+add one. The result goes through the same schema and `validate.BeforeTranslation` check
+and the same SHA-guarded write as the form, with the instruction in the commit message,
+so git holds what was asked; an answer that does not check out changes nothing. Each
+instruction stands alone, with the current draft as its context: there is no
+conversation to keep. Flipping `status` to `issued` stays a hand edit.
 
 ### 12.2 Timesheets by mail
 

@@ -18,6 +18,21 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
   settles the doubts. A draft that changed in the repo since the page was opened is
   never overwritten.
 
+### Changed
+
+- A timesheet, uploaded or mailed, is committed as a draft invoice at once, with
+  anything unclear written into the draft's `doubts` instead of held back on a page of
+  its own; the owner's note links the draft's edit page. Nothing about the sheet is kept
+  in the app: the uploads page lists sheets being read from memory and then links their
+  draft or says why there is none.
+- A sheet for an unknown client, or for a client without an invoice yet, is not drafted;
+  the note says why.
+
+### Removed
+
+- The timesheet conversation page (`/uploads/{id}` with its answer, say, draft and
+  confirm actions); the draft's edit page replaces it.
+
 ## [5.4.0] - 2026-12-03
 
 ### Added

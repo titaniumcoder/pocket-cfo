@@ -31,8 +31,9 @@ A freelancer's finance tracker and invoicing tool in one Go binary, MIT licensed
 - **An uploads inbox** (`/uploads`, administrators only) — CSV, PDF and photo statements
   parsed into transactions by an OpenAI-compatible endpoint, reviewed, and committed to
   the data repo via the GitHub Contents API. The same inbox takes a client's timesheet
-  (PDF, .xlsx or a photo), reads its hours, settles the details in a short conversation
-  and commits a draft invoice continued from that client's last one. See ARCHITECTURE.md §12.
+  (PDF, .xlsx or a photo), by upload or by mail, reads its hours and commits a draft
+  invoice continued from that client's last one at once, with anything unclear noted
+  on the draft; each draft has its own edit page. See ARCHITECTURE.md §12.
 
 Clone it, `make generate`, `go run ./cmd/pocketcfo`, and it serves the fabricated sample
 data in `data/`. That is enough to look around, and not enough to run a business — for
@@ -186,7 +187,7 @@ Secrets and deployment-specific paths come from the environment. Copy `.envrc.ex
 | `DATA_COMMIT` | `cmd/pocketcfo` | optional — that checkout's git commit, shortened to 7 characters for display. Set both from your data repo's deploy, since the data is bind-mounted and only you know which commit it is |
 | `CHROMIUM_BIN` | `pocket-cfo-ctl render` only | optional — path to the chrome-family binary that renders the invoice PDFs. Unset, the PATH is searched for `chromium`, `chromium-browser`, `google-chrome`, `google-chrome-stable`. Rendering is local: invoice data never leaves the machine |
 | `AGENT_API_TOKEN` | `cmd/pocketcfo` | optional — bearer token for the agent API. Unset means `/api/` and `/mcp` are never registered, so they do not exist rather than returning 401 |
-| `GITHUB_DATA_TOKEN` | `cmd/pocketcfo` | optional — fine-grained PAT on the data repo only: `contents: read` for reading the committed months at once, `contents: read and write` once anything commits from the app (timesheet Confirm, mail-arrived drafts, statement import) |
+| `GITHUB_DATA_TOKEN` | `cmd/pocketcfo` | optional — fine-grained PAT on the data repo only: `contents: read` for reading the committed months at once, `contents: read and write` once anything commits from the app (timesheet drafts, the draft edit page, statement import) |
 | `GITHUB_OAUTH_CLIENT_ID` / `_SECRET` | `cmd/pocketcfo`, prod | the GitHub OAuth App; its callback is `PUBLIC_BASE_URL` + `/auth/callback` |
 | `SESSION_SECRET` | `cmd/pocketcfo`, prod | any random string; encrypts the session cookie |
 | `PUBLIC_BASE_URL` | `cmd/pocketcfo`, prod | the deployed URL |

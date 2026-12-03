@@ -31,25 +31,28 @@
 
   <section class="panel">
     <h2 class="section-title">Send in a timesheet</h2>
-    <p class="section-note">A client's hour sheet — PDF, Excel (.xlsx) or a photo of a signed paper sheet. It is read into client, period and hours, and you settle anything unclear on its own page before a draft invoice is committed to <code>data/invoices/</code>.</p>
+    <p class="section-note">A client's hour sheet — PDF, Excel (.xlsx) or a photo of a signed paper sheet. It is read into client, period and hours and committed straight away as a draft invoice in <code>data/invoices/</code>, with anything unclear noted on the draft; you check and edit it on the draft's own page. The sheet itself is not kept.</p>
     <form method="post" action="/uploads" enctype="multipart/form-data" class="inline-form upload-form">
       <input type="hidden" name="kind" value="timesheet">
       <input type="file" name="files" accept=".pdf,.xlsx,.csv,image/*" required>
       <button type="submit">Upload timesheet</button>
     </form>
+    {{if .Sheets}}
+    <ul class="sheet-jobs">
+      {{range .Sheets}}
+      <li>
+        <strong>{{.Name}}</strong> <span class="muted">from {{.By}}, {{datetime .Started}}</span> —
+        {{if not .Done}}<span class="stale-note" data-uploads-busy>being read; the page refreshes itself until it is done</span>
+        {{else if .Outcome.Number}}drafted as <a href="/invoicing/drafts/{{.Outcome.Number}}">{{.Outcome.Number}}</a>{{if .Outcome.Doubts}} <span class="badge badge-draft">{{len .Outcome.Doubts}} to check</span>{{end}}
+        {{else}}<span class="error">{{.Outcome.Refusal}}</span>{{end}}
+      </li>
+      {{end}}
+    </ul>
+    {{end}}
   </section>
 
   {{range .Uploads}}
-  {{if eq .Kind "timesheet"}}
-  <section class="panel upload" data-status="{{.Status}}">
-    <h2 class="section-title"><a href="/uploads/{{.ID}}">{{.Name}}</a> <span class="badge badge-draft">timesheet</span> <span class="badge {{if eq .Status "parsed"}}badge-issued{{else if eq .Status "failed"}}badge-overdue{{else if eq .Status "imported"}}badge-paid{{else}}badge-draft{{end}}">{{.Status}}</span></h2>
-    <p class="section-note">uploaded {{datetime .UploadedAt}} by {{.UploadedBy}}</p>
-    {{if .Error}}<p class="error">{{.Error}}</p>{{end}}
-    {{if eq .Status "pending" "parsing"}}<p class="stale-note" data-uploads-busy>Being read; the page refreshes itself until it is done.</p>{{end}}
-    <p><a href="/uploads/{{.ID}}">Open the timesheet</a></p>
-    <form class="inline-form" method="post" action="/uploads/{{.ID}}/delete"><button class="link" type="submit">Delete this upload</button></form>
-  </section>
-  {{else}}
+  {{if ne .Kind "timesheet"}}
   <section class="panel upload" data-status="{{.Status}}">
     <h2 class="section-title">{{.Name}} <span class="badge {{if eq .Status "parsed"}}badge-issued{{else if eq .Status "failed"}}badge-overdue{{else if eq .Status "imported"}}badge-paid{{else}}badge-draft{{end}}">{{.Status}}</span></h2>
     <p class="section-note">{{.Size}} bytes, uploaded {{datetime .UploadedAt}} by {{.UploadedBy}}{{if .Model}} — parsed with {{.Model}}{{end}}{{if .ImportedTo}} — imported into {{range .ImportedTo}}<code>{{.}}.json</code> {{end}}{{end}}</p>

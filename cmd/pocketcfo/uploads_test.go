@@ -26,6 +26,7 @@ func uploadsServer(t *testing.T, parserAnswer string, github map[string][]byte) 
 	s.cfg.uploadsDir = t.TempDir()
 	s.uploads = &uploadsStore{dir: s.cfg.uploadsDir}
 	s.uploadJobs = newUploadJobs()
+	s.sheets = newSheetJobs()
 	s.uploadsTmpl = mustPageTemplate(filepath.Join("..", "..", "templates", "uploads.html"))
 	if parserAnswer != "" {
 		s.cfg.openAIKey = "sk-test"

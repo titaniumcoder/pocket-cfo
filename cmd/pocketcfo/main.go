@@ -30,22 +30,23 @@ import (
 )
 
 type server struct {
-	cfg           config
-	httpClient    *http.Client
-	indexTmpl     *template.Template
-	clientTmpl    *template.Template
-	infoTmpl      *template.Template
-	uploadsTmpl   *template.Template
-	timesheetTmpl *template.Template
-	sendTmpl      *template.Template
-	draftTmpl     *template.Template
-	sent          *sentStore
+	cfg         config
+	httpClient  *http.Client
+	indexTmpl   *template.Template
+	clientTmpl  *template.Template
+	infoTmpl    *template.Template
+	uploadsTmpl *template.Template
+	sendTmpl    *template.Template
+	draftTmpl   *template.Template
+	sent        *sentStore
 
-	uploads    *uploadsStore
-	llm        *llm.Client
-	uploadJobs *uploadJobs
-	inbound    *inboundDesk
-	sendMail   func(ctx context.Context, m mail.Message) error
+	uploads      *uploadsStore
+	llm          *llm.Client
+	uploadJobs   *uploadJobs
+	sheets       *sheetJobs
+	draftCommits sync.Mutex
+	inbound      *inboundDesk
+	sendMail     func(ctx context.Context, m mail.Message) error
 
 	tracker    *tracker.Tracker
 	togglTrack *tracker.Toggl
@@ -161,8 +162,8 @@ func main() {
 	}
 	s.uploads = mustOpenUploads(cfg)
 	s.uploadJobs = newUploadJobs()
+	s.sheets = newSheetJobs()
 	s.uploadsTmpl = mustPageTemplate(templatesDir + "/uploads.html")
-	s.timesheetTmpl = mustPageTemplate(templatesDir + "/timesheet.html")
 	s.sendTmpl = mustPageTemplate(templatesDir + "/send.html")
 	s.draftTmpl = mustPageTemplate(templatesDir + "/draft.html")
 	s.sent = openSentStore(cfg)

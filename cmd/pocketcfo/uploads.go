@@ -52,8 +52,6 @@ type uploadMeta struct {
 	Model        string              `json:"model,omitempty"`
 	Transactions []stagedTransaction `json:"transactions,omitempty"`
 	ImportedTo   []string            `json:"imported_to,omitempty"`
-	Timesheet    *timesheetUpload    `json:"timesheet,omitempty"`
-	Inbound      *inboundOrigin      `json:"inbound,omitempty"`
 }
 
 type stagedTransaction struct {
@@ -313,10 +311,6 @@ func (s *server) registerUploads(mux *http.ServeMux) {
 	mux.HandleFunc("GET /uploads", s.handleUploads)
 	mux.HandleFunc("POST /uploads", s.handleUploadPost)
 	mux.HandleFunc("GET /uploads/status", s.handleUploadsStatus)
-	mux.HandleFunc("GET /uploads/{id}", s.handleTimesheet)
-	mux.HandleFunc("POST /uploads/{id}/answer", s.handleTimesheetAnswer)
-	mux.HandleFunc("POST /uploads/{id}/say", s.handleTimesheetSay)
-	mux.HandleFunc("POST /uploads/{id}/draft", s.handleTimesheetDraft)
 	mux.HandleFunc("POST /uploads/{id}/category", s.handleUploadCategory)
 	mux.HandleFunc("POST /uploads/{id}/confirm", s.handleUploadConfirm)
 	mux.HandleFunc("POST /uploads/{id}/parse", s.handleUploadParse)
@@ -340,6 +334,7 @@ func (s *server) uploadsSession(w http.ResponseWriter, r *http.Request) (auth.Se
 
 type uploadsView struct {
 	Header     webui.Header
+	Sheets     []sheetJob
 	Uploads    []uploadMeta
 	Categories []api.Category
 	Parsing    bool
@@ -359,6 +354,7 @@ func (s *server) handleUploads(w http.ResponseWriter, r *http.Request) {
 	}
 	view := uploadsView{
 		Header:  s.header(sess, webui.PageUploads, webui.ParsePeriod(r.URL.Query().Get("year"), r.URL.Query().Get("month"))),
+		Sheets:  s.sheets.list(),
 		Uploads: uploads,
 		Parsing: s.llm != nil,
 		Writes:  s.apiService().Store != nil,
@@ -409,6 +405,15 @@ func (s *server) handleUploadPost(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, fmt.Sprintf("%s: %v", fh.Filename, err), http.StatusBadRequest)
 			return
 		}
+		if kind == timesheetKind {
+			if err := refuseUnreadable(fh.Filename, kind); err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+			s.startSheet(fh.Filename, data, sess.Login, nil)
+			saved++
+			continue
+		}
 		meta, err := s.uploads.save(fh.Filename, data, kind, account, sess.Login)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
@@ -455,11 +460,7 @@ func (s *server) parseUpload(meta uploadMeta) {
 	ctx, cancel := context.WithTimeout(context.Background(), uploadTimeout)
 	defer cancel()
 
-	read := s.parseUploadContext
-	if meta.Kind == timesheetKind {
-		read = s.readTimesheet
-	}
-	err := read(ctx, &meta)
+	err := s.parseUploadContext(ctx, &meta)
 	if err != nil {
 		meta.Status, meta.Error = "failed", err.Error()
 	} else {
@@ -468,7 +469,20 @@ func (s *server) parseUpload(meta uploadMeta) {
 	meta.Model = s.llm.Model()
 	s.saveMetaOrLog(meta)
 	log.Printf("uploads: %s (%s) parsed: %s", meta.ID, meta.Name, meta.Status)
-	s.finishInbound(meta)
+}
+
+func (s *server) resumeUnfinishedUploads() {
+	uploads, err := s.uploads.list()
+	if err != nil {
+		log.Printf("uploads: resuming: %v", err)
+		return
+	}
+	for _, u := range uploads {
+		if u.Kind != timesheetKind && (u.Status == "pending" || u.Status == "parsing") {
+			log.Printf("uploads: resuming %s (%s)", u.ID, u.Status)
+			s.maybeStartParse(u)
+		}
+	}
 }
 
 func (s *server) saveMetaOrLog(m uploadMeta) {
@@ -739,7 +753,7 @@ func (s *server) handleUploadConfirm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if meta.Kind == timesheetKind {
-		s.confirmTimesheet(w, r, meta)
+		http.Error(w, "that upload is a timesheet, not a statement", http.StatusConflict)
 		return
 	}
 	if s.uploadJobs.running(meta.ID) {

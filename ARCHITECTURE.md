@@ -845,6 +845,7 @@ parts keeps them; only the landing page differs.
 | POST | `/toggl/reset` — wipe the Toggl cache (owner) |
 | GET | `/info` — configuration view (owner) |
 | GET+POST | `/uploads`, `/uploads/{id}/(category\|confirm\|parse\|delete)`, `/uploads/purge`, `/uploads/status` — admin only |
+| GET+POST | `/invoicing/drafts/{number}` — a committed draft's edit page (§12.1), admin only |
 | GET | `/api/...`, `/mcp` — the agent-facing surface, bearer token only, sessions irrelevant |
 | GET | `/static/{file}`, `/robots.txt` — public, no data |
 
@@ -1308,10 +1309,13 @@ what only a human's phone could capture.
 ### 12.1 Timesheets
 
 The inbox takes a second kind of upload: a client's own hour sheet, as a PDF, an `.xlsx`
-or a photo of a signed paper sheet. It ends as a draft invoice committed to
-`data/invoices/`, and everything between happens on the upload's own page,
-`/uploads/{id}`, in three parts: what was read from the sheet, a conversation, and the
-proposed invoice.
+or a photo of a signed paper sheet. It is read and committed at once as a draft invoice
+in `data/invoices/`; everything after that happens on the draft itself, in git. The app
+keeps nothing about the sheet: no copy of the file, no session, no page of its own. The
+sheet is in the owner's mail (and in S3 for 30 days when it came by mail, §12.2), and the
+draft is in the data repo, so a restart or a second machine loses nothing that matters.
+While a sheet is being read, the uploads page lists it from memory, and then links the
+draft or says why there is none.
 
 **The first read.** The model sees the document once, with the client list, and returns
 three things: the client, the period, and the total hours the sheet states. The total is
@@ -1322,36 +1326,45 @@ invoice line's `quantity`, and checks what it can without the model: the client 
 exist and the dates must parse. Each miss becomes a *doubt*, never a guess, and so does
 a total the model had to add up itself because the sheet printed none. A spreadsheet is turned into cell text with `archive/zip` and
 `encoding/xml` before the model sees it, because `.xlsx` is just zipped XML and no
-dependency is needed to read it. Later turns never see the document again: you have the
-sheet in front of you, so a misread client or total is corrected in the proposed invoice,
-not re-read. The top part only shows what was read; every input on the page, the client
-included, sits in the proposed invoice, so there is one place to fill in.
+dependency is needed to read it. The model sees the document only in this first read.
 
 **The draft continues the client's last invoice.** `internal/draft` (also behind
 `pocket-cfo-ctl new`, §3.3) copies that invoice's title, lines, rates, currency and
 language, gives it the next number and today's dates, and refreshes the snapshots and
-the tax block. A client with no invoice yet is refused, and the page says so: its first
-invoice is written by hand.
+the tax block. A sheet whose client matches none of `data/recipients`, or whose client
+has no invoice yet, is not drafted at all: a draft needs a recipient and something to
+continue, and a half-made invoice in the repo would fail its CI and block every other
+push. The owner is told why instead, and adds the client or writes its first invoice by
+hand.
 
-**This is not the in-app chat coming back.** The conversation belongs to one upload and
-can change one draft, through an allowlist. The model may return a new title and the
-billed lines' descriptions and hours, and nothing else: no rate, price, amount, date or
-client is in the shape it answers with, so a misread or invented figure cannot reach
-money. Rates come from the last invoice, and you can still change one, the dates and
-the client yourself, directly on the page. Go asks the questions that must be answered,
-and the model cannot close them: one per doubt, which only you can mark checked, which
-client when none matched, and how the hours split when the last invoice billed several
-lines. Confirm stays disabled while any question is open.
+**Fitting the lines.** One more model call sees the draft, the client's last three
+invoices and the facts read from the sheet, and may return a new title and the billed
+lines' descriptions and hours, nothing else: no rate, price, amount, date or client is in
+the shape it answers with, so a misread or invented figure cannot reach money. When the
+last invoice billed a single line, Go sets its hours itself.
 
-**Committing.** Confirm reads the invoice numbers from the data repo itself, not from
-the mounted checkout, which can lag behind. If someone committed the draft's number in
-the meantime, the draft moves to the next number and asks for another confirm. The file
-is checked against the schema and `validate.BeforeTranslation`: the §4.3 rules with only
-the invoice's own language required. A line the conversation reworded has no Bulgarian
-text, and the data repo's pipeline translates before its full `validate`, exactly as for
-a hand-written draft. The write goes through the same Contents client and
-`GITHUB_DATA_TOKEN` gate as the statement confirm, and it renders like any other draft.
-Flipping `status` to `issued` stays a hand edit.
+**Doubts travel with the draft.** What the read could not settle (a doubtful digit, a
+total the model had to add up, hours it could not split over several lines) is written
+into the draft's `doubts` field rather than held back. A doubtful sheet is committed like
+a clear one, because a draft is invisible until it is issued; `validate` refuses an
+issued invoice that still carries doubts, so none can slip through to a client.
+
+**Committing.** The invoice numbers are read from the data repo itself, not from the
+mounted checkout, which can lag behind, and drafts are committed one at a time so two
+sheets cannot take the same number. The file is checked against the schema and
+`validate.BeforeTranslation`: the §4.3 rules with only the invoice's own language
+required. A line the model reworded has no Bulgarian text, and the data repo's pipeline
+translates before its full `validate`, exactly as for a hand-written draft. The write
+goes through the same Contents client and `GITHUB_DATA_TOKEN` gate as the statement
+confirm, and it renders like any other draft.
+
+**The draft's own page.** `/invoicing/drafts/INV-…` (admins; "edit…" in the invoice
+list) reads any draft fresh from the data repo, the hand-written ones included, and
+shows its doubts above it. Saving the form (title, dates, each billed line's text, hours
+and rate) commits the change and settles the doubts. The page carries the blob SHA it
+was read at, and GitHub refuses a write against any other, so an edit made in the
+meantime (by hand, by the pipeline's translation commit) is never overwritten; the page
+shows the current version instead. Flipping `status` to `issued` stays a hand edit.
 
 ### 12.2 Timesheets by mail
 
@@ -1380,23 +1393,23 @@ confirmation is the one exception, recognised by a DMARC-aligned `From:
 forwarding-noreply@google.com`, and passed on to the owner instead.
 
 **Then the upload flow.** `internal/inbound` walks the MIME tree, forwarded
-`message/rfc822` parts included, and every attachment §12.1 reads becomes a timesheet
-upload, marked with the SES message id so a redelivery is not read twice. From there it is
-§12.1, with one difference: a sheet that leaves no question open is committed as a draft
-straight away, since a draft is invisible until it is issued and Confirm would add a
-click but no check. Then the owner gets one mail, at `INBOUND_NOTIFY_EMAIL`: the invoice
-number, client, hours and total with a link to the page, or the open questions with the
-same link. The app sends nothing to anyone else from this flow.
+`message/rfc822` parts included, and every attachment §12.1 reads goes through §12.1
+exactly as an upload does. A redelivered mail is recognised by its SES message id for as
+long as the machine runs. When a sheet is done the owner gets one mail, at
+`INBOUND_NOTIFY_EMAIL`: the invoice number, client, hours and total, any doubts, and a
+link to the draft's page; or why nothing was drafted. The app sends nothing to anyone
+else from this flow.
 
-**Stopping mid-way.** The raw mail stays in S3 and the upload on the volume, so nothing
-is lost when Fly stops the machine during a read. On start, unfinished uploads are read
-again, an interrupted turn is retried, and a mail whose note was not sent yet is
-finished and reported.
+**Stopping mid-way.** A sheet is read in the half minute after its mail arrives, while
+the request that woke the machine keeps it up. Should the machine stop in exactly that
+window, that one sheet is lost: no draft, no note. The missing note is the signal to
+forward it again. Keeping the sheet on a volume to resume it would bring back the local
+state §12.1 does without, for a window that rarely opens.
 
 `scripts/setup-inbound-mail.sh` walks through the one-time setup: the SES domain
 identity, the DNS records, the bucket and topic with their policies, the receipt rule,
-the app user's IAM policy, the sending identity, the SNS subscription and the Gmail
-filter.
+the app user's IAM policy, the sending identity and the SNS subscription; a Gmail
+filter is optional.
 
 ## 13. What is built, and what is deliberately not
 

@@ -60,6 +60,7 @@ func inboundServer(t *testing.T) *mailDesk {
 		verifier: &inbound.Verifier{TopicArn: inboundTopic, Fetch: func(context.Context, string) ([]byte, error) { return certPEM, nil }},
 		senders:  []string{ownerAddress},
 		notify:   ownerAddress,
+		taken:    map[string]bool{},
 		fetch: func(_ context.Context, bucket, key string) ([]byte, error) {
 			raw, ok := d.mails[bucket+"/"+key]
 			if !ok {
@@ -85,7 +86,7 @@ func waitForNoJobs(t *testing.T, s *server) {
 		s.uploadJobs.mu.Lock()
 		busy := len(s.uploadJobs.active)
 		s.uploadJobs.mu.Unlock()
-		if busy == 0 {
+		if busy+s.sheets.busy() == 0 {
 			return
 		}
 		time.Sleep(10 * time.Millisecond)
@@ -180,18 +181,17 @@ func TestAClearSheetByMailIsCommittedAsADraftAndTheOwnerIsTold(t *testing.T) {
 	d := inboundServer(t)
 	repo := &repoStub{invoices: []string{"INV-0000000001.json", "INV-0000000002.json"}}
 	repo.serve(t, d.s)
-	d.s.llm, _ = sequenceParserStub(t, cleanSheet, `{"message":"ok","changes":{"title":"Example Project / November 2026"}}`)
+	d.s.llm, _ = sequenceParserStub(t, cleanSheet, titleTurn)
 
 	if w := d.arrive("ses-1", ownerAddress, "Rico <"+ownerAddress+">", mailWithAttachment("november.pdf", "%PDF-1.4")); w.Code != http.StatusNoContent {
 		t.Fatalf("POST /inbound/ses = %d %s", w.Code, w.Body)
 	}
 	note := d.waitForMail()
-	meta := waitForStatus(t, d.s, importedStatus)
-	if meta.Inbound == nil || meta.Inbound.MessageID != "ses-1" || meta.UploadedBy != "mail "+ownerAddress {
-		t.Fatalf("meta = %+v", meta)
-	}
 	if len(repo.puts) != 1 || repo.puts[0].Path != "data/invoices/INV-0000000003.json" || !strings.Contains(repo.puts[0].Body, `"status": "draft"`) {
 		t.Fatalf("puts = %+v", repo.puts)
+	}
+	if strings.Contains(repo.puts[0].Message, ownerAddress) {
+		t.Errorf("the commit message carries the sender's address: %q", repo.puts[0].Message)
 	}
 	if note.To[0] != ownerAddress || note.From != "noreply@example.com" || len(note.Cc)+len(note.Bcc) != 0 {
 		t.Errorf("the note went to %v from %s", note.Recipients(), note.From)
@@ -201,27 +201,42 @@ func TestAClearSheetByMailIsCommittedAsADraftAndTheOwnerIsTold(t *testing.T) {
 			t.Errorf("subject %q misses %q", note.Subject, want)
 		}
 	}
-	if !strings.Contains(note.Body, "/uploads/"+meta.ID) {
-		t.Errorf("body misses the page link:\n%s", note.Body)
+	if !strings.Contains(note.Body, "/invoicing/drafts/INV-0000000003") || strings.Contains(note.Body, "Check these") {
+		t.Errorf("body:\n%s", note.Body)
 	}
-	meta, _ = d.s.uploads.load(meta.ID)
-	if !meta.Inbound.Notified {
-		t.Error("the upload does not remember the note was sent")
+	if jobs := d.s.sheets.list(); len(jobs) != 1 || jobs[0].By != "mail "+ownerAddress {
+		t.Errorf("jobs = %+v", jobs)
 	}
 }
 
-func TestASheetWithADoubtIsNotCommittedAndTheNoteNamesTheDoubt(t *testing.T) {
+func TestASheetWithADoubtIsCommittedAndTheNoteNamesTheDoubt(t *testing.T) {
 	d := inboundServer(t)
 	repo := &repoStub{invoices: []string{"INV-0000000001.json", "INV-0000000002.json"}}
 	repo.serve(t, d.s)
-	d.s.llm, _ = sequenceParserStub(t, timesheetAnswer, `{"message":"ok"}`)
+	d.s.llm, _ = sequenceParserStub(t, timesheetAnswer, titleTurn)
 
 	d.arrive("ses-2", ownerAddress, ownerAddress, mailWithAttachment("november.pdf", "%PDF-1.4"))
 	note := d.waitForMail()
-	if len(repo.puts) != 0 {
-		t.Fatalf("committed %+v despite a doubt", repo.puts)
+	if len(repo.puts) != 1 || !strings.Contains(repo.puts[0].Body, "could be an 8") {
+		t.Fatalf("puts = %+v", repo.puts)
 	}
-	if !strings.Contains(note.Subject, "needs you") || !strings.Contains(note.Body, "could be an 8") {
+	if !strings.Contains(note.Subject, "drafted") || !strings.Contains(note.Body, "Check these") || !strings.Contains(note.Body, "could be an 8") {
+		t.Errorf("note:\n%s\n%s", note.Subject, note.Body)
+	}
+}
+
+func TestASheetByMailForAnUnknownClientIsNotDraftedAndTheNoteSaysWhy(t *testing.T) {
+	d := inboundServer(t)
+	repo := &repoStub{invoices: []string{"INV-0000000001.json", "INV-0000000002.json"}}
+	repo.serve(t, d.s)
+	d.s.llm, _ = sequenceParserStub(t, `{"client_name":"Fremdfirma AG","recipient_number":null,"total_hours":10}`)
+
+	d.arrive("ses-8", ownerAddress, ownerAddress, mailWithAttachment("november.pdf", "%PDF-1.4"))
+	note := d.waitForMail()
+	if len(repo.puts) != 0 {
+		t.Fatalf("committed %+v for an unknown client", repo.puts)
+	}
+	if !strings.Contains(note.Subject, "not drafted") || !strings.Contains(note.Body, "client not recognised: Fremdfirma AG") {
 		t.Errorf("note:\n%s\n%s", note.Subject, note.Body)
 	}
 }
@@ -232,8 +247,8 @@ func TestMailFromAnUnknownSenderIsDroppedSilently(t *testing.T) {
 	if w := d.arrive("ses-3", "client@example.org", "client@example.org", mailWithAttachment("november.pdf", "%PDF")); w.Code != http.StatusNoContent {
 		t.Fatalf("POST = %d", w.Code)
 	}
-	if n := d.s.uploads.count(); n != 0 || d.sentCount() != 0 {
-		t.Errorf("uploads %d, notes %d; want nothing", n, d.sentCount())
+	if n := len(d.s.sheets.list()); n != 0 || d.sentCount() != 0 {
+		t.Errorf("sheets %d, notes %d; want nothing", n, d.sentCount())
 	}
 }
 
@@ -251,12 +266,12 @@ func TestAForgedNotificationIsRefusedAndNothingIsRead(t *testing.T) {
 
 func TestTheSameMailDeliveredTwiceIsReadOnce(t *testing.T) {
 	d := inboundServer(t)
-	d.s.llm, _ = sequenceParserStub(t, timesheetAnswer, `{"message":"ok"}`)
+	d.s.llm, _ = sequenceParserStub(t, timesheetAnswer, titleTurn)
 	raw := mailWithAttachment("november.pdf", "%PDF")
 	d.arrive("ses-4", ownerAddress, ownerAddress, raw)
 	d.arrive("ses-4", ownerAddress, ownerAddress, raw)
-	if n := d.s.uploads.count(); n != 1 {
-		t.Errorf("uploads = %d, want 1", n)
+	if n := len(d.s.sheets.list()); n != 1 {
+		t.Errorf("sheets = %d, want 1", n)
 	}
 }
 
@@ -265,8 +280,8 @@ func TestAMailWithoutATimesheetTellsTheOwner(t *testing.T) {
 	d.s.llm, _ = sequenceParserStub(t, cleanSheet)
 	d.arrive("ses-5", ownerAddress, ownerAddress, mailWithAttachment("virus.exe", "MZ"))
 	note := d.waitForMail()
-	if d.s.uploads.count() != 0 || !strings.Contains(note.Subject, "no timesheet") {
-		t.Errorf("uploads %d, note %q", d.s.uploads.count(), note.Subject)
+	if len(d.s.sheets.list()) != 0 || !strings.Contains(note.Subject, "no timesheet") {
+		t.Errorf("sheets %d, note %q", len(d.s.sheets.list()), note.Subject)
 	}
 }
 
@@ -275,8 +290,8 @@ func TestGmailsForwardingConfirmationIsPassedOnToTheOwner(t *testing.T) {
 	raw := "From: Gmail Team <forwarding-noreply@google.com>\r\nSubject: Gmail Forwarding Confirmation\r\nContent-Type: text/plain\r\n\r\nConfirmation code: 123456789\r\n"
 	d.arrive("ses-6", "forwarding-noreply@google.com", "Gmail Team <forwarding-noreply@google.com>", raw)
 	note := d.waitForMail()
-	if note.To[0] != ownerAddress || !strings.Contains(note.Body, "123456789") || d.s.uploads.count() != 0 {
-		t.Errorf("note %+v, uploads %d", note, d.s.uploads.count())
+	if note.To[0] != ownerAddress || !strings.Contains(note.Body, "123456789") || len(d.s.sheets.list()) != 0 {
+		t.Errorf("note %+v, sheets %d", note, len(d.s.sheets.list()))
 	}
 }
 
@@ -299,25 +314,6 @@ func TestASignedSubscriptionIsConfirmedAtSNSOnly(t *testing.T) {
 	confirm.SubscribeURL = "https://evil.example/?Action=ConfirmSubscription"
 	if w := d.post(d.signed(confirm)); w.Code == http.StatusNoContent || len(visited) != 1 {
 		t.Errorf("a foreign subscribe URL = %d, visited %v", w.Code, visited)
-	}
-}
-
-func TestAnInboundSheetInterruptedByARestartIsReadAndReportedOnStart(t *testing.T) {
-	d := inboundServer(t)
-	repo := &repoStub{invoices: []string{"INV-0000000001.json", "INV-0000000002.json"}}
-	repo.serve(t, d.s)
-	d.s.llm, _ = sequenceParserStub(t, cleanSheet, `{"message":"ok","changes":{"title":"Example Project / November 2026"}}`)
-	meta, err := d.s.uploads.save("november.pdf", []byte("%PDF"), timesheetKind, "", "mail "+ownerAddress)
-	if err != nil {
-		t.Fatal(err)
-	}
-	meta.Status, meta.Inbound = "parsing", &inboundOrigin{MessageID: "ses-7", From: ownerAddress, Subject: "Timesheet"}
-	d.s.saveMetaOrLog(meta)
-
-	d.s.resumeUnfinishedUploads()
-	note := d.waitForMail()
-	if !strings.Contains(note.Subject, "drafted") || len(repo.puts) != 1 {
-		t.Errorf("note %q, puts %d", note.Subject, len(repo.puts))
 	}
 }
 

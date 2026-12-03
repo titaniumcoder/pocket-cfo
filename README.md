@@ -186,7 +186,7 @@ Secrets and deployment-specific paths come from the environment. Copy `.envrc.ex
 | `DATA_COMMIT` | `cmd/pocketcfo` | optional — that checkout's git commit, shortened to 7 characters for display. Set both from your data repo's deploy, since the data is bind-mounted and only you know which commit it is |
 | `CHROMIUM_BIN` | `pocket-cfo-ctl render` only | optional — path to the chrome-family binary that renders the invoice PDFs. Unset, the PATH is searched for `chromium`, `chromium-browser`, `google-chrome`, `google-chrome-stable`. Rendering is local: invoice data never leaves the machine |
 | `AGENT_API_TOKEN` | `cmd/pocketcfo` | optional — bearer token for the agent API. Unset means `/api/` and `/mcp` are never registered, so they do not exist rather than returning 401 |
-| `GITHUB_DATA_TOKEN` | `cmd/pocketcfo` | optional — fine-grained PAT with `contents: read` on the data repo only, for reading the committed months at once |
+| `GITHUB_DATA_TOKEN` | `cmd/pocketcfo` | optional — fine-grained PAT on the data repo only: `contents: read` for reading the committed months at once, `contents: read and write` once anything commits from the app (timesheet Confirm, mail-arrived drafts, statement import) |
 | `GITHUB_OAUTH_CLIENT_ID` / `_SECRET` | `cmd/pocketcfo`, prod | the GitHub OAuth App; its callback is `PUBLIC_BASE_URL` + `/auth/callback` |
 | `SESSION_SECRET` | `cmd/pocketcfo`, prod | any random string; encrypts the session cookie |
 | `PUBLIC_BASE_URL` | `cmd/pocketcfo`, prod | the deployed URL |

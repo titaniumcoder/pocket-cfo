@@ -248,4 +248,36 @@ func TestTheInvoiceListOffersDeletingOnlyTheLatestDraft(t *testing.T) {
 	if !strings.Contains(uploadsRequest(t, s, http.MethodGet, "/invoicing?deleted=INV-0000000004", "admin", nil, "").Body.String(), "INV-0000000004 is deleted in the data repo") {
 		t.Error("the list does not say the draft was deleted")
 	}
+	if !strings.Contains(body, `action="/invoicing/duplicate/INV-0000000003"`) {
+		t.Error("an invoice in the list has no duplicate button")
+	}
+}
+
+func TestDuplicatingAnInvoiceCommitsTheNextDraftAndOpensIt(t *testing.T) {
+	s, files := draftsServer(t, "issued", "an old doubt")
+	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/duplicate/INV-0000000003", "admin", nil, "")
+	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/invoicing/drafts/INV-0000000004" {
+		t.Fatalf("POST duplicate = %d %s", w.Code, w.Body)
+	}
+	if len(githubPuts) != 1 || githubPuts[0].Path != "data/invoices/INV-0000000004.json" || githubPuts[0].Message != "invoices: draft INV-0000000004 as a copy of INV-0000000003" {
+		t.Fatalf("puts = %+v", githubPuts)
+	}
+	var copied invoice.InvoiceJson
+	if err := json.Unmarshal(files["data/invoices/INV-0000000004.json"], &copied); err != nil {
+		t.Fatal(err)
+	}
+	if copied.Status != invoice.InvoiceJsonStatusDraft || copied.Doubts != nil || copied.Recipient.Number != 2 || len(copied.Lines) == 0 {
+		t.Errorf("the copy = %s, doubts %v, client %d, %d lines", copied.Status, copied.Doubts, copied.Recipient.Number, len(copied.Lines))
+	}
+}
+
+func TestOnlyTheAdminDuplicates(t *testing.T) {
+	s, _ := draftsServer(t, "issued")
+	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/duplicate/INV-0000000003", "readonly", nil, "")
+	if w.Code != http.StatusForbidden || len(githubPuts) != 0 {
+		t.Errorf("POST duplicate as readonly = %d, puts %+v", w.Code, githubPuts)
+	}
+	if w := uploadsRequest(t, s, http.MethodPost, "/invoicing/duplicate/INV-0000000009", "admin", nil, ""); w.Code != http.StatusNotFound {
+		t.Errorf("duplicating a missing invoice = %d", w.Code)
+	}
 }

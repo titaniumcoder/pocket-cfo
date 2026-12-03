@@ -57,6 +57,7 @@ func (s *server) registerDrafts(mux *http.ServeMux) {
 	mux.HandleFunc("POST /invoicing/drafts/{number}", s.handleDraftSave)
 	mux.HandleFunc("POST /invoicing/drafts/{number}/ask", s.handleDraftAsk)
 	mux.HandleFunc("POST /invoicing/drafts/{number}/delete", s.handleDraftDelete)
+	mux.HandleFunc("POST /invoicing/duplicate/{number}", s.handleDuplicate)
 }
 
 func draftPath(number string) string {
@@ -64,6 +65,14 @@ func draftPath(number string) string {
 }
 
 func (s *server) committedDraft(ctx context.Context, number string) (*invoice.InvoiceJson, string, error) {
+	inv, sha, err := s.committedInvoice(ctx, number)
+	if err == nil && inv.Status != invoice.InvoiceJsonStatusDraft {
+		return inv, sha, errNotADraft
+	}
+	return inv, sha, err
+}
+
+func (s *server) committedInvoice(ctx context.Context, number string) (*invoice.InvoiceJson, string, error) {
 	if !draftNumberPattern.MatchString(number) {
 		return nil, "", fs.ErrNotExist
 	}
@@ -74,9 +83,6 @@ func (s *server) committedDraft(ctx context.Context, number string) (*invoice.In
 	var inv invoice.InvoiceJson
 	if err := json.Unmarshal(raw, &inv); err != nil {
 		return nil, "", fmt.Errorf("%s does not parse: %v", number, err)
-	}
-	if inv.Status != invoice.InvoiceJsonStatusDraft {
-		return &inv, sha, errNotADraft
 	}
 	return &inv, sha, nil
 }
@@ -325,4 +331,40 @@ func (s *server) handleDraftDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, "/invoicing?deleted="+d.number, http.StatusSeeOther)
+}
+
+func (s *server) handleDuplicate(w http.ResponseWriter, r *http.Request) {
+	if _, ok := s.uploadsSession(w, r); !ok {
+		return
+	}
+	store := s.apiService().Store
+	if store == nil {
+		http.Error(w, "writes are not configured — set GITHUB_DATA_TOKEN to duplicate an invoice", http.StatusServiceUnavailable)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), apiRequestTimeout)
+	defer cancel()
+	number := r.PathValue("number")
+	source, _, err := s.committedInvoice(ctx, number)
+	if errors.Is(err, fs.ErrNotExist) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		serverError(w, r, "reading "+number, err)
+		return
+	}
+	in, err := s.draftInputs(source.Recipient.Number)
+	var copied *invoice.InvoiceJson
+	if err == nil {
+		copied, err = draft.FromInvoice(source, in)
+	}
+	if err == nil {
+		err = s.commitNewDraft(ctx, store, copied, "as a copy of "+number)
+	}
+	if err != nil {
+		http.Error(w, "Nothing was drafted: "+err.Error(), http.StatusConflict)
+		return
+	}
+	http.Redirect(w, r, "/invoicing/drafts/"+copied.Number, http.StatusSeeOther)
 }

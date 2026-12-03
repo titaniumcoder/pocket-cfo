@@ -15,6 +15,7 @@ import (
 	"github.com/titaniumcoder/pocket-cfo/internal/api"
 	"github.com/titaniumcoder/pocket-cfo/internal/draft"
 	"github.com/titaniumcoder/pocket-cfo/internal/llm"
+	"github.com/titaniumcoder/pocket-cfo/internal/schema/invoice"
 	"github.com/titaniumcoder/pocket-cfo/internal/timesheet"
 )
 
@@ -152,7 +153,7 @@ func (s *server) draftFromSheet(ctx context.Context, name string, data []byte) s
 		doubts = append(doubts, "The model could not fit the lines to the sheet ("+err.Error()+"); check every line's hours.")
 	}
 	session.Draft.Doubts = append(doubts, openDoubts(session)...)
-	if err := s.commitNewDraft(ctx, store, session, name); err != nil {
+	if err := s.commitNewDraft(ctx, store, session.Draft, "from timesheet "+name); err != nil {
 		return sheetOutcome{Refusal: "committing the draft failed: " + err.Error()}
 	}
 	v := describeDraft(session.Draft, s.clientName(facts.RecipientNumber))
@@ -218,19 +219,18 @@ func openDoubts(session *timesheet.Session) []string {
 	return doubts
 }
 
-func (s *server) commitNewDraft(ctx context.Context, store api.Store, session *timesheet.Session, name string) error {
+func (s *server) commitNewDraft(ctx context.Context, store api.Store, inv *invoice.InvoiceJson, origin string) error {
 	s.draftCommits.Lock()
 	defer s.draftCommits.Unlock()
 	taken, err := store.List(ctx, repoInvoicesDir)
 	if err != nil && !errors.Is(err, api.ErrNotFound) {
 		return err
 	}
-	session.Draft.Number = draft.NextNumberAfter(taken)
-	raw, err := checkedDraft(session.Draft)
+	inv.Number = draft.NextNumberAfter(taken)
+	raw, err := checkedDraft(inv)
 	if err != nil {
 		return fmt.Errorf("the draft would not validate: %v", err)
 	}
-	message := fmt.Sprintf("invoices: draft %s from timesheet %s", session.Draft.Number, name)
-	_, err = store.Put(ctx, draftPath(session.Draft.Number), raw, "", message)
+	_, err = store.Put(ctx, draftPath(inv.Number), raw, "", fmt.Sprintf("invoices: draft %s %s", inv.Number, origin))
 	return err
 }

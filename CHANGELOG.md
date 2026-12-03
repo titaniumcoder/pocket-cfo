@@ -13,6 +13,9 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 - The latest invoice, while it is a draft, can be deleted from the invoice list or its
   draft page, after a confirmation step; the deletion is committed to the data repo.
   Earlier drafts show the delete button greyed out, since invoice numbers stay gapless.
+- Any invoice can be duplicated from the invoice list into a new draft with the next
+  number, dated today; it opens on the draft's page, ready for the form or an
+  instruction.
 
 ### Changed
 

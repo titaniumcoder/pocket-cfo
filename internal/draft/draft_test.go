@@ -172,3 +172,21 @@ func TestTheNextNumberCanComeFromTheRepoFileNames(t *testing.T) {
 		t.Errorf("NextNumberAfter = %s, want INV-0000000005", got)
 	}
 }
+
+func TestADuplicateCopiesTheChosenInvoiceWithoutItsDoubts(t *testing.T) {
+	in := repoInputs(t, 2, time.Date(2026, 12, 3, 0, 0, 0, 0, time.UTC))
+	source := *in.Invoices[0]
+	source.Recipient.Number = 2
+	source.Title = "an older one"
+	source.Doubts = []string{"was it 7 h?"}
+	got, err := FromInvoice(&source, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Title != "an older one" || got.Doubts != nil || got.Status != invoice.InvoiceJsonStatusDraft || got.IssueDate.Format(time.DateOnly) != "2026-12-03" {
+		t.Errorf("duplicate = %q, doubts %v, %s, issued %s", got.Title, got.Doubts, got.Status, got.IssueDate.Format(time.DateOnly))
+	}
+	if len(source.Doubts) != 1 {
+		t.Error("duplicating changed the source")
+	}
+}

@@ -325,7 +325,7 @@ func (s *server) loadInvoicingView(r *http.Request, sess auth.Session) (any, err
 		PDFCurrent   map[string]bool
 		CanSend      bool
 		CanEdit      bool
-		CanDelete    bool
+		CanWrite     bool
 		LastNumber   string
 		Deleted      string
 	}{
@@ -338,7 +338,7 @@ func (s *server) loadInvoicingView(r *http.Request, sess auth.Session) (any, err
 		PDFCurrent:   pdfCurrentMap(invoices),
 		CanSend:      s.canSendInvoices(sess),
 		CanEdit:      s.admin(sess),
-		CanDelete:    s.admin(sess) && s.apiService().Store != nil,
+		CanWrite:     s.admin(sess) && s.apiService().Store != nil,
 		LastNumber:   s.lastInvoiceNumber(),
 		Deleted:      deletedDraftNotice(r.URL.Query().Get("deleted")),
 	}, nil

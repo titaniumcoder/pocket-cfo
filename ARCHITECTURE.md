@@ -845,7 +845,7 @@ parts keeps them; only the landing page differs.
 | POST | `/toggl/reset` — wipe the Toggl cache (owner) |
 | GET | `/info` — configuration view (owner) |
 | GET+POST | `/uploads`, `/uploads/{id}/(category\|confirm\|parse\|delete)`, `/uploads/purge`, `/uploads/status` — admin only |
-| GET+POST | `/invoicing/drafts/{number}`, `POST /invoicing/drafts/{number}/ask`, `POST /invoicing/drafts/{number}/delete` — a committed draft's edit page, its instructions and deleting the latest draft (§12.1), admin only |
+| GET+POST | `/invoicing/drafts/{number}`, `POST /invoicing/drafts/{number}/ask`, `POST /invoicing/drafts/{number}/delete`, `POST /invoicing/duplicate/{number}` — a committed draft's edit page, its instructions, deleting the latest draft and copying any invoice into a new one (§12.1), admin only |
 | GET | `/api/...`, `/mcp` — the agent-facing surface, bearer token only, sessions irrelevant |
 | GET | `/static/{file}`, `/robots.txt` — public, no data |
 
@@ -1386,6 +1386,14 @@ go: numbers are gapless (§4.3), so deleting a draft with a later invoice after 
 leave a hole `validate` refuses, and the server checks this against the repo's own
 listing rather than the deployed checkout. The pipeline's `prune` step then drops the
 orphaned `-DRAFT.pdf`. An issued invoice is never deleted (§3.7).
+
+**Duplicating an invoice.** Any invoice in the list, issued or draft, can be copied into
+a new draft: the same title, lines and client, dated today with the client's current
+payment terms, fresh issuer and recipient snapshots and tax block (the same step as a
+timesheet's first read, `draft.FromInvoice`), no doubts, and the repo's next free
+number. It is committed at once and opens on the draft's page, where the form or an
+instruction makes it this month's invoice. Together the two stand in for a "new
+invoice" form.
 
 ### 12.2 Timesheets by mail
 

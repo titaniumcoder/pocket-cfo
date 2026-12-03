@@ -97,9 +97,10 @@
           </td>
           <td class="num">{{money .GrandTotal}}</td>
           <td class="invoice-actions">
+            {{if $.CanWrite}}<form method="post" action="/invoicing/duplicate/{{.Number}}" class="inline-form"><button type="submit" class="icon-button" title="Duplicate {{.Number}} as a new draft" aria-label="Duplicate {{.Number}} as a new draft"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></form>{{end}}
             {{if eq .State "draft"}}
               {{if $.CanEdit}}<a class="icon-button" href="/invoicing/drafts/{{.Number}}" title="Edit draft {{.Number}}" aria-label="Edit draft {{.Number}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>{{end}}
-              {{if $.CanDelete}}
+              {{if $.CanWrite}}
                 {{if eq .Number $.LastNumber}}
                 <a class="icon-button icon-danger" href="/invoicing/drafts/{{.Number}}?delete=1#delete" title="Delete draft {{.Number}}" aria-label="Delete draft {{.Number}}">{{template "trash-icon"}}</a>
                 {{else}}

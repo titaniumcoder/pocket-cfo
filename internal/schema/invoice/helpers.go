@@ -117,6 +117,9 @@ func ValidatePrimaryLanguage(inv *InvoiceJson) error {
 			problems = append(problems, fmt.Errorf("discount %d label: missing %q text", i+1, inv.Language))
 		}
 	}
+	if _, ok := inv.Tax.Note.Get(inv.Language); !ok && !inv.Tax.Note.IsEmpty() {
+		problems = append(problems, fmt.Errorf("tax note: missing %q text; the note catalog's %s entry needs it", inv.Language, inv.Tax.Regime))
+	}
 	return errors.Join(problems...)
 }
 

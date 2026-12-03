@@ -8,6 +8,14 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+### Fixed
+
+- A draft for a client who writes in a language the note catalog has no wording for (a
+  French client, say) takes the tax note in that language from the client's last
+  invoice, instead of being committed without one and failing the data repo's CI. A
+  draft whose note still lacks its language is refused before it is committed, naming
+  the catalog entry that needs it.
+
 ## [7.0.0] - 2026-12-04
 
 ### Changed

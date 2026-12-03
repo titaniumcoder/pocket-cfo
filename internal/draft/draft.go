@@ -56,6 +56,9 @@ func FromInvoice(source *invoice.InvoiceJson, in Inputs) (*invoice.InvoiceJson, 
 	if err != nil {
 		return nil, err
 	}
+	if taxBlock.Regime == source.Tax.Regime {
+		taxBlock.Note = withLanguagesMissingFrom(taxBlock.Note, source.Tax.Note)
+	}
 
 	issue := dayOf(in.Today)
 	next.Number = NextNumber(in.Invoices)
@@ -187,6 +190,28 @@ func resolveTax(iss issuer.IssuerJson, rec recipient.RecipientJson, cat *notes.N
 		Citations: append([]string(nil), entry.Citations...),
 		Note:      note,
 	}, regime.VATRate, nil
+}
+
+var noteLanguages = []invoice.InvoiceJsonLanguage{
+	invoice.InvoiceJsonLanguageDe,
+	invoice.InvoiceJsonLanguageEn,
+	invoice.InvoiceJsonLanguageFr,
+	invoice.InvoiceJsonLanguageBg,
+}
+
+func withLanguagesMissingFrom(note, earlier invoice.LocalizedString) invoice.LocalizedString {
+	if note.IsEmpty() {
+		return note
+	}
+	for _, lang := range noteLanguages {
+		if _, ok := note.Get(lang); ok {
+			continue
+		}
+		if text, ok := earlier.Get(lang); ok {
+			note.Set(lang, text)
+		}
+	}
+	return note
 }
 
 func snapshotOf[T any](from any) (T, error) {

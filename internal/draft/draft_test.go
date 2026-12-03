@@ -256,3 +256,48 @@ func TestABulgarianClientIsChargedVATAndTheInvoicePrintsNoNote(t *testing.T) {
 		t.Error("a domestic invoice with a reverse-charge note passed")
 	}
 }
+
+func TestADraftInALanguageTheCatalogLacksTakesTheNoteFromTheClientsLastInvoice(t *testing.T) {
+	in := repoInputs(t, 2, time.Now())
+	last, _ := LatestFor(in.Invoices, 2)
+	source, err := deepCopy(last)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source.Language = invoice.InvoiceJsonLanguageFr
+	for i := range source.Lines {
+		source.Lines[i].Description.Set(invoice.InvoiceJsonLanguageFr, "Prestations")
+	}
+	source.Tax.Note.Set(invoice.InvoiceJsonLanguageFr, "Autoliquidation par le preneur.")
+
+	got, err := FromInvoice(source, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fr, _ := got.Tax.Note.Get(invoice.InvoiceJsonLanguageFr); fr != "Autoliquidation par le preneur." {
+		t.Errorf("fr note = %q, want the wording of the client's last invoice", fr)
+	}
+	if de, _ := got.Tax.Note.Get(invoice.InvoiceJsonLanguageDe); !strings.Contains(de, "Reverse Charge") {
+		t.Errorf("de note = %q, want the catalog's wording to stay", de)
+	}
+	if err := invoice.ValidatePrimaryLanguage(got); err != nil {
+		t.Errorf("the draft must pass the check before committing: %v", err)
+	}
+}
+
+func TestADraftWhoseNoteLacksItsLanguageIsRefusedBeforeItIsCommitted(t *testing.T) {
+	in := repoInputs(t, 2, time.Now())
+	got, err := FromLastInvoice(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got.Language = invoice.InvoiceJsonLanguageFr
+	for i := range got.Lines {
+		got.Lines[i].Description.Set(invoice.InvoiceJsonLanguageFr, "Prestations")
+	}
+	got.Tax.Note.Fr = nil
+	err = invoice.ValidatePrimaryLanguage(got)
+	if err == nil || !strings.Contains(err.Error(), `tax note: missing "fr" text`) {
+		t.Errorf("err = %v, want the missing French note named", err)
+	}
+}

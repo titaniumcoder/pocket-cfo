@@ -351,6 +351,7 @@ func (s *server) startTurn(meta uploadMeta) {
 		s.takeTurn(ctx, &meta)
 		meta.Status = "parsed"
 		s.saveMetaOrLog(meta)
+		s.finishInbound(meta)
 	}()
 }
 
@@ -551,23 +552,38 @@ func (s *server) confirmTimesheet(w http.ResponseWriter, r *http.Request, meta u
 		s.saveTimesheet(w, r, meta, false)
 		return
 	}
+	err = s.commitDraft(ctx, svc, &meta)
+	var invalid *invalidDraftError
+	if errors.As(err, &invalid) {
+		http.Error(w, "the draft would not validate: "+invalid.Error(), http.StatusBadRequest)
+		return
+	}
+	if err != nil {
+		session.Say(timesheet.FromNote, "Committing failed: "+err.Error()+". Confirm again to retry.")
+	}
+	s.saveTimesheet(w, r, meta, false)
+}
+
+type invalidDraftError struct{ err error }
+
+func (e *invalidDraftError) Error() string { return e.err.Error() }
+
+func (s *server) commitDraft(ctx context.Context, svc *api.Service, meta *uploadMeta) error {
+	session := meta.Timesheet
 	raw, err := s.checkedDraft(session)
 	if err != nil {
-		http.Error(w, "the draft would not validate: "+err.Error(), http.StatusBadRequest)
-		return
+		return &invalidDraftError{err}
 	}
 	path := repoInvoicesDir + "/" + session.Draft.Number + ".json"
 	message := fmt.Sprintf("invoices: draft %s from timesheet %s", session.Draft.Number, meta.Name)
 	if _, err := svc.Store.Put(ctx, path, raw, "", message); err != nil {
-		session.Say(timesheet.FromNote, "Committing failed: "+err.Error()+". Confirm again to retry.")
-		s.saveTimesheet(w, r, meta, false)
-		return
+		return err
 	}
 	session.Committed = session.Draft.Number
 	session.Say(timesheet.FromNote, fmt.Sprintf("Committed %s as a draft. The data repo's pipeline translates and renders it.", path))
 	meta.Status, meta.ImportedTo = importedStatus, []string{session.Draft.Number}
 	log.Printf("uploads: %s committed as %s", meta.Name, path)
-	s.saveTimesheet(w, r, meta, false)
+	return nil
 }
 
 func (s *server) checkedDraft(session *timesheetUpload) ([]byte, error) {

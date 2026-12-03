@@ -20,6 +20,7 @@ import (
 	financeconfig "github.com/titaniumcoder/pocket-cfo/internal/finance/config"
 	"github.com/titaniumcoder/pocket-cfo/internal/finance/tracker"
 	"github.com/titaniumcoder/pocket-cfo/internal/llm"
+	"github.com/titaniumcoder/pocket-cfo/internal/mail"
 	"github.com/titaniumcoder/pocket-cfo/internal/money"
 	"github.com/titaniumcoder/pocket-cfo/internal/render"
 	"github.com/titaniumcoder/pocket-cfo/internal/schema/invoice"
@@ -40,6 +41,8 @@ type server struct {
 	uploads    *uploadsStore
 	llm        *llm.Client
 	uploadJobs *uploadJobs
+	inbound    *inboundDesk
+	sendMail   func(ctx context.Context, m mail.Message) error
 
 	tracker    *tracker.Tracker
 	togglTrack *tracker.Toggl
@@ -160,6 +163,18 @@ func main() {
 	if cfg.openAIKey != "" {
 		s.llm = mustOpenParser(cfg, httpClient)
 	}
+	s.sendMail = func(ctx context.Context, m mail.Message) error {
+		return mail.Send(ctx, httpClient, cfg.sesRegion, m)
+	}
+	inboundDesk, err := newInboundDesk(cfg, httpClient)
+	if err != nil {
+		log.Fatalf("pocketcfo: %v", err)
+	}
+	s.inbound = inboundDesk
+	if s.inbound != nil {
+		log.Printf("pocketcfo: timesheets arrive by mail through %s, from %s", cfg.inboundTopicArn, strings.Join(cfg.inboundSenders, ", "))
+	}
+	s.resumeUnfinishedUploads()
 
 	warmCtx, stopWarming := context.WithCancel(context.Background())
 	defer stopWarming()
@@ -433,6 +448,7 @@ func (s *server) routes() http.Handler {
 
 	s.registerAPI(mux)
 	s.registerUploads(mux)
+	s.registerInbound(mux)
 
 	return securityHeaders(mux)
 }

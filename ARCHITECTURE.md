@@ -1342,8 +1342,45 @@ a hand-written draft. The write goes through the same Contents client and
 `GITHUB_DATA_TOKEN` gate as the statement confirm, and it renders like any other draft.
 Flipping `status` to `issued` stays a hand edit.
 
-Email intake was considered and left out: receiving mail (SES receiving, S3/SNS, MIME
-parsing) would cost more than the whole flow above.
+### 12.2 Timesheets by mail
+
+A timesheet can also arrive by mail, without anyone opening the uploads page. pocket-cfo
+gets no access to a mailbox for this: it has an address of its own, and the owner
+forwards to it, by hand or with a Gmail filter. That keeps the app's reach to the mails
+it is sent, rather than an inbox it could read, and an arriving mail is the trigger, so
+nothing has to run on a clock while the Fly machine is stopped.
+
+**The path.** An MX record for a subdomain (`in.<domain>`, so the domain's own mail stays
+where it is) points at Amazon SES receiving. A receipt rule stores the raw mail in S3 and
+publishes a notification to an SNS topic, which posts it to `POST /inbound/ses`; that
+request is what wakes a stopped machine. SNS notifications carry no mail body big enough
+for a PDF, hence the S3 hop.
+
+**What is trusted.** Only `INBOUND_SNS_TOPIC_ARN` turns the route on; without it the path
+does not exist. A message must be signed by SNS for exactly that topic: the signing
+certificate is fetched only from an `https://sns.<region>.amazonaws.com` URL, and a
+subscription is confirmed only at one. The mail itself must pass SES's virus and spam
+verdicts and SPF, and its envelope sender must be one of `INBOUND_SENDERS`. SPF is
+required, not DKIM, because SPF is what vouches for the envelope sender being checked;
+a Gmail filter forwards with the owner's address as the envelope sender, so a client's
+sheet passes as the owner's. Anything else is dropped and logged, never answered,
+so the address cannot be used to make the app mail anyone. Gmail's one-time forwarding
+confirmation is the one exception, recognised by a DMARC-aligned `From:
+forwarding-noreply@google.com`, and passed on to the owner instead.
+
+**Then the upload flow.** `internal/inbound` walks the MIME tree, forwarded
+`message/rfc822` parts included, and every attachment §12.1 reads becomes a timesheet
+upload, marked with the SES message id so a redelivery is not read twice. From there it is
+§12.1, with one difference: a sheet that leaves no question open is committed as a draft
+straight away, since a draft is invisible until it is issued and Confirm would add a
+click but no check. Then the owner gets one mail, at `INBOUND_NOTIFY_EMAIL`: the invoice
+number, client, hours and total with a link to the page, or the open questions with the
+same link. The app sends nothing to anyone else from this flow.
+
+**Stopping mid-way.** The raw mail stays in S3 and the upload on the volume, so nothing
+is lost when Fly stops the machine during a read. On start, unfinished uploads are read
+again, an interrupted turn is retried, and a mail whose note was not sent yet is
+finished and reported.
 
 ## 13. What is built, and what is deliberately not
 

@@ -108,6 +108,12 @@ func (s *server) configGroups() []configGroup {
 			{Name: "AWS_ACCESS_KEY_ID", Value: maskSecret(os.Getenv("AWS_ACCESS_KEY_ID")), Secret: true},
 			{Name: "AWS_SECRET_ACCESS_KEY", Value: maskSecret(os.Getenv("AWS_SECRET_ACCESS_KEY")), Secret: true},
 		}},
+		{Name: "Inbound mail (Amazon SES)", Rows: []configRow{
+			{Name: "INBOUND_SNS_TOPIC_ARN", Value: orUnset(c.inboundTopicArn)},
+			{Name: "INBOUND_SENDERS", Value: orUnset(strings.Join(c.inboundSenders, ", "))},
+			{Name: "INBOUND_NOTIFY_EMAIL", Value: orUnset(c.inboundNotify)},
+			{Name: "POST /inbound/ses", Value: enabledIf(c.inboundTopicArn != "")},
+		}},
 		{Name: "Finance (config.json)", Rows: []configRow{
 			{Name: "holidayCountry", Value: orUnset(f.Country)},
 			{Name: "holidaySubdivision", Value: orUnset(f.Subdivision)},

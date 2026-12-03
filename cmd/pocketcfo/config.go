@@ -78,6 +78,10 @@ type config struct {
 	openAIModel     string
 	openAIExtraBody string
 
+	inboundTopicArn string
+	inboundSenders  []string
+	inboundNotify   string
+
 	stateDir      string
 	uploadsDir    string
 	togglCacheDir string
@@ -111,6 +115,9 @@ func loadConfig() config {
 		openAIBaseURL:    os.Getenv("OPENAI_BASE_URL"),
 		openAIModel:      os.Getenv("OPENAI_MODEL"),
 		openAIExtraBody:  os.Getenv("OPENAI_EXTRA_BODY"),
+		inboundTopicArn:  strings.TrimSpace(os.Getenv("INBOUND_SNS_TOPIC_ARN")),
+		inboundSenders:   splitAddresses(os.Getenv("INBOUND_SENDERS")),
+		inboundNotify:    strings.TrimSpace(os.Getenv("INBOUND_NOTIFY_EMAIL")),
 		stateDir:         os.Getenv("STATE_DIR"),
 		uploadsDir:       os.Getenv("UPLOADS_DIR"),
 		togglCacheDir:    os.Getenv("TOGGL_CACHE_DIR"),
@@ -272,6 +279,9 @@ func applyDefaults(c *config) {
 	if c.port == "" {
 		c.port = "8080"
 	}
+	if c.inboundNotify == "" && len(c.inboundSenders) > 0 {
+		c.inboundNotify = c.inboundSenders[0]
+	}
 }
 
 const minSecretLength = 32
@@ -311,4 +321,14 @@ func requireProdVars(c config) error {
 		}
 	}
 	return nil
+}
+
+func splitAddresses(raw string) []string {
+	var out []string
+	for _, a := range strings.Split(raw, ",") {
+		if a = strings.ToLower(strings.TrimSpace(a)); a != "" {
+			out = append(out, a)
+		}
+	}
+	return out
 }

@@ -8,6 +8,17 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+### Added
+
+- Timesheets by mail: with `INBOUND_SNS_TOPIC_ARN` and `INBOUND_SENDERS` set, a mail
+  forwarded to pocket-cfo's own address (Amazon SES receiving → S3 → SNS →
+  `POST /inbound/ses`) has its timesheet attachments read like an upload. A sheet with
+  nothing left to settle is committed as a draft at once; either way the owner gets one
+  mail saying which invoice was drafted or what needs them, with a link to the page.
+  Only SNS-signed messages for that topic and mail that passes SPF, spam and virus checks
+  from a listed sender are read. Unfinished uploads are picked up again when the app
+  starts.
+
 ## [5.3.0] - 2026-12-03
 
 ### Added

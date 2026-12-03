@@ -72,6 +72,11 @@ export AWS_REGION=
 export AWS_ACCESS_KEY_ID=
 export AWS_SECRET_ACCESS_KEY=
 export SES_FROM_EMAIL=
+# Timesheets by mail (ARCHITECTURE.md §12.2). Unset, POST /inbound/ses does not
+# exist. The topic's region is where the raw mail is fetched from S3.
+export INBOUND_SNS_TOPIC_ARN=
+export INBOUND_SENDERS=
+export INBOUND_NOTIFY_EMAIL=
 
 # Finance tracker (internal/finance) — see internal/finance/config.
 # Optional: with no Toggl credentials at all the tracked-hours layer is

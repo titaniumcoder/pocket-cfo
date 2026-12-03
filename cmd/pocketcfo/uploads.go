@@ -53,6 +53,7 @@ type uploadMeta struct {
 	Transactions []stagedTransaction `json:"transactions,omitempty"`
 	ImportedTo   []string            `json:"imported_to,omitempty"`
 	Timesheet    *timesheetUpload    `json:"timesheet,omitempty"`
+	Inbound      *inboundOrigin      `json:"inbound,omitempty"`
 }
 
 type stagedTransaction struct {
@@ -467,6 +468,7 @@ func (s *server) parseUpload(meta uploadMeta) {
 	meta.Model = s.llm.Model()
 	s.saveMetaOrLog(meta)
 	log.Printf("uploads: %s (%s) parsed: %s", meta.ID, meta.Name, meta.Status)
+	s.finishInbound(meta)
 }
 
 func (s *server) saveMetaOrLog(m uploadMeta) {

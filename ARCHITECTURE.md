@@ -1393,6 +1393,11 @@ is lost when Fly stops the machine during a read. On start, unfinished uploads a
 again, an interrupted turn is retried, and a mail whose note was not sent yet is
 finished and reported.
 
+`scripts/setup-inbound-mail.sh` walks through the one-time setup: the SES domain
+identity, the DNS records, the bucket and topic with their policies, the receipt rule,
+the app user's IAM policy, the sending identity, the SNS subscription and the Gmail
+filter.
+
 ## 13. What is built, and what is deliberately not
 
 Steps 1–8 of the original build order are done and released: schema and `money`,

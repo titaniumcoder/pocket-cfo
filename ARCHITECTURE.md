@@ -166,7 +166,9 @@ subject it showed, and the server refuses when the mail it would compose now dif
 so what was reviewed is what is sent. The mail goes out through SES from
 `INVOICE_FROM_EMAIL`, with that address in Bcc, so the owner's mailbox keeps a copy,
 and as Reply-To, so the client's answer reaches a person. A sent invoice is recorded
-under `STATE_DIR/sent/`, and sending it again needs a ticked "send it again". The record
+under `STATE_DIR/sent/`, with the names of the files it carried, and sending it again
+needs a ticked "send it again". A sheet that came by mail can go along with the PDF
+(§12.2). The record
 is on the volume and not in the data repo, because it is an operational log, not data an
 invoice depends on.
 
@@ -1458,6 +1460,19 @@ the request that woke the machine keeps it up. Should the machine stop in exactl
 window, that one sheet is lost: no draft, no note. The missing note is the signal to
 forward it again. Keeping the sheet on a volume to resume it would bring back the local
 state §12.1 does without, for a window that rarely opens.
+
+**The sheet goes back out with the invoice.** Some clients want their signed timesheet
+attached to the invoice mail. A draft drafted from a mail therefore records where that
+mail is kept, in the invoice's optional `timesheet`: `{bucket, key, name, kept_until}`,
+the S3 object of the whole mail and the attachment's file name. The draft page links the
+sheet (`GET /invoicing/timesheet/{number}` fetches the mail and serves the attachment),
+and the send page offers "attach the timesheet", ticked by default for a client whose
+`invoice_mail` has `attach_timesheet: true`. Sending with it ticked fetches the sheet
+first and sends nothing if that fails, so a mail never goes out without the sheet that
+was asked for. The bucket's lifecycle rule expires stored mail after 30 days, so
+`kept_until` is the day the mail arrived plus 30 (`timesheetKeptDays` mirrors the rule;
+change both together). After that day the pages say the sheet has expired and stop
+offering it. A duplicate never inherits a `timesheet`.
 
 `scripts/setup-inbound-mail.sh` walks through the one-time setup: the SES domain
 identity, the DNS records, the bucket and topic with their policies, the receipt rule,

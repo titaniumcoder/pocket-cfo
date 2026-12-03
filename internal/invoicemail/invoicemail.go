@@ -14,9 +14,10 @@ import (
 )
 
 type Template struct {
-	Subject string
-	Body    string
-	Cc      []string
+	Subject         string
+	Body            string
+	Cc              []string
+	AttachTimesheet bool
 }
 
 type Mail struct {
@@ -27,6 +28,8 @@ type Mail struct {
 	Body    string   `json:"body"`
 	HTML    string   `json:"html"`
 	PDF     string   `json:"pdf"`
+
+	AttachTimesheet bool `json:"attach_timesheet"`
 }
 
 var Placeholders = []string{"number", "title", "title_words", "issue_date", "due_date", "total", "currency", "hours"}
@@ -64,7 +67,7 @@ func CheckTemplate(t recipient.RecipientJsonInvoiceMail) error {
 
 func TemplateFor(r recipient.RecipientJson, lang invoice.InvoiceJsonLanguage) Template {
 	if r.InvoiceMail != nil {
-		return Template{Subject: r.InvoiceMail.Subject, Body: r.InvoiceMail.Body, Cc: r.InvoiceMail.Cc}
+		return Template{Subject: r.InvoiceMail.Subject, Body: r.InvoiceMail.Body, Cc: r.InvoiceMail.Cc, AttachTimesheet: r.InvoiceMail.AttachTimesheet != nil && *r.InvoiceMail.AttachTimesheet}
 	}
 	if t, ok := defaults[lang]; ok {
 		return t
@@ -129,6 +132,8 @@ func Compose(inv *invoice.InvoiceJson, r recipient.RecipientJson, sig *issuer.Ma
 		Body:    text,
 		HTML:    html,
 		PDF:     pdf,
+
+		AttachTimesheet: t.AttachTimesheet,
 	}, nil
 }
 

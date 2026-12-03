@@ -201,7 +201,8 @@ func (s *server) takeInboundMail(ctx context.Context, e inbound.Envelope) error 
 		taken++
 		name := a.Name
 		log.Printf("inbound: reading %s from %s", name, received.Source)
-		s.startSheet(name, a.Data, inboundUploader+received.Source, func(o sheetOutcome) { s.reportSheet(origin, name, o) })
+		kept := keptTimesheet(received.Bucket, received.Key, name, time.Now())
+		s.startSheet(name, a.Data, kept, inboundUploader+received.Source, func(o sheetOutcome) { s.reportSheet(origin, name, o) })
 	}
 	if taken == 0 {
 		return s.tellOwner(ctx, "pocket-cfo found no timesheet in "+quoteSubject(received.Subject),

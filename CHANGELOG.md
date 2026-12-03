@@ -15,6 +15,11 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
   go out as HTML with a plain-text twin, and the send page previews the HTML version.
 - A `{title_words}` placeholder for mail templates: the invoice title with its "/"
   dropped, so "ORF / Dezember 2026" reads "ORF Dezember 2026".
+- A timesheet that arrived by mail can go out with its invoice: the draft records where
+  the mail is kept in S3 (a new optional `timesheet` in the invoice), the draft page
+  links the sheet, and the send page offers "attach the timesheet" until the stored mail
+  expires after 30 days. A client's `invoice_mail` can set `attach_timesheet: true` to
+  have it ticked by default.
 
 ## [5.8.2] - 2026-12-03
 

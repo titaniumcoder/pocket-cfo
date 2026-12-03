@@ -32,6 +32,8 @@ type sentRecord struct {
 	To      string    `json:"to"`
 	Cc      []string  `json:"cc,omitempty"`
 	Subject string    `json:"subject"`
+
+	Attachments []string `json:"attachments,omitempty"`
 }
 
 type sentStore struct{ dir string }
@@ -88,6 +90,10 @@ type sendView struct {
 	Problem string
 	Sent    *sentRecord
 	Done    bool
+
+	Timesheet       *invoice.Timesheet
+	TimesheetGone   bool
+	TimesheetTicked bool
 }
 
 func (s *server) sendSession(w http.ResponseWriter, r *http.Request) (auth.Session, bool) {
@@ -167,6 +173,10 @@ func (s *server) renderSend(w http.ResponseWriter, r *http.Request, sess auth.Se
 	}
 	if out.inv != nil {
 		view.Title, view.Client = out.inv.Title, out.inv.Recipient.LegalName
+		if t := out.inv.Timesheet; t != nil {
+			view.Timesheet, view.TimesheetGone = t, timesheetGone(t, time.Now())
+			view.TimesheetTicked = out.mail.AttachTimesheet && !view.TimesheetGone
+		}
 	}
 	if err != nil {
 		view.Problem = err.Error()
@@ -218,22 +228,46 @@ func (s *server) handleSend(w http.ResponseWriter, r *http.Request) {
 		serverError(w, r, "reading the PDF", err)
 		return
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), inboundTimeout)
 	defer cancel()
+	attachments := []mail.Attachment{{Name: number + ".pdf", ContentType: "application/pdf", Data: pdf}}
+	if r.FormValue("timesheet") == "yes" {
+		sheet, err := s.timesheetToAttach(ctx, out.inv)
+		if err != nil {
+			http.Error(w, "the timesheet cannot be attached, so nothing was sent: "+err.Error(), http.StatusConflict)
+			return
+		}
+		attachments = append(attachments, sheet)
+	}
 	err = s.sendMail(ctx, mail.Message{
 		From: s.cfg.invoiceFromEmail, To: []string{out.mail.To}, Cc: out.mail.Cc, Bcc: []string{s.cfg.invoiceFromEmail},
 		ReplyTo: s.cfg.invoiceFromEmail, Subject: out.mail.Subject, Body: out.mail.Body, HTML: out.mail.HTML,
-		Attachments: []mail.Attachment{{Name: number + ".pdf", ContentType: "application/pdf", Data: pdf}},
+		Attachments: attachments,
 	})
 	if err != nil {
 		log.Printf("send: %s to %s: %v", number, out.mail.To, err)
 		http.Error(w, "sending failed: "+err.Error(), http.StatusBadGateway)
 		return
 	}
-	rec := sentRecord{SentAt: time.Now().UTC(), SentBy: sess.Login, To: out.mail.To, Cc: out.mail.Cc, Subject: out.mail.Subject}
+	rec := sentRecord{SentAt: time.Now().UTC(), SentBy: sess.Login, To: out.mail.To, Cc: out.mail.Cc, Subject: out.mail.Subject, Attachments: attachmentNames(attachments)}
 	if err := s.sent.save(number, rec); err != nil {
 		log.Printf("send: %s went out, but recording it failed: %v", number, err)
 	}
 	log.Printf("send: %s sent to %s by %s", number, out.mail.To, sess.Login)
 	http.Redirect(w, r, "/invoicing/send/"+number+"?sent=1", http.StatusSeeOther)
+}
+
+func (s *server) timesheetToAttach(ctx context.Context, inv *invoice.InvoiceJson) (mail.Attachment, error) {
+	if inv.Timesheet == nil {
+		return mail.Attachment{}, fmt.Errorf("%s was not drafted from a stored timesheet", inv.Number)
+	}
+	return s.fetchTimesheet(ctx, inv.Timesheet)
+}
+
+func attachmentNames(attachments []mail.Attachment) []string {
+	names := make([]string, len(attachments))
+	for i, a := range attachments {
+		names[i] = a.Name
+	}
+	return names
 }

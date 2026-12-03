@@ -28,11 +28,12 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["subject", "body"],
-      "description": "The email an issued invoice goes out with: `pocket-cfo-ctl mail` fills the placeholders {number}, {title}, {issue_date}, {due_date}, {total}, {currency} and {hours}. Without it, a default in the invoice's language is used.",
+      "description": "The email an issued invoice goes out with: `pocket-cfo-ctl mail` fills the placeholders {number}, {title}, {title_words}, {issue_date}, {due_date}, {total}, {currency} and {hours}. Without it, a default in the invoice's language is used. attach_timesheet ticks \"attach the timesheet\" on the send page by default, for clients that want the signed timesheet with every invoice.",
       "properties": {
         "subject": { "type": "string", "minLength": 1 },
         "body": { "type": "string", "minLength": 1 },
-        "cc": { "type": "array", "items": { "type": "string", "format": "email" } }
+        "cc": { "type": "array", "items": { "type": "string", "format": "email" } },
+        "attach_timesheet": { "type": "boolean" }
       }
     },
     "access_passkey": { "type": "string", "minLength": 1 },

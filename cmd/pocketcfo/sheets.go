@@ -110,12 +110,12 @@ func randomID() string {
 	return hex.EncodeToString(b)
 }
 
-func (s *server) startSheet(name string, data []byte, by string, then func(sheetOutcome)) {
+func (s *server) startSheet(name string, data []byte, kept *invoice.Timesheet, by string, then func(sheetOutcome)) {
 	job := s.sheets.add(name, by)
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), sheetReadTimeout)
 		defer cancel()
-		outcome := s.draftFromSheet(ctx, name, data)
+		outcome := s.draftFromSheet(ctx, name, data, kept)
 		s.sheets.finish(job, outcome)
 		if outcome.drafted() {
 			log.Printf("sheets: %s from %s is draft %s", name, by, outcome.Number)
@@ -128,7 +128,7 @@ func (s *server) startSheet(name string, data []byte, by string, then func(sheet
 	}()
 }
 
-func (s *server) draftFromSheet(ctx context.Context, name string, data []byte) sheetOutcome {
+func (s *server) draftFromSheet(ctx context.Context, name string, data []byte, kept *invoice.Timesheet) sheetOutcome {
 	if s.llm == nil {
 		return sheetOutcome{Refusal: "nothing reads timesheets: OPENAI_API_KEY is unset"}
 	}
@@ -153,6 +153,7 @@ func (s *server) draftFromSheet(ctx context.Context, name string, data []byte) s
 		doubts = append(doubts, "The model could not fit the lines to the sheet ("+err.Error()+"); check every line's hours.")
 	}
 	session.Draft.Doubts = append(doubts, openDoubts(session)...)
+	session.Draft.Timesheet = kept
 	if err := s.commitNewDraft(ctx, store, session.Draft, "from timesheet "+name); err != nil {
 		return sheetOutcome{Refusal: "committing the draft failed: " + err.Error()}
 	}

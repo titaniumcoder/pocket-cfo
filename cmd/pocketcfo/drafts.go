@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/titaniumcoder/pocket-cfo/internal/api"
 	"github.com/titaniumcoder/pocket-cfo/internal/auth"
@@ -46,6 +47,9 @@ type draftPageView struct {
 	Deletable   bool
 	Issuing     bool
 	OpenBefore  []string
+
+	Timesheet     *invoice.Timesheet
+	TimesheetGone bool
 }
 
 type draftNotice struct {
@@ -64,6 +68,7 @@ func (s *server) registerDrafts(mux *http.ServeMux) {
 	mux.HandleFunc("POST /invoicing/drafts/{number}/delete", s.handleDraftDelete)
 	mux.HandleFunc("POST /invoicing/drafts/{number}/issue", s.handleDraftIssue)
 	mux.HandleFunc("POST /invoicing/duplicate/{number}", s.handleDuplicate)
+	mux.HandleFunc("GET /invoicing/timesheet/{number}", s.handleTimesheetDownload)
 }
 
 func draftPath(number string) string {
@@ -146,6 +151,9 @@ func (s *server) renderDraftPage(w http.ResponseWriter, r *http.Request, sess au
 		Deletable:   s.apiService().Store != nil && s.noLaterInvoiceOnDisk(number),
 		Issuing:     notice.issuing,
 		OpenBefore:  earlierDraftsOnDisk(number),
+	}
+	if inv.Timesheet != nil {
+		view.Timesheet, view.TimesheetGone = inv.Timesheet, timesheetGone(inv.Timesheet, time.Now())
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)

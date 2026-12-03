@@ -63,6 +63,9 @@
         "minLength": 1
       }
     },
+    "timesheet": {
+      "$ref": "#/$defs/timesheet"
+    },
     "currency": {
       "type": "string",
       "pattern": "^[A-Z]{3}$"
@@ -425,6 +428,35 @@
         },
         "note": {
           "$ref": "#/$defs/localized_string"
+        }
+      }
+    },
+    "timesheet": {
+      "type": "object",
+      "description": "Optional. Where the mail this invoice was drafted from is kept: the object bucket/key is the whole mail as received, and the timesheet is its attachment called name. Written by the app when it drafts from a mailed timesheet, so the invoice mail can attach the sheet; the object expires from the bucket after kept_until.",
+      "additionalProperties": false,
+      "required": [
+        "bucket",
+        "key",
+        "name",
+        "kept_until"
+      ],
+      "properties": {
+        "bucket": {
+          "type": "string",
+          "minLength": 1
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kept_until": {
+          "type": "string",
+          "format": "date"
         }
       }
     }

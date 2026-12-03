@@ -64,6 +64,7 @@ func FromInvoice(source *invoice.InvoiceJson, in Inputs) (*invoice.InvoiceJson, 
 	next.DueDate = types.SerializableDate{Time: issue.AddDate(0, 0, in.Recipient.PaymentTermsDays)}
 	next.TrackingUntil = nil
 	next.Doubts = nil
+	next.Timesheet = nil
 	next.Issuer = issuerSnapshot
 	next.Recipient = recipientSnapshot
 	next.Tax = taxBlock

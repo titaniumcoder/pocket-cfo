@@ -410,7 +410,7 @@ func (s *server) handleUploadPost(w http.ResponseWriter, r *http.Request) {
 				http.Error(w, err.Error(), http.StatusBadRequest)
 				return
 			}
-			s.startSheet(fh.Filename, data, sess.Login, nil)
+			s.startSheet(fh.Filename, data, nil, sess.Login, nil)
 			saved++
 			continue
 		}

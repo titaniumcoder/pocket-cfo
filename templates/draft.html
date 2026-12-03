@@ -16,6 +16,7 @@
   <section class="panel timesheet-invoice" id="invoice">
     <h2 class="section-title">{{.Draft.Number}} <span class="badge badge-draft">draft</span></h2>
     <p class="section-note">{{.Draft.Client}} · committed in the data repo; saving here commits your change, and the data pipeline translates and renders the <code>-DRAFT.pdf</code> again · <a href="/invoicing">back to invoicing</a></p>
+    {{with .Timesheet}}<p class="section-note">Drafted from {{if $.TimesheetGone}}{{.Name}}, which expired from the bucket on {{.KeptUntil.Format "02.01.2006"}}{{else}}<a href="/invoicing/timesheet/{{$.Draft.Number}}">{{.Name}}</a>, kept until {{.KeptUntil.Format "02.01.2006"}} so the invoice mail can attach it{{end}}</p>{{end}}
 
     {{if .Saved}}<p class="stale-note">Saved and committed.</p>{{end}}
     {{if .Problem}}<p class="error">{{.Problem}}</p>{{end}}

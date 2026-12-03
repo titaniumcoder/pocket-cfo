@@ -184,7 +184,7 @@ func waitForStatus(t *testing.T, s *server, statuses ...string) uploadMeta {
 		}
 		for _, meta := range uploads {
 			for _, want := range statuses {
-				if meta.Status == want {
+				if meta.Status == want && !jobRunning(s, meta.ID) {
 					return meta
 				}
 			}
@@ -197,6 +197,12 @@ func waitForStatus(t *testing.T, s *server, statuses ...string) uploadMeta {
 	}
 	t.Fatalf("no upload reached %v", statuses)
 	return uploadMeta{}
+}
+
+func jobRunning(s *server, id string) bool {
+	s.uploadJobs.mu.Lock()
+	defer s.uploadJobs.mu.Unlock()
+	return s.uploadJobs.active[id]
 }
 
 func TestUploadsAreForAdminsOnly(t *testing.T) {

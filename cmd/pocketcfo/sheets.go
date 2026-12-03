@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
@@ -16,6 +17,7 @@ import (
 	"github.com/titaniumcoder/pocket-cfo/internal/draft"
 	"github.com/titaniumcoder/pocket-cfo/internal/llm"
 	"github.com/titaniumcoder/pocket-cfo/internal/schema/invoice"
+	"github.com/titaniumcoder/pocket-cfo/internal/schema/issuer"
 	"github.com/titaniumcoder/pocket-cfo/internal/timesheet"
 )
 
@@ -176,7 +178,8 @@ func (s *server) firstRead(ctx context.Context, name string, data []byte) (times
 	if err != nil {
 		return timesheet.Facts{}, nil, fmt.Errorf("reading the clients: %v", err)
 	}
-	parts, err := timesheetParts(name, data, timesheet.ClientList(clients))
+	contractor := s.contractorNames()
+	parts, err := timesheetParts(name, data, timesheet.ClientList(clients)+"\n\n"+timesheet.ContractorLine(contractor))
 	if err != nil {
 		return timesheet.Facts{}, nil, err
 	}
@@ -187,8 +190,20 @@ func (s *server) firstRead(ctx context.Context, name string, data []byte) (times
 	if err != nil {
 		return timesheet.Facts{}, nil, err
 	}
-	facts, err := timesheet.DecodeFirstRead(out.Message.Content, clients)
+	facts, err := timesheet.DecodeFirstRead(out.Message.Content, clients, contractor...)
 	return facts, clients, err
+}
+
+func (s *server) contractorNames() []string {
+	var iss issuer.IssuerJson
+	if err := readJSON(filepath.Join(dataDir, "issuer.json"), &iss); err != nil {
+		return nil
+	}
+	names := []string{iss.LegalName}
+	if iss.MailSignature != nil {
+		names = append(names, iss.MailSignature.Name)
+	}
+	return names
 }
 
 func (s *server) fitLines(ctx context.Context, session *timesheet.Session) error {

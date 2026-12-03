@@ -43,6 +43,7 @@ Answer with ONLY a JSON object — no prose, no code fences:
 {"client_name":"<the client as the sheet names it>","recipient_number":<number from the client list, or null>,"period_from":"YYYY-MM-DD or empty","period_to":"YYYY-MM-DD or empty","total_hours":<decimal hours>,"doubts":["<anything about these three you could not read with certainty>"]}
 
 Rules:
+- The contractor named after the client list is the one who logged the hours and sends the invoice. Their name on the sheet (as user, member, report owner or signatory) is never the client. When the sheet names no other company or client, client_name is empty.
 - recipient_number is the number of the client in the list you are given, only when the sheet clearly names that client. Otherwise null — a wrong match is worse than none.
 - total_hours is the total printed on the sheet, in decimal hours: 7:30 is 7.5. When the sheet prints no total, add up its lines and say so in doubts.
 - period is the period the sheet covers, as it states it, or from its first to its last day.
@@ -66,12 +67,15 @@ func ClientList(clients []Client) string {
 	return b.String()
 }
 
-func DecodeFirstRead(answer string, clients []Client) (Facts, error) {
+func DecodeFirstRead(answer string, clients []Client, contractor ...string) (Facts, error) {
 	var read firstRead
 	if err := json.Unmarshal([]byte(jsonObjectIn(answer)), &read); err != nil {
 		return Facts{}, fmt.Errorf("the answer does not parse as a timesheet: %v", err)
 	}
 	f := Facts{ClientName: strings.TrimSpace(read.ClientName)}
+	if isContractor(f.ClientName, contractor) {
+		f.ClientName, read.RecipientNumber = "", nil
+	}
 	for _, d := range read.Doubts {
 		if d = strings.TrimSpace(d); d != "" {
 			f.Doubts = append(f.Doubts, d)
@@ -129,4 +133,17 @@ func jsonObjectIn(answer string) string {
 		return trimmed
 	}
 	return trimmed[start : end+1]
+}
+
+func ContractorLine(names []string) string {
+	return "The contractor, who logged these hours and sends the invoice, and is never the client: " + strings.Join(names, ", ")
+}
+
+func isContractor(name string, contractor []string) bool {
+	for _, c := range contractor {
+		if c = strings.TrimSpace(c); c != "" && strings.EqualFold(c, name) {
+			return true
+		}
+	}
+	return false
 }

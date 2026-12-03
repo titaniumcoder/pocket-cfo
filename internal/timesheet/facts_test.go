@@ -84,3 +84,14 @@ func TestASpreadsheetReadsAsCellText(t *testing.T) {
 		t.Error("want an error for a file that is not an xlsx")
 	}
 }
+
+func TestTheContractorsOwnNameIsNeverTakenAsTheClient(t *testing.T) {
+	clients := []Client{{Number: 2, LegalName: "Musterfirma GmbH"}}
+	f, err := DecodeFirstRead(`{"client_name":"rico metzger","recipient_number":2,"total_hours":94.25,"doubts":[]}`, clients, "Titanium Coder EOOD", "Rico Metzger")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.ClientName != "" || f.RecipientNumber != 0 || len(f.Doubts) != 0 {
+		t.Errorf("facts %+v", f)
+	}
+}

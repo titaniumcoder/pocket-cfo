@@ -18,6 +18,9 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 - The mail placeholder `{hours}` counts only lines billed in hours; an expense line no
   longer adds its quantity to it.
+- The timesheet reader no longer takes the contractor's own name (the issuer's legal
+  name or the signature's name) as the client; a sheet that names no company now says
+  "the sheet names no client".
 
 ## [6.0.0] - 2026-12-04
 

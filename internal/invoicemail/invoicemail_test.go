@@ -66,3 +66,9 @@ func TestAnIssuerWithoutASignatureSendsTheBodyAlone(t *testing.T) {
 		t.Errorf("text %q html %q", text, html)
 	}
 }
+
+func TestTitleWordsDropsTheSlashBetweenClientAndMonth(t *testing.T) {
+	if got := titleWords("ORF / Dezember 2026"); got != "ORF Dezember 2026" {
+		t.Errorf("got %q", got)
+	}
+}

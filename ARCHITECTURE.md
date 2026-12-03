@@ -145,7 +145,7 @@ The optional `invoice_mail` is the email an issued invoice goes out with:
 Clients often run automations on the subject, so it is filled in by code, never written
 by a model: `pocket-cfo-ctl mail INV-…` prints `{invoice, to, cc, subject, body, pdf}` as
 JSON, with `to` the billing address. The placeholders are a fixed set — `{number}`,
-`{title}`, `{issue_date}`, `{due_date}`, `{total}`, `{currency}`, `{hours}` — and
+`{title}`, `{title_words}` (the title with its "/" dropped, "ORF Dezember 2026"), `{issue_date}`, `{due_date}`, `{total}`, `{currency}`, `{hours}` — and
 `validate` rejects any other, so a typo fails CI instead of reaching the client. Without
 a template a short default in the invoice's language is used. The command refuses a
 draft, and exits 3 while the issued PDF is not rendered yet, so a caller can tell

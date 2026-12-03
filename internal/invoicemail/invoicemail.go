@@ -29,7 +29,7 @@ type Mail struct {
 	PDF     string   `json:"pdf"`
 }
 
-var Placeholders = []string{"number", "title", "issue_date", "due_date", "total", "currency", "hours"}
+var Placeholders = []string{"number", "title", "title_words", "issue_date", "due_date", "total", "currency", "hours"}
 
 var placeholderPattern = regexp.MustCompile(`\{[^{}\s]*\}`)
 
@@ -103,13 +103,14 @@ func Compose(inv *invoice.InvoiceJson, r recipient.RecipientJson, sig *issuer.Ma
 		return Mail{}, err
 	}
 	values := map[string]string{
-		"number":     inv.Number,
-		"title":      inv.Title,
-		"issue_date": render.FormatDate(inv.IssueDate),
-		"due_date":   render.FormatDate(inv.DueDate),
-		"total":      render.FormatAmount(totals.GrandTotal),
-		"currency":   string(inv.Currency),
-		"hours":      billedHours(inv),
+		"number":      inv.Number,
+		"title":       inv.Title,
+		"title_words": titleWords(inv.Title),
+		"issue_date":  render.FormatDate(inv.IssueDate),
+		"due_date":    render.FormatDate(inv.DueDate),
+		"total":       render.FormatAmount(totals.GrandTotal),
+		"currency":    string(inv.Currency),
+		"hours":       billedHours(inv),
 	}
 	t := TemplateFor(r, inv.Language)
 	cc := t.Cc
@@ -148,4 +149,8 @@ func billedHours(inv *invoice.InvoiceJson) string {
 		}
 	}
 	return fmt.Sprintf("%d.%02d", sum/100, sum%100)
+}
+
+func titleWords(title string) string {
+	return strings.Join(strings.Fields(strings.ReplaceAll(title, "/", " ")), " ")
 }

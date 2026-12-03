@@ -650,6 +650,13 @@ VAT IDs, IBANs — therefore never leaves the machine on its way to PDF, which i
 api2pdf is gone: its response envelope carried a `FileUrl` into a 24-hour third-party
 file store behind a link that was its own bearer token.
 
+**Where the browser runs.** Only `pocket-cfo-ctl render` needs one, and it runs in the
+data repo's CI on a runner that installs Chrome itself. The web app never renders: it
+serves the PDFs that run baked into `build/`. So the Docker image carries no browser:
+chromium was about half a gigabyte of it, pulled and pushed again by every
+deploy after a release. Running `render` from inside the image therefore fails with
+"no chrome binary found"; run it where a browser is installed, or set `CHROMIUM_BIN`.
+
 **Why not `--print-to-pdf` with flags.** The obvious one-liner — `chromium --headless
 --print-to-pdf file.html` — prints at page *load*, and paged.js runs after load: the
 CLI flags capture a blank page. `--virtual-time-budget` fast-forwards the virtual

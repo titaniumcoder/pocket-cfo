@@ -8,6 +8,13 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+### Removed
+
+- The Docker image no longer contains chromium. The web app never used it, since PDFs
+  are rendered by `pocket-cfo-ctl render` in the data repo's CI, which installs its own
+  Chrome. The image is about half a gigabyte smaller, so a deploy after a release is
+  quicker. `render` run inside the container now fails with "no chrome binary found".
+
 ## [7.0.1] - 2026-12-04
 
 ### Fixed

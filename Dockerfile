@@ -13,12 +13,13 @@ RUN go build -ldflags "-X github.com/titaniumcoder/pocket-cfo/internal/buildinfo
       -o /out/pocketcfo ./cmd/pocketcfo
 RUN go build -o /out/pocket-cfo-ctl ./cmd/pocket-cfo-ctl
 
-FROM debian:bookworm as runtime
-# chromium renders the invoice PDFs locally (§6): pocket-cfo-ctl render drives
-# it over the debug pipe, so nothing about an invoice leaves the container —
-# the reason api2pdf is gone. The package pulls the fonts and libraries its
-# sandbox needs; fontconfig is among them.
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates chromium \
+FROM debian:bookworm-slim as runtime
+# No browser: the web app never renders a PDF. pocket-cfo-ctl render runs in
+# the data repo's CI, on a runner that installs Chrome itself (§6), and the
+# app serves the PDFs that run baked into build/. Leaving chromium out cuts
+# the image by about half a gigabyte, which every deploy after a release pulls
+# and pushes again.
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

@@ -8,6 +8,8 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+## [5.6.0] - 2026-12-03
+
 ### Added
 
 - The latest invoice, while it is a draft, can be deleted from the invoice list or its
@@ -854,7 +856,8 @@ Re-tag of 0.3.0 with no changes.
 - A zero-month recurring category previews its next occurrence.
 - Leftover Invoicer branding and the `GITHUB_REPO` bug from the merge; the finance tracker's GitHub login link pointed at a nonexistent route.
 
-[Unreleased]: https://github.com/titaniumcoder/pocket-cfo/compare/v5.5.0...HEAD
+[Unreleased]: https://github.com/titaniumcoder/pocket-cfo/compare/v5.6.0...HEAD
+[5.6.0]: https://github.com/titaniumcoder/pocket-cfo/compare/v5.5.0...v5.6.0
 [5.5.0]: https://github.com/titaniumcoder/pocket-cfo/compare/v5.4.0...v5.5.0
 [5.4.0]: https://github.com/titaniumcoder/pocket-cfo/compare/v5.3.0...v5.4.0
 [5.3.0]: https://github.com/titaniumcoder/pocket-cfo/compare/v5.2.2...v5.3.0

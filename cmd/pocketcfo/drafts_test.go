@@ -421,3 +421,29 @@ func TestTheDraftPageShowsAndSavesEachLinesUnit(t *testing.T) {
 		t.Errorf("saved line %+v", l)
 	}
 }
+
+func TestChoosingAnotherClientRebuildsTheDraftUnderItsNumberAndSettlesTheProposal(t *testing.T) {
+	s, files := draftsServer(t, "draft", "The sheet names no client; Musterfirma GmbH is only the closest match. Check the client.", "the total's 3 could be an 8")
+	page := uploadsRequest(t, s, http.MethodGet, "/invoicing/drafts/INV-0000000003", "admin", nil, "")
+	if !strings.Contains(page.Body.String(), `<option value="2" selected>Musterfirma GmbH</option>`) {
+		t.Errorf("the page offers no client choice:\n%s", page.Body)
+	}
+	_ = files
+	form := url.Values{"sha": {"basesha"}, "recipient": {"1"}}
+	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/client", "admin", strings.NewReader(form.Encode()), formType)
+	if w.Code != http.StatusSeeOther {
+		t.Fatalf("POST = %d %s", w.Code, w.Body)
+	}
+	var saved invoice.InvoiceJson
+	json.Unmarshal([]byte(githubPuts[0].Body), &saved)
+	if saved.Number != "INV-0000000003" || saved.Recipient.Number != 1 || saved.Title != "Example Project / January 2026" || saved.Status != invoice.InvoiceJsonStatusDraft {
+		t.Errorf("saved %s for %d titled %q", saved.Number, saved.Recipient.Number, saved.Title)
+	}
+	doubts := strings.Join(saved.Doubts, " | ")
+	if strings.Contains(doubts, "closest match") || !strings.Contains(doubts, "the total's 3 could be an 8") || !strings.Contains(doubts, "spread the 136.00 h") {
+		t.Errorf("doubts %s", doubts)
+	}
+	if !strings.Contains(githubPuts[0].Message, "for client 1") {
+		t.Errorf("message %q", githubPuts[0].Message)
+	}
+}

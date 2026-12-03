@@ -221,3 +221,12 @@ func TestAClientsFirstInvoiceBillsTheHoursAtNoRateUnderItsOwnTax(t *testing.T) {
 		t.Errorf("§4.3 rules: %v", err)
 	}
 }
+
+func TestHoursBilledCountsEveryLineOfAnInvoiceThatNamesNoUnits(t *testing.T) {
+	two, three, hrs, pcs := 200, 300, "hrs", "pcs"
+	plain := &invoice.InvoiceJson{Lines: []invoice.Line{{Quantity: &two}, {Quantity: &three}}}
+	mixed := &invoice.InvoiceJson{Lines: []invoice.Line{{Quantity: &two, Unit: &hrs}, {Quantity: &three, Unit: &pcs}}}
+	if HoursBilled(plain) != 500 || HoursBilled(mixed) != 200 {
+		t.Errorf("plain %d, mixed %d", HoursBilled(plain), HoursBilled(mixed))
+	}
+}

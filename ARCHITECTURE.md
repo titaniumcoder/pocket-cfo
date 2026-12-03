@@ -1350,7 +1350,14 @@ closest client the model can propose (`closest_recipient_number` in the first re
 a draft needs a recipient to be a valid invoice, and a half-made invoice in the repo
 would fail its CI and block every other push. The proposal comes with a doubt saying it
 is only the closest match, so the draft cannot be issued until the owner has confirmed
-the client or chosen another on the draft page. The contractor's own name on the sheet
+the client or chosen another on the draft page. Its Client dropdown
+(`POST /invoicing/drafts/{number}/client`) rebuilds the draft under the same number, for
+the chosen client: lines, rates, tax, language and terms from that client's last invoice
+(or its first one, as above), the hours the draft bills now (`draft.HoursBilled`: the
+lines in an hour unit, or every line when the invoice names no units), and the title,
+mailed sheet and other doubts kept; the closest-match doubt goes, since choosing settled
+it. When the new client's last invoice has several billed lines, a doubt asks for the
+hours to be spread over them. The contractor's own name on the sheet
 (the issuer's legal name, the signature's name) never counts as a clear match. Only when
 the list of clients is empty, or the model proposes none, is the sheet refused.
 

@@ -97,6 +97,8 @@ func DecodeFirstRead(answer string, clients []Client, contractor ...string) (Fac
 	return f, nil
 }
 
+const ClosestMatchMarker = "is only the closest match"
+
 func proposeClosest(number *int, clients []Client, f *Facts) {
 	for _, c := range clients {
 		if number == nil || c.Number != *number {
@@ -107,7 +109,7 @@ func proposeClosest(number *int, clients []Client, f *Facts) {
 		if f.ClientName != "" {
 			named = fmt.Sprintf("names %q, which matches none of the clients", f.ClientName)
 		}
-		f.Doubts = append(f.Doubts, fmt.Sprintf("The sheet %s; %s is only the closest match. Check the client, and choose another on this page if it is wrong.", named, c.LegalName))
+		f.Doubts = append(f.Doubts, fmt.Sprintf("The sheet %s; %s %s. Check the client, and choose another on this page if it is wrong.", named, c.LegalName, ClosestMatchMarker))
 		return
 	}
 	if f.ClientName != "" {

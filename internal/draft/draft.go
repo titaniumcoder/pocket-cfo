@@ -253,3 +253,33 @@ func orderedKeys(fields map[string]json.RawMessage) []string {
 	sort.Strings(rest)
 	return append(keys, rest...)
 }
+
+var hourUnits = map[string]bool{
+	"h": true, "hr": true, "hrs": true, "hour": true, "hours": true,
+	"std": true, "std.": true, "stunde": true, "stunden": true,
+	"heure": true, "heures": true, "ч": true, "ч.": true, "час": true, "часа": true,
+}
+
+func IsHourUnit(unit *string) bool {
+	return unit != nil && hourUnits[strings.ToLower(strings.TrimSpace(*unit))]
+}
+
+func HoursBilled(inv *invoice.InvoiceJson) int {
+	inHours, all, anyUnit := 0, 0, false
+	for _, l := range inv.Lines {
+		if l.Type == invoice.LineTypeText || l.Quantity == nil {
+			continue
+		}
+		all += *l.Quantity
+		if l.Unit != nil && strings.TrimSpace(*l.Unit) != "" {
+			anyUnit = true
+		}
+		if IsHourUnit(l.Unit) {
+			inHours += *l.Quantity
+		}
+	}
+	if !anyUnit {
+		return all
+	}
+	return inHours
+}

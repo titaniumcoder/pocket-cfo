@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/titaniumcoder/pocket-cfo/internal/draft"
 	"github.com/titaniumcoder/pocket-cfo/internal/money"
 	"github.com/titaniumcoder/pocket-cfo/internal/render"
 	"github.com/titaniumcoder/pocket-cfo/internal/schema/invoice"
@@ -147,25 +148,10 @@ func fill(text string, values map[string]string) string {
 }
 
 func billedHours(inv *invoice.InvoiceJson) string {
-	sum := 0
-	for _, l := range inv.Lines {
-		if l.Type != invoice.LineTypeText && l.Quantity != nil && isHourUnit(l.Unit) {
-			sum += *l.Quantity
-		}
-	}
+	sum := draft.HoursBilled(inv)
 	return fmt.Sprintf("%d.%02d", sum/100, sum%100)
 }
 
 func titleWords(title string) string {
 	return strings.Join(strings.Fields(strings.ReplaceAll(title, "/", " ")), " ")
-}
-
-var hourUnits = map[string]bool{
-	"h": true, "hr": true, "hrs": true, "hour": true, "hours": true,
-	"std": true, "std.": true, "stunde": true, "stunden": true,
-	"heure": true, "heures": true, "ч": true, "ч.": true, "час": true, "часа": true,
-}
-
-func isHourUnit(unit *string) bool {
-	return unit != nil && hourUnits[strings.ToLower(strings.TrimSpace(*unit))]
 }

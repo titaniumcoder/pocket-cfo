@@ -13,19 +13,19 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 - The draft page shows and saves each line's unit, so an expense can be a line of
   quantity 1 in "Stk." beside the hours. The draft chat now gives such a line a unit
   that is not an hour unit.
-
 - A timesheet for a client with no invoice yet is drafted instead of refused: one line of
   the sheet's hours at a rate of 0, under the client's tax regime, with a doubt asking for
   the rate, which blocks issuing until it is settled.
-
 - A timesheet that names no client clearly is drafted for the closest client instead
   of being refused, with a doubt saying so; the doubt blocks issuing until the client
   is confirmed or changed.
+- The draft page has a Client dropdown: choosing another client rebuilds the draft under
+  the same number from that client's last invoice, with the same hours and title.
 
 ### Fixed
 
-- The mail placeholder `{hours}` counts only lines billed in hours; an expense line no
-  longer adds its quantity to it.
+- The mail placeholder `{hours}` counts only lines billed in hours (every line when an
+  invoice names no units); an expense line no longer adds its quantity to it.
 - The timesheet reader no longer takes the contractor's own name (the issuer's legal
   name or the signature's name) as the client; a sheet that names no company now says
   "the sheet names no client".

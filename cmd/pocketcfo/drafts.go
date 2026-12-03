@@ -50,6 +50,9 @@ type draftPageView struct {
 
 	Timesheet     *invoice.Timesheet
 	TimesheetGone bool
+
+	Clients []timesheet.Client
+	Client  int
 }
 
 type draftNotice struct {
@@ -67,6 +70,7 @@ func (s *server) registerDrafts(mux *http.ServeMux) {
 	mux.HandleFunc("POST /invoicing/drafts/{number}/ask", s.handleDraftAsk)
 	mux.HandleFunc("POST /invoicing/drafts/{number}/delete", s.handleDraftDelete)
 	mux.HandleFunc("POST /invoicing/drafts/{number}/issue", s.handleDraftIssue)
+	mux.HandleFunc("POST /invoicing/drafts/{number}/client", s.handleDraftClient)
 	mux.HandleFunc("POST /invoicing/duplicate/{number}", s.handleDuplicate)
 	mux.HandleFunc("GET /invoicing/timesheet/{number}", s.handleTimesheetDownload)
 }
@@ -151,6 +155,13 @@ func (s *server) renderDraftPage(w http.ResponseWriter, r *http.Request, sess au
 		Deletable:   s.apiService().Store != nil && s.noLaterInvoiceOnDisk(number),
 		Issuing:     notice.issuing,
 		OpenBefore:  earlierDraftsOnDisk(number),
+	}
+	view.Client = inv.Recipient.Number
+	if view.Writes {
+		if view.Clients, err = s.timesheetClients(); err != nil {
+			serverError(w, r, "reading the clients", err)
+			return
+		}
 	}
 	if inv.Timesheet != nil {
 		view.Timesheet, view.TimesheetGone = inv.Timesheet, timesheetGone(inv.Timesheet, time.Now())

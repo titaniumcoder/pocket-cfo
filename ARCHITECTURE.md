@@ -1469,7 +1469,7 @@ and the send page offers "attach the timesheet", ticked by default for a client 
 `invoice_mail` has `attach_timesheet: true`. Sending with it ticked fetches the sheet
 first and sends nothing if that fails, so a mail never goes out without the sheet that
 was asked for. The bucket's lifecycle rule expires stored mail after 30 days, so
-`kept_until` is the day the mail arrived plus 30 (`timesheetKeptDays` mirrors the rule;
+`kept_until` is the UTC day the mail arrived plus 30 (`timesheetKeptDays` mirrors the rule;
 change both together). After that day the pages say the sheet has expired and stop
 offering it. A duplicate never inherits a `timesheet`.
 

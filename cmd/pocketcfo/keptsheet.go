@@ -20,16 +20,19 @@ const timesheetKeptDays = 30
 var errTimesheetGone = errors.New("the timesheet has expired from the bucket")
 
 func keptTimesheet(bucket, key, name string, stored time.Time) *invoice.Timesheet {
-	day := time.Date(stored.Year(), stored.Month(), stored.Day(), 0, 0, 0, 0, time.UTC)
 	return &invoice.Timesheet{
 		Bucket: bucket, Key: key, Name: name,
-		KeptUntil: types.SerializableDate{Time: day.AddDate(0, 0, timesheetKeptDays)},
+		KeptUntil: types.SerializableDate{Time: utcDay(stored).AddDate(0, 0, timesheetKeptDays)},
 	}
 }
 
 func timesheetGone(t *invoice.Timesheet, now time.Time) bool {
-	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
-	return today.After(t.KeptUntil.Time)
+	return utcDay(now).After(t.KeptUntil.Time)
+}
+
+func utcDay(t time.Time) time.Time {
+	t = t.UTC()
+	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
 }
 
 func (s *server) fetchTimesheet(ctx context.Context, t *invoice.Timesheet) (mail.Attachment, error) {

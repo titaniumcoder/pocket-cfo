@@ -52,7 +52,7 @@ func clientWantsTheTimesheet(t *testing.T) {
 
 func TestTheSignedTimesheetGoesOutBesideThePDFWhenTicked(t *testing.T) {
 	s, box := sendServer(t)
-	withKeptTimesheet(t, s, "INV-0000000002", time.Now().AddDate(0, 0, 10))
+	withKeptTimesheet(t, s, "INV-0000000002", time.Now().UTC().AddDate(0, 0, 10))
 	clientWantsTheTimesheet(t)
 	subject, page := previewSubject(t, s, "INV-0000000002")
 	if !strings.Contains(page, `name="timesheet" value="yes" checked`) || !strings.Contains(page, "november-signed.pdf") {
@@ -72,7 +72,7 @@ func TestTheSignedTimesheetGoesOutBesideThePDFWhenTicked(t *testing.T) {
 
 func TestTheTimesheetStartsUntickedForAClientThatDidNotAskForIt(t *testing.T) {
 	s, box := sendServer(t)
-	withKeptTimesheet(t, s, "INV-0000000002", time.Now().AddDate(0, 0, 10))
+	withKeptTimesheet(t, s, "INV-0000000002", time.Now().UTC().AddDate(0, 0, 10))
 	subject, page := previewSubject(t, s, "INV-0000000002")
 	if !strings.Contains(page, `name="timesheet" value="yes">`) {
 		t.Errorf("the preview does not offer the unticked timesheet")
@@ -85,7 +85,7 @@ func TestTheTimesheetStartsUntickedForAClientThatDidNotAskForIt(t *testing.T) {
 
 func TestAnExpiredTimesheetIsNotOfferedAndAskingForItSendsNothing(t *testing.T) {
 	s, box := sendServer(t)
-	withKeptTimesheet(t, s, "INV-0000000002", time.Now().AddDate(0, 0, -1))
+	withKeptTimesheet(t, s, "INV-0000000002", time.Now().UTC().AddDate(0, 0, -1))
 	clientWantsTheTimesheet(t)
 	subject, page := previewSubject(t, s, "INV-0000000002")
 	if strings.Contains(page, `name="timesheet"`) || !strings.Contains(page, "expired from the bucket") {
@@ -101,10 +101,10 @@ func TestAnExpiredTimesheetIsNotOfferedAndAskingForItSendsNothing(t *testing.T) 
 
 func TestTheDraftPageLinksTheKeptTimesheetWhichOpensFromThere(t *testing.T) {
 	s, files := draftsServer(t, "draft")
-	withKeptTimesheet(t, s, "INV-0000000002", time.Now().AddDate(0, 0, 10))
+	withKeptTimesheet(t, s, "INV-0000000002", time.Now().UTC().AddDate(0, 0, 10))
 	var doc map[string]any
 	json.Unmarshal(files["data/invoices/INV-0000000003.json"], &doc)
-	doc["timesheet"] = map[string]any{"bucket": "inbound-bucket", "key": "mail/ses-7", "name": "november-signed.pdf", "kept_until": time.Now().AddDate(0, 0, 10).Format("2006-01-02")}
+	doc["timesheet"] = map[string]any{"bucket": "inbound-bucket", "key": "mail/ses-7", "name": "november-signed.pdf", "kept_until": time.Now().UTC().AddDate(0, 0, 10).Format("2006-01-02")}
 	files["data/invoices/INV-0000000003.json"], _ = json.MarshalIndent(doc, "", "  ")
 	page := uploadsRequest(t, s, http.MethodGet, "/invoicing/drafts/INV-0000000003", "admin", nil, "")
 	if !strings.Contains(page.Body.String(), `<a href="/invoicing/timesheet/INV-0000000003">november-signed.pdf</a>`) {
@@ -132,5 +132,13 @@ func TestAMailedSheetsDraftRemembersWhereTheMailIsKept(t *testing.T) {
 	want := map[string]string{"bucket": "inbound-bucket", "key": "mail/ses-1", "name": "november.pdf", "kept_until": time.Now().UTC().AddDate(0, 0, 30).Format("2006-01-02")}
 	if fmt.Sprint(draft.Timesheet) != fmt.Sprint(want) {
 		t.Errorf("timesheet %v, want %v", draft.Timesheet, want)
+	}
+}
+
+func TestKeptUntilCountsFromTheUTCDayBecauseTheBucketExpiresOnUTCDays(t *testing.T) {
+	sofia := time.FixedZone("EET", 2*3600)
+	got := keptTimesheet("b", "k", "n", time.Date(2026, 12, 4, 0, 30, 0, 0, sofia))
+	if day := got.KeptUntil.Format("2006-01-02"); day != "2027-01-02" {
+		t.Errorf("kept until %s, want 2027-01-02", day)
 	}
 }

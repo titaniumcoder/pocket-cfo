@@ -24,6 +24,7 @@ func (h Hours) String() string {
 type Facts struct {
 	ClientName      string   `json:"client_name,omitempty"`
 	RecipientNumber int      `json:"recipient_number,omitempty"`
+	Proposed        bool     `json:"proposed,omitempty"`
 	PeriodFrom      string   `json:"period_from,omitempty"`
 	PeriodTo        string   `json:"period_to,omitempty"`
 	TotalHours      Hours    `json:"total_hours"`
@@ -40,11 +41,12 @@ type Client struct {
 const FirstReadPrompt = `You read timesheets: a client's own hour sheet as a PDF, a spreadsheet, or a photo or scan of a paper sheet. Only three things matter: which client it is for, the period it covers, and its total hours — that total is what gets invoiced.
 
 Answer with ONLY a JSON object — no prose, no code fences:
-{"client_name":"<the client as the sheet names it>","recipient_number":<number from the client list, or null>,"period_from":"YYYY-MM-DD or empty","period_to":"YYYY-MM-DD or empty","total_hours":<decimal hours>,"doubts":["<anything about these three you could not read with certainty>"]}
+{"client_name":"<the client as the sheet names it>","recipient_number":<number from the client list, or null>,"closest_recipient_number":<number from the client list>,"period_from":"YYYY-MM-DD or empty","period_to":"YYYY-MM-DD or empty","total_hours":<decimal hours>,"doubts":["<anything about these three you could not read with certainty>"]}
 
 Rules:
 - The contractor named after the client list is the one who logged the hours and sends the invoice. Their name on the sheet (as user, member, report owner or signatory) is never the client. When the sheet names no other company or client, client_name is empty.
 - recipient_number is the number of the client in the list you are given, only when the sheet clearly names that client. Otherwise null — a wrong match is worse than none.
+- closest_recipient_number is the client in the list that best fits the sheet when recipient_number is null: by any name, project, address or language on it, however faint. It is a proposal the person confirms or changes, so give one whenever the list is not empty.
 - total_hours is the total printed on the sheet, in decimal hours: 7:30 is 7.5. When the sheet prints no total, add up its lines and say so in doubts.
 - period is the period the sheet covers, as it states it, or from its first to its last day.
 - Spreadsheet dates may appear as serial numbers: they count days since 1899-12-30.
@@ -53,6 +55,7 @@ Rules:
 type firstRead struct {
 	ClientName      string   `json:"client_name"`
 	RecipientNumber *int     `json:"recipient_number"`
+	Closest         *int     `json:"closest_recipient_number"`
 	PeriodFrom      string   `json:"period_from"`
 	PeriodTo        string   `json:"period_to"`
 	TotalHours      *float64 `json:"total_hours"`
@@ -82,6 +85,9 @@ func DecodeFirstRead(answer string, clients []Client, contractor ...string) (Fac
 		}
 	}
 	f.RecipientNumber = knownClient(read.RecipientNumber, clients, &f)
+	if f.RecipientNumber == 0 {
+		proposeClosest(read.Closest, clients, &f)
+	}
 	f.PeriodFrom = isoDateOrDoubt(read.PeriodFrom, "the period's start", &f)
 	f.PeriodTo = isoDateOrDoubt(read.PeriodTo, "the period's end", &f)
 	if read.TotalHours == nil || HoursOf(*read.TotalHours) <= 0 {
@@ -91,11 +97,26 @@ func DecodeFirstRead(answer string, clients []Client, contractor ...string) (Fac
 	return f, nil
 }
 
+func proposeClosest(number *int, clients []Client, f *Facts) {
+	for _, c := range clients {
+		if number == nil || c.Number != *number {
+			continue
+		}
+		f.RecipientNumber, f.Proposed = c.Number, true
+		named := "names no client"
+		if f.ClientName != "" {
+			named = fmt.Sprintf("names %q, which matches none of the clients", f.ClientName)
+		}
+		f.Doubts = append(f.Doubts, fmt.Sprintf("The sheet %s; %s is only the closest match. Check the client, and choose another on this page if it is wrong.", named, c.LegalName))
+		return
+	}
+	if f.ClientName != "" {
+		f.Doubts = append(f.Doubts, fmt.Sprintf("the sheet names %q, which matches none of the clients", f.ClientName))
+	}
+}
+
 func knownClient(number *int, clients []Client, f *Facts) int {
 	if number == nil {
-		if f.ClientName != "" {
-			f.Doubts = append(f.Doubts, fmt.Sprintf("the sheet names %q, which matches none of the clients", f.ClientName))
-		}
 		return 0
 	}
 	for _, c := range clients {

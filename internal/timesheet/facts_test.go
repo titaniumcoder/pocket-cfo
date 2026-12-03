@@ -95,3 +95,22 @@ func TestTheContractorsOwnNameIsNeverTakenAsTheClient(t *testing.T) {
 		t.Errorf("facts %+v", f)
 	}
 }
+
+func TestASheetWithoutAClearClientProposesTheClosestOneAsADoubt(t *testing.T) {
+	clients := []Client{{Number: 2, LegalName: "Musterfirma GmbH"}, {Number: 4, LegalName: "Rico Metzger (Test)"}}
+	f, err := DecodeFirstRead(`{"client_name":"","recipient_number":null,"closest_recipient_number":4,"total_hours":94.25,"doubts":[]}`, clients, "Rico Metzger")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.RecipientNumber != 4 || !f.Proposed || len(f.Doubts) != 1 || !strings.Contains(f.Doubts[0], "names no client; Rico Metzger (Test) is only the closest match") {
+		t.Errorf("facts %+v", f)
+	}
+}
+
+func TestAClearMatchIsNotMarkedAsAProposal(t *testing.T) {
+	clients := []Client{{Number: 2, LegalName: "Musterfirma GmbH"}}
+	f, _ := DecodeFirstRead(`{"client_name":"Musterfirma","recipient_number":2,"closest_recipient_number":2,"total_hours":1}`, clients)
+	if f.RecipientNumber != 2 || f.Proposed || len(f.Doubts) != 0 {
+		t.Errorf("facts %+v", f)
+	}
+}

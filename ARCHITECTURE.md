@@ -1345,9 +1345,14 @@ the tax block. A client with no invoice yet gets a first draft instead
 (`draft.FirstFor`): one line of the sheet's hours, "Services" in the client's language,
 in `hrs`, at a rate of 0, with the VAT rate and note of the client's tax regime, and a
 doubt asking for the rate and the line's text. The doubt blocks issuing, so a 0 rate
-cannot reach a client. A sheet whose client matches none of `data/recipients` is not
-drafted at all: a draft needs a recipient, and a half-made invoice in the repo would fail
-its CI and block every other push. The owner is told why instead, and adds the client.
+cannot reach a client. A sheet that names no client clearly is still drafted, for the
+closest client the model can propose (`closest_recipient_number` in the first read):
+a draft needs a recipient to be a valid invoice, and a half-made invoice in the repo
+would fail its CI and block every other push. The proposal comes with a doubt saying it
+is only the closest match, so the draft cannot be issued until the owner has confirmed
+the client or chosen another on the draft page. The contractor's own name on the sheet
+(the issuer's legal name, the signature's name) never counts as a clear match. Only when
+the list of clients is empty, or the model proposes none, is the sheet refused.
 
 **Fitting the lines.** One more model call sees the draft, the client's last three
 invoices and the facts read from the sheet, and may return a new title and the billed

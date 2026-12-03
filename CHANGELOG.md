@@ -18,6 +18,10 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
   the sheet's hours at a rate of 0, under the client's tax regime, with a doubt asking for
   the rate, which blocks issuing until it is settled.
 
+- A timesheet that names no client clearly is drafted for the closest client instead
+  of being refused, with a doubt saying so; the doubt blocks issuing until the client
+  is confirmed or changed.
+
 ### Fixed
 
 - The mail placeholder `{hours}` counts only lines billed in hours; an expense line no

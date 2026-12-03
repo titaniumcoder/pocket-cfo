@@ -10,6 +10,9 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ### Fixed
 
+- The PDF renderer no longer prints a page that has not finished loading. When paged.js
+  was absent it printed after five seconds regardless, which on a slow machine could
+  produce a blank PDF; for an issued invoice that blank PDF would have been final.
 - The "deleted" and "issued" notices on the invoice list show once, right after the
   action, instead of coming back on every reload of the address the action left behind.
 

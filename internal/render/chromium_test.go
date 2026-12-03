@@ -3,11 +3,14 @@ package render
 import (
 	"bytes"
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // A test binary that exits immediately, so every failure path that depends on
@@ -56,6 +59,24 @@ func TestChromium_RendersHTMLToPDF(t *testing.T) {
 	}
 	if len(pdf) < 1000 {
 		t.Errorf("rendered only %d bytes — a blank page, not the document", len(pdf))
+	}
+}
+
+func TestChromium_DoesNotPrintAPageThatHasNotLoaded(t *testing.T) {
+	c := testRenderer(t)
+	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(nativeFallbackAfter + 2*time.Second)
+		w.Header().Set("Content-Type", "text/javascript")
+	}))
+	t.Cleanup(slow.Close)
+
+	html := `<html><body><script src="` + slow.URL + `/blocking.js"></script><h1>Rechnung ФАКТУРА</h1></body></html>`
+	pdf, err := c.Render(context.Background(), []byte(html))
+	if err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	if len(pdf) < 1000 {
+		t.Errorf("rendered only %d bytes: printed before the page had loaded", len(pdf))
 	}
 }
 

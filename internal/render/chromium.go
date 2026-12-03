@@ -223,11 +223,11 @@ func printWhenSettled(ctx context.Context, conn *pipeConn, session string) ([]by
 		}
 		lastPages = state.pages
 
-		if !state.paged && time.Now().After(fallback) {
+		if state.loaded && !state.paged && time.Now().After(fallback) {
 			break
 		}
 		if time.Now().After(deadline) {
-			return nil, fmt.Errorf("paged.js did not settle within %s (%d pages so far)", printDeadline, state.pages)
+			return nil, fmt.Errorf("the page did not load or paged.js did not settle within %s (loaded %t, %d pages so far)", printDeadline, state.loaded, state.pages)
 		}
 		select {
 		case <-ctx.Done():
@@ -259,8 +259,9 @@ func printWhenSettled(ctx context.Context, conn *pipeConn, session string) ([]by
 }
 
 type pageState struct {
-	pages int
-	paged bool
+	pages  int
+	paged  bool
+	loaded bool
 }
 
 func pollPages(conn *pipeConn, session string) (pageState, error) {
@@ -268,6 +269,7 @@ func pollPages(conn *pipeConn, session string) (pageState, error) {
 		"expression": `(() => ({
 			pages: document.querySelectorAll(".pagedjs_pages .pagedjs_page").length,
 			paged: typeof window.Paged !== "undefined",
+			loaded: document.readyState === "complete" && location.protocol === "file:",
 		}))()`,
 		"returnByValue": true,
 	})
@@ -281,6 +283,7 @@ func pollPages(conn *pipeConn, session string) (pageState, error) {
 		state.pages = int(n)
 	}
 	state.paged, _ = value["paged"].(bool)
+	state.loaded, _ = value["loaded"].(bool)
 	return state, nil
 }
 

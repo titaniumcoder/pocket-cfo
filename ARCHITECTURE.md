@@ -1400,7 +1400,9 @@ orphaned `-DRAFT.pdf`. An issued invoice is never deleted (§3.7).
 which catches up only once the data pipeline has deployed; every page and write above
 reads the repo itself. So that the gap is visible, the list asks GitHub how many commits
 `main` is ahead of the deployed `DATA_COMMIT` (cached for 30 seconds, given up after 2)
-and says so above the list while it is not zero.
+and says so above the list while it is not zero. While it does, each draft row is also
+checked against the repo: one already issued or deleted there is marked so and offers
+no draft actions, rather than buttons the server would refuse.
 
 **Duplicating an invoice.** Any invoice in the list, issued or draft, can be copied into
 a new draft: the same title, lines and client, dated today with the client's current

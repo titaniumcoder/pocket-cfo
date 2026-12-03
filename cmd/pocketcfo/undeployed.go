@@ -2,10 +2,14 @@ package main
 
 import (
 	"context"
+	"errors"
+	"io/fs"
 	"sync"
 	"time"
 
 	"github.com/titaniumcoder/pocket-cfo/internal/buildinfo"
+	"github.com/titaniumcoder/pocket-cfo/internal/schema/invoice"
+	"github.com/titaniumcoder/pocket-cfo/internal/stats"
 )
 
 const undeployedCacheFor = 30 * time.Second
@@ -40,4 +44,31 @@ func (s *server) undeployedCommits(ctx context.Context) int {
 	}
 	s.undeployed.at, s.undeployed.count = time.Now(), count
 	return count
+}
+
+const (
+	movedIssued  = "issued"
+	movedDeleted = "deleted"
+)
+
+func (s *server) draftsMovedInTheRepo(ctx context.Context, undeployed int, rows []stats.InvoiceRow) map[string]string {
+	if undeployed == 0 || s.apiService().Store == nil {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, undeployedLookupTimeout)
+	defer cancel()
+	moved := map[string]string{}
+	for _, row := range rows {
+		if row.State != "draft" {
+			continue
+		}
+		inv, _, err := s.committedInvoice(ctx, row.Number)
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
+			moved[row.Number] = movedDeleted
+		case err == nil && inv.Status != invoice.InvoiceJsonStatusDraft:
+			moved[row.Number] = movedIssued
+		}
+	}
+	return moved
 }

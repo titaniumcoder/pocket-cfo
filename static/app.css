@@ -335,6 +335,7 @@ table.invoices th.invoice-actions, table.invoices td.invoice-actions { width: 9.
 .invoice-title { overflow: hidden; text-overflow: ellipsis; }
 .invoice-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .9rem; margin-top: .2rem; font-size: .8rem; color: var(--muted); }
 .invoice-meta .pdf-status, .invoice-meta .paid-link { margin-left: 0; }
+.pending-note { color: var(--warn); font-style: normal; font-weight: 600; }
 .icon-button.icon-danger:hover { color: var(--danger); }
 .icon-button.icon-disabled { opacity: .2; cursor: not-allowed; }
 .icon-button.icon-disabled:hover { background: none; }

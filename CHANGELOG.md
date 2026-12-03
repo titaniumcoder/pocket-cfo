@@ -8,6 +8,12 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+### Fixed
+
+- A draft issued or deleted in the data repo loses its edit, issue and delete buttons
+  on the invoice list at once, marked "not deployed yet", instead of offering them until
+  the data pipeline has deployed.
+
 ## [5.8.1] - 2026-12-03
 
 ### Fixed

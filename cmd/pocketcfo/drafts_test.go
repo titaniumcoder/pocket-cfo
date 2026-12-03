@@ -375,3 +375,27 @@ func TestTheDeletedNoticeShowsOnceAndNotOnAReload(t *testing.T) {
 		t.Error("an old address with ?deleted= still shows the notice")
 	}
 }
+
+func TestADraftIssuedInTheRepoLosesItsDraftActionsBeforeTheDeploy(t *testing.T) {
+	s, files := draftsServer(t, "draft")
+	mustWriteFile(t, filepath.Join("data", "invoices", "INV-0000000003.json"), string(files["data/invoices/INV-0000000003.json"]))
+	issued := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/issue", "admin", shaForm("basesha"), formType)
+	if issued.Code != http.StatusSeeOther {
+		t.Fatalf("POST issue = %d %s", issued.Code, issued.Body)
+	}
+	files["data/invoices/INV-0000000003.json"] = []byte(githubPuts[0].Body)
+	before := buildinfo.Data
+	t.Cleanup(func() { buildinfo.Data = before })
+	buildinfo.Data.Commit = "deployedsha"
+	githubAhead = 1
+
+	body := uploadsRequest(t, s, http.MethodGet, "/invoicing", "admin", nil, "").Body.String()
+	if !strings.Contains(body, "issued · not deployed yet") {
+		t.Error("the row does not say the draft is issued already")
+	}
+	for _, gone := range []string{`href="/invoicing/drafts/INV-0000000003"`, `href="/invoicing/drafts/INV-0000000003?issue=1#issue"`, `href="/invoicing/drafts/INV-0000000003?delete=1#delete"`} {
+		if strings.Contains(body, gone) {
+			t.Errorf("the issued draft still offers %s", gone)
+		}
+	}
+}

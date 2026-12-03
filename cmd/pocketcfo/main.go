@@ -316,6 +316,7 @@ func (s *server) loadInvoicingView(r *http.Request, sess auth.Session, notice in
 		portalLinks = s.portalLinks(recipients)
 	}
 
+	undeployed := s.undeployedCommits(r.Context())
 	return struct {
 		Header       webui.Header
 		Years        []int
@@ -331,6 +332,7 @@ func (s *server) loadInvoicingView(r *http.Request, sess auth.Session, notice in
 		Deleted      string
 		Issued       string
 		Undeployed   int
+		Moved        map[string]string
 	}{
 		Header:       s.header(sess, webui.PageInvoicing, webui.ParsePeriod(r.URL.Query().Get("year"), r.URL.Query().Get("month"))),
 		Years:        years,
@@ -345,7 +347,8 @@ func (s *server) loadInvoicingView(r *http.Request, sess auth.Session, notice in
 		LastNumber:   s.lastInvoiceNumber(),
 		Deleted:      notice.Deleted,
 		Issued:       notice.Issued,
-		Undeployed:   s.undeployedCommits(r.Context()),
+		Undeployed:   undeployed,
+		Moved:        s.draftsMovedInTheRepo(r.Context(), undeployed, invoiceRows),
 	}, nil
 }
 

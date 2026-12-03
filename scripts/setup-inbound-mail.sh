@@ -198,10 +198,26 @@ finish() {
 # the whole file before the first prompt, so an edit mid-run can't break it.
 # ──────────────────────────────────────────────────────────────────────────
 
+# ask_value KEY "Prompt" DEFAULT asks until KEY holds a value; Enter takes the
+# saved value, else DEFAULT.
+ask_value() {
+  local key="$1" prompt="$2" fallback="${3:-}"
+  while :; do
+    if [[ -n "$fallback" && -z "$(_existing "$key" || true)" ]]; then
+      ask "$key" "$prompt [Enter: $fallback]" || true
+      [[ -z "${!key:-}" ]] && printf -v "$key" '%s' "$fallback"
+    else
+      ask "$key" "$prompt" || true
+    fi
+    [[ -n "${!key:-}" ]] && return 0
+    warn "this one is needed"
+  done
+}
+
 run_wizard() {
 
 TOTAL_STAGES=13
-ENV_FILE="${ENV_FILE:-${XDG_STATE_HOME:-$HOME/.local/state}/pocket-cfo-inbound-mail.env}"
+ENV_FILE="${WIZARD_ENV_FILE:-${XDG_STATE_HOME:-$HOME/.local/state}/pocket-cfo-inbound-mail.env}"
 mkdir -p "$(dirname "$ENV_FILE")"
 APP_URL="${APP_URL:-https://pocket-cfo.fly.dev}"
 
@@ -222,16 +238,23 @@ confirm "Is this the AWS account pocket-cfo's SES lives in?" || exit 1
 stage "The values"
 say "Receiving runs in one region: SES receiving, its SNS topic and the bucket all live there."
 note "eu-west-1 (Ireland) certainly receives mail; Frankfurt may not. Sending stays where AWS_REGION points."
-ask RECEIVE_REGION "Receiving region (e.g. eu-west-1):"
-ask SEND_REGION "Sending region, the app's AWS_REGION (e.g. eu-central-1):"
-ask INBOUND_DOMAIN "Receiving subdomain (e.g. in.titaniumcoder.com):"
-ask INBOUND_ADDRESS "pocket-cfo's address (e.g. pocket-cfo@$INBOUND_DOMAIN):"
-ask INBOUND_SENDERS "Your addresses that forward to it, comma-separated:"
-ask INVOICE_FROM_EMAIL "Address invoices are sent from (also Bcc and Reply-To):"
-ask APP_IAM_USER "IAM user whose keys the Fly app uses (aws iam list-users shows them):"
+ask_value RECEIVE_REGION "Receiving region:" eu-west-1
+ask_value SEND_REGION "Sending region, the app's AWS_REGION:" eu-central-1
+ask_value INBOUND_DOMAIN "Receiving subdomain (e.g. in.example.com):"
+ask_value INBOUND_ADDRESS "pocket-cfo's address:" "pocket-cfo@$INBOUND_DOMAIN"
+ask_value INBOUND_SENDERS "Your addresses that forward to it, comma-separated:"
+ask_value INVOICE_FROM_EMAIL "Address invoices are sent from (also Bcc and Reply-To):"
+say "The IAM users in this account:"
+aws iam list-users --query 'Users[].UserName' --output text | tr '\t' '\n' | sed 's/^/    /'
+ask_value APP_IAM_USER "IAM user whose keys the Fly app uses:"
+APP_IAM_USER="${APP_IAM_USER##*/}"
 BUCKET="pocket-cfo-inbound-$ACCOUNT_ID"
 TOPIC_NAME="pocket-cfo-inbound"
 for k in RECEIVE_REGION SEND_REGION INBOUND_DOMAIN INBOUND_ADDRESS INBOUND_SENDERS INVOICE_FROM_EMAIL APP_IAM_USER; do write_env "$k" "${!k}"; done
+if [[ "$INBOUND_ADDRESS" != *@"$INBOUND_DOMAIN" ]]; then
+  warn "$INBOUND_ADDRESS is not on $INBOUND_DOMAIN, the domain SES receives for. Fix it and run this again."
+  exit 1
+fi
 if ! aws ses describe-active-receipt-rule-set --region "$RECEIVE_REGION" >/dev/null 2>&1; then
   warn "SES receiving does not answer in $RECEIVE_REGION. Pick another region and run this again."
   exit 1

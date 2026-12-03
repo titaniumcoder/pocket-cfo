@@ -451,6 +451,11 @@ The EU-consumer branch must fail loudly rather than silently zero-rating.
 **Accountant-owned.** These citations came from the accountant; do not "correct" them
 from statute reading.
 
+Only the zero-rated regimes print a note. A `domestic_standard` invoice charges 20% VAT
+and needs no wording to explain it, so it carries an empty `tax.note` and no citations,
+the catalog has no entry for it, and `validate` rejects a domestic invoice that carries a
+note (`RegimeKey.PrintsANote`).
+
 ```json
 {
   "outside_eu_place_of_supply": {
@@ -514,10 +519,9 @@ Note what is *not* checked:
   is the record, and the PDF beside it was written once. A check here would be redundant.
 - **The recipient snapshot against the current `data/recipients/*.json`.** That drift is
   the point (§2): rewording a recipient must not alter a document already sent.
-- **That every regime in the enum has a catalog entry.** Only the regimes invoices
-  actually use are required to have one — `catalog/notes.json` carries no
-  `domestic_standard` entry, and its wording has to come from the accountant before the
-  first BG-domestic invoice can be issued.
+- **That every regime in the enum has a catalog entry.** Only the regimes that print a
+  note and that invoices actually use are required to have one. `domestic_standard`
+  prints none (§4.2), so the catalog carries no entry for it.
 
 A consequence worth stating: because the wording check reads the *current* catalog, an
 accountant adding a mandatory phrase retroactively fails older invoices. That is

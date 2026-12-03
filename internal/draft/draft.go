@@ -163,6 +163,9 @@ func resolveTax(iss issuer.IssuerJson, rec recipient.RecipientJson, cat *notes.N
 	if err != nil {
 		return invoice.Tax{}, 0, fmt.Errorf("no tax regime applies to recipient %d: %w", rec.Number, err)
 	}
+	if !regime.Key.PrintsANote() {
+		return invoice.Tax{Regime: invoice.TaxRegime(regime.Key), Citations: []string{}}, regime.VATRate, nil
+	}
 	if cat == nil {
 		return invoice.Tax{}, 0, errors.New("the note catalog is missing, so the draft's tax note cannot be filled in")
 	}

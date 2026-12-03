@@ -8,6 +8,12 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+### Fixed
+
+- A Bulgarian client can be invoiced: a domestic invoice charges 20% VAT and prints no
+  tax note, so the note catalog needs no `domestic_standard` entry. `validate` rejects a
+  domestic invoice that carries a note.
+
 ## [6.1.0] - 2026-12-04
 
 ### Added

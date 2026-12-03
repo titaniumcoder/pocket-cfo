@@ -111,6 +111,12 @@ func checkNote(d Doc, cat *notes.NotesJson) error {
 		return nil
 	}
 	regime := string(d.Inv.Tax.Regime)
+	if !tax.RegimeKey(regime).PrintsANote() {
+		if !d.Inv.Tax.Note.IsEmpty() {
+			return fmt.Errorf("regime %s prints no note, but this invoice carries one", regime)
+		}
+		return nil
+	}
 	entry, ok := cat.Regimes[regime]
 	if !ok {
 		return fmt.Errorf("catalog has no entry for regime %q, so this invoice's note is backed by nothing", regime)

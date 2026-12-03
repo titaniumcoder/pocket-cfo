@@ -14,6 +14,10 @@ const (
 	OutsideEUPlaceOfSupply RegimeKey = "outside_eu_place_of_supply"
 )
 
+func (k RegimeKey) PrintsANote() bool {
+	return k != DomesticStandard
+}
+
 type Evidence string
 
 const (

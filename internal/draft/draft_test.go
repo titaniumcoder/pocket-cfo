@@ -230,3 +230,29 @@ func TestHoursBilledCountsEveryLineOfAnInvoiceThatNamesNoUnits(t *testing.T) {
 		t.Errorf("plain %d, mixed %d", HoursBilled(plain), HoursBilled(mixed))
 	}
 }
+
+func TestABulgarianClientIsChargedVATAndTheInvoicePrintsNoNote(t *testing.T) {
+	in := repoInputs(t, 2, time.Date(2026, 12, 4, 0, 0, 0, 0, time.UTC))
+	in.Recipient.Address.CountryCode = "BG"
+	in.Catalog.Regimes = notes.NotesJsonRegimes{}
+	got, err := FirstFor(in, 1000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Tax.Regime != invoice.TaxRegimeDomesticStandard || !got.Tax.Note.IsEmpty() || *got.Lines[0].VatRate != 20 {
+		t.Errorf("tax %+v, vat %d", got.Tax, *got.Lines[0].VatRate)
+	}
+	raw, _ := Marshal(got)
+	if err := schemas.Validate(schemas.Invoice, raw); err != nil {
+		t.Errorf("schema: %v", err)
+	}
+	var back invoice.InvoiceJson
+	json.Unmarshal(raw, &back)
+	if err := validate.BeforeTranslation(validate.Doc{Base: back.Number, Inv: &back}, in.Catalog); err != nil {
+		t.Errorf("rules: %v", err)
+	}
+	back.Tax.Note.Set(invoice.InvoiceJsonLanguageDe, "Reverse Charge")
+	if err := validate.BeforeTranslation(validate.Doc{Base: back.Number, Inv: &back}, in.Catalog); err == nil {
+		t.Error("a domestic invoice with a reverse-charge note passed")
+	}
+}

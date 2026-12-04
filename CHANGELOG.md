@@ -8,6 +8,8 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+## [7.1.3] - 2026-12-04
+
 ### Fixed
 
 - A draft page locked during a deploy now opens by itself once the deploy is live, even when a refresh lands while the app restarts; before, it could get stuck on the hosting's error page.
@@ -1012,7 +1014,8 @@ Re-tag of 0.3.0 with no changes.
 - A zero-month recurring category previews its next occurrence.
 - Leftover Invoicer branding and the `GITHUB_REPO` bug from the merge; the finance tracker's GitHub login link pointed at a nonexistent route.
 
-[Unreleased]: https://github.com/titaniumcoder/pocket-cfo/compare/v7.1.2...HEAD
+[Unreleased]: https://github.com/titaniumcoder/pocket-cfo/compare/v7.1.3...HEAD
+[7.1.3]: https://github.com/titaniumcoder/pocket-cfo/compare/v7.1.2...v7.1.3
 [7.1.2]: https://github.com/titaniumcoder/pocket-cfo/compare/v7.1.1...v7.1.2
 [7.1.1]: https://github.com/titaniumcoder/pocket-cfo/compare/v7.1.0...v7.1.1
 [7.1.0]: https://github.com/titaniumcoder/pocket-cfo/compare/v7.0.2...v7.1.0

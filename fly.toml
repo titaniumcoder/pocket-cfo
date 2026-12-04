@@ -1,0 +1,76 @@
+# fly.toml app configuration file generated for pocket-cfo on 2026-08-06T18:50:54+03:00
+#
+# See https://fly.io/docs/reference/configuration/ for information about how to use this file.
+#
+
+app = 'pocket-cfo'
+primary_region = 'fra'
+
+[env]
+  ENV = 'prod'
+  GITHUB_REPO = 'titaniumcoder/pocket-cfo-data'
+  PUBLIC_BASE_URL = 'https://pocket-cfo.fly.dev'
+  AWS_REGION = 'eu-central-1'
+  SES_FROM_EMAIL = 'noreply@titaniumcoder.com'
+  # Timesheets by mail (pocket-cfo ARCHITECTURE §12.2): SES receiving in
+  # eu-central-1 stores the mail in S3 and announces it on this topic, which
+  # POSTs to /inbound/ses. Only mail from INBOUND_SENDERS is read.
+  INBOUND_SNS_TOPIC_ARN = 'arn:aws:sns:eu-central-1:893968158146:pocket-cfo-inbound'
+  INBOUND_SENDERS = 'rico.metzger@titaniumcoder.com,rico.metzger@gmail.com'
+  # Who hears that a mailed sheet could not be drafted, and gets each new or
+  # changed draft PDF once it is live (§12.2).
+  INBOUND_NOTIFY_EMAIL = 'rico.metzger@titaniumcoder.com'
+  # "Send to client" (§3.2): an issued invoice goes out from this address, on a
+  # click on its preview page only, with this address in Bcc and as Reply-To.
+  INVOICE_FROM_EMAIL = 'rico.metzger@titaniumcoder.com'
+  # Toggl 2.0 (focus.toggl.com) feeds the dashboard (see README "Toggl 2.0").
+  # TOGGL2_API_KEY is a Fly secret; with only 2.0 credentials present the app
+  # picks it on its own, so no TOGGL_MODE is set.
+  TOGGL2_ORGANIZATION_ID = '21444579'
+  TOGGL2_WORKSPACE_ID = '21443791'
+  TOGGL2_API_KEY_EXPIRES_AT = '2027-02-23'   # the key expires; warns 7 days out
+  # TOGGL_REFRESH_INTERVAL = '1h'              # 2.0 Free plan: 30 requests/hour
+  # Everything the app keeps between restarts lives on the [mounts] volume below,
+  # laid out the way pocket-cfo 2.0's image does under its STATE_DIR
+  # (/var/data/pocketcfo): cache/ for the Toggl cache (v0.34.0), so a restart or a
+  # machine waking from auto-stop serves the last hours at once, and chat/ for the
+  # Chat tab's conversations (v2.0.0). Both would default to exactly these paths
+  # from STATE_DIR; they are set explicitly so the layout is visible here. STATE_DIR
+  # itself keeps uploads/ (timesheets, also those that arrive by mail) and sent/
+  # (Send to client records), which otherwise land in /tmp and die with a restart.
+  STATE_DIR = '/var/data/pocketcfo'
+  TOGGL_CACHE_DIR = '/var/data/pocketcfo/cache'
+  CHAT_DIR = '/var/data/pocketcfo/chat'
+  # In-app Chat (v2.0.0, admins only) and the uploads/timesheet reader, through
+  # Requesty's EU router (Frankfurt). EU-only serving, EU-only approved models and
+  # zero data retention are settings of the Requesty account, so the plain policy
+  # name stays in the EU. OPENAI_API_KEY is a Fly secret (the Requesty key).
+  # Without the key the tab does not exist.
+  OPENAI_BASE_URL = 'https://router.eu.requesty.ai/v1'
+  OPENAI_MODEL = 'claude-haiku-5-5'
+  GITHUB_OAUTH_CLIENT_ID = 'Ov23liQWHo09np2buSb1'
+
+# The app's state between restarts (see README "Toggl 2.0"): cache/ is the derived,
+# disposable Toggl cache — /info "Reset Toggl cache" wipes it — and chat/ holds the
+# Chat tab's conversations, which are not disposable. The volume keeps its original
+# name from when it held the cache alone; it is mounted where pocket-cfo 2.0's image
+# expects its STATE_DIR. Every machine needs one, created by hand before the deploy
+# that adds a machine:
+#   fly volumes create pocketcfo_cache -a pocket-cfo -r fra -s 1 -n <machines>
+[mounts]
+  source = 'pocketcfo_cache'
+  destination = '/var/data/pocketcfo'
+  initial_size = '1gb'
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = 'stop'
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ['app']
+
+[[vm]]
+  memory = '256mb'
+  cpus = 1
+  memory_mb = 256

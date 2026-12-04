@@ -29,8 +29,7 @@ defmodule PocketCfoV2Web.Router do
   # end
 
   # LiveDashboard, in every environment, for admin users only
-  # (users.admin; the owner is made admin by seeds or
-  # PocketCfoV2.Release.make_admin/1).
+  # (users.admin, set by seeds for OWNER_EMAIL).
   import Phoenix.LiveDashboard.Router
 
   scope "/admin" do

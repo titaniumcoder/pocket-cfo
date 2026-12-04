@@ -87,7 +87,11 @@ if config_env() == :prod do
   maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
 
   config :pocket_cfo_v2, PocketCfoV2.Repo,
-    # ssl: true,
+    # Neon (and most hosted Postgres) requires TLS. Ecto ignores `sslmode=` in
+    # the URL, so enable it here: Postgrex then verifies the certificate
+    # against the OS CA store and sends SNI, which Neon uses for routing.
+    # DATABASE_SSL=false only for a database without TLS.
+    ssl: System.get_env("DATABASE_SSL", "true") != "false",
     url: database_url,
     pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
     # For machines with several cores, consider starting multiple pools of `pool_size`

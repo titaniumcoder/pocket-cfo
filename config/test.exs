@@ -56,3 +56,5 @@ config :pocket_cfo_v2, PocketCfoV2.LLM,
   api_key: "test-key",
   model: "test-model",
   req_options: [plug: {Req.Test, PocketCfoV2.LLM}]
+
+config :pocket_cfo_v2, :support_email, "support@example.com"

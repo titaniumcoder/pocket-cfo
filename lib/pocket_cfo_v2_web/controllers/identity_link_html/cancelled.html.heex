@@ -1,0 +1,40 @@
+<Layouts.app flash={@flash} current_scope={@current_scope}>
+  <.card title="Not linked">
+    <div id="identity-link-cancelled" class="space-y-4 text-sm text-muted">
+      <p class="text-center">
+        Your {provider_name(@identity.provider)} login
+        <span :if={@identity.login} class="font-semibold text-ink">{@identity.login}</span>
+        was <span class="font-semibold text-ink">not</span>
+        linked, and no new account was created.
+      </p>
+
+      <div class="rounded-field border border-hairline bg-well px-4 py-3 text-ink">
+        <p class="font-semibold">What this means</p>
+        <ul class="mt-1.5 list-disc space-y-1 pl-5 text-muted">
+          <li>
+            The account for <span class="text-ink">{@email}</span>
+            still works: sign in with the email link.
+          </li>
+          <li>
+            {provider_name(@identity.provider)} can't be used to sign in until it is linked.
+          </li>
+        </ul>
+      </div>
+
+      <p class="rounded-field bg-warn-soft px-4 py-3 text-warn">
+        Didn't expect an account with this email, or need these joined differently?
+        <%= if @support do %>
+          Contact support at
+          <a href={"mailto:#{@support}"} id="support-contact" class="font-semibold underline">{@support}</a>
+          and we'll sort it out.
+        <% else %>
+          Contact support and we'll sort it out.
+        <% end %>
+      </p>
+
+      <.button href={~p"/users/log-in"} variant="primary" class="w-full">
+        Go to sign in
+      </.button>
+    </div>
+  </.card>
+</Layouts.app>

@@ -76,8 +76,10 @@ defmodule PocketCfoV2Web.Router do
     # (before /auth/:provider so "link" is not taken for a provider).
     get "/auth/link", IdentityLinkController, :show
     post "/auth/link", IdentityLinkController, :create
+    post "/auth/link/cancel", IdentityLinkController, :cancel
     get "/auth/link/:token", IdentityLinkController, :edit
     post "/auth/link/:token", IdentityLinkController, :update
+    post "/auth/link/:token/cancel", IdentityLinkController, :cancel_token
 
     get "/auth/:provider", OAuthController, :request
     get "/auth/:provider/callback", OAuthController, :callback

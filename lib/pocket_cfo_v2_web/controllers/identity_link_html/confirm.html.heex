@@ -16,11 +16,19 @@
         Link and sign in
       </.button>
     </.form>
-    <.link
-      href={~p"/users/log-in"}
-      class="mt-3 block text-center text-sm text-muted hover:text-ink"
+    <.form
+      for={%{}}
+      as={:link}
+      action={~p"/auth/link/#{@token}/cancel"}
+      id="identity-link-decline"
+      class="mt-3"
     >
-      Cancel
-    </.link>
+      <button
+        type="submit"
+        class="w-full cursor-pointer text-center text-sm text-muted hover:text-ink"
+      >
+        Cancel, don't link
+      </button>
+    </.form>
   </.card>
 </Layouts.app>

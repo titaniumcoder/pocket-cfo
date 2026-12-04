@@ -67,6 +67,38 @@ defmodule PocketCfoV2Web.IdentityLinkController do
     end
   end
 
+  # POST /auth/link/cancel: decline before any mail was sent.
+  def cancel(conn, _params) do
+    case pending(conn) do
+      {user, identity} ->
+        conn
+        |> delete_session(@pending_key)
+        |> render(:cancelled, email: user.email, identity: identity, support: support_email())
+
+      nil ->
+        redirect(conn, to: ~p"/users/log-in")
+    end
+  end
+
+  # POST /auth/link/:token/cancel: decline from the mailed link; the token is
+  # used up so the link cannot be confirmed later.
+  def cancel_token(conn, %{"token" => token}) do
+    case Accounts.decline_link_identity_token(token) do
+      {user, identity} ->
+        render(conn, :cancelled, email: user.email, identity: identity, support: support_email())
+
+      nil ->
+        invalid(conn)
+    end
+  end
+
+  defp support_email do
+    case Application.get_env(:pocket_cfo_v2, :support_email) do
+      email when is_binary(email) and email != "" -> email
+      _ -> nil
+    end
+  end
+
   defp pending(conn) do
     with %{"user_id" => user_id} = p <- get_session(conn, @pending_key),
          %Accounts.User{} = user <- Accounts.get_user(user_id) do

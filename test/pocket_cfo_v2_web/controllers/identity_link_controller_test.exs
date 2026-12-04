@@ -58,4 +58,38 @@ defmodule PocketCfoV2Web.IdentityLinkControllerTest do
     assert redirected_to(conn) == ~p"/users/log-in"
     assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "invalid"
   end
+
+  describe "declining" do
+    test "Cancel on the offer clears the pending login and explains", %{conn: conn, user: user} do
+      conn = post(conn, ~p"/auth/link/cancel")
+      html = html_response(conn, 200)
+
+      assert html =~ ~s(id="identity-link-cancelled")
+      assert html =~ ~s(href="mailto:support@example.com")
+      assert html =~ user.email
+      refute get_session(conn, :pending_identity)
+      refute get_session(conn, :user_token)
+      assert Accounts.list_user_identities(user) == []
+
+      # nothing left to send a mail for
+      conn = post(recycle(conn), ~p"/auth/link")
+      assert redirected_to(conn) == ~p"/users/log-in"
+    end
+
+    test "Cancel from the mailed link uses up the token", %{conn: conn, user: user} do
+      post(conn, ~p"/auth/link")
+      assert_received {:email, %{subject: "Link your GitHub login"} = email}
+      [_, token] = Regex.run(~r{/auth/link/([\w-]+)}, email.text_body)
+
+      conn = get(build_conn(), ~p"/auth/link/#{token}")
+      assert html_response(conn, 200) =~ ~s(id="identity-link-decline")
+
+      conn = post(build_conn(), ~p"/auth/link/#{token}/cancel")
+      assert html_response(conn, 200) =~ ~s(id="identity-link-cancelled")
+
+      conn = post(build_conn(), ~p"/auth/link/#{token}")
+      assert redirected_to(conn) == ~p"/users/log-in"
+      assert Accounts.list_user_identities(user) == []
+    end
+  end
 end

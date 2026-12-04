@@ -217,6 +217,20 @@ defmodule PocketCfoV2.Accounts do
   end
 
   @doc """
+  Declines a link: deletes a valid link token. Returns what it would have
+  linked, `{user, identity}`, or `nil` for an invalid token.
+  """
+  def decline_link_identity_token(token) do
+    with {:ok, query} <- UserToken.verify_link_identity_token_query(token),
+         {user, user_token} <- Repo.one(query) do
+      Repo.delete!(user_token)
+      {user, parse_link_context(user_token.context)}
+    else
+      _ -> nil
+    end
+  end
+
+  @doc """
   Links the external login carried by a link token to its user, confirms the
   user if needed and uses up the token.
 
@@ -263,6 +277,22 @@ defmodule PocketCfoV2.Accounts do
   """
   def list_user_identities(%User{id: user_id}) do
     Repo.all(from i in UserIdentity, where: i.user_id == ^user_id, order_by: i.provider)
+  end
+
+  @doc """
+  Removes one of the user's external identities. The email link keeps working,
+  so the user can never lock themselves out this way.
+
+  Returns `{:ok, identity}` or `{:error, :not_found}` (also for another
+  user's identity).
+  """
+  def delete_user_identity(%User{id: user_id}, identity_id) do
+    with {id, ""} <- Integer.parse(to_string(identity_id)),
+         %UserIdentity{} = identity <- Repo.get_by(UserIdentity, id: id, user_id: user_id) do
+      Repo.delete(identity)
+    else
+      _ -> {:error, :not_found}
+    end
   end
 
   defp create_confirmed_user(email) do

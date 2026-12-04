@@ -53,6 +53,10 @@ if config_env() != :test do
     secret: System.get_env("AWS_SECRET_ACCESS_KEY")
 
   config :pocket_cfo_v2, :mail_from, System.get_env("SES_FROM_EMAIL", "noreply@titaniumcoder.com")
+
+  # Shown to users who need a person to sort out their account (e.g. after
+  # declining to link a GitHub login).
+  config :pocket_cfo_v2, :support_email, System.get_env("SUPPORT_EMAIL")
 end
 
 if config_env() == :dev do

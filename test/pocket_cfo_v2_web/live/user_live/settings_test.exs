@@ -70,7 +70,7 @@ defmodule PocketCfoV2Web.UserLive.SettingsTest do
           "user" => %{"email" => "with spaces"}
         })
 
-      assert result =~ "Change Email"
+      assert result =~ ~s(id="email_form")
       assert result =~ "must have the @ sign and no spaces"
     end
 
@@ -84,7 +84,7 @@ defmodule PocketCfoV2Web.UserLive.SettingsTest do
         })
         |> render_submit()
 
-      assert result =~ "Change Email"
+      assert result =~ ~s(id="email_form")
       assert result =~ "did not change"
     end
   end
@@ -136,6 +136,42 @@ defmodule PocketCfoV2Web.UserLive.SettingsTest do
       assert path == ~p"/users/log-in"
       assert %{"error" => message} = flash
       assert message == "You must log in to access this page."
+    end
+  end
+
+  describe "connected logins" do
+    setup %{conn: conn} do
+      user = user_fixture()
+
+      token =
+        extract_user_token(fn url ->
+          Accounts.deliver_link_identity_instructions(
+            user,
+            %{provider: "github", provider_uid: "583231", login: "octocat"},
+            url
+          )
+        end)
+
+      {:ok, _} = Accounts.link_identity_by_token(token)
+      [identity] = Accounts.list_user_identities(user)
+      %{conn: log_in_user(conn, user), user: user, identity: identity}
+    end
+
+    test "lists and disconnects GitHub", %{conn: conn, user: user, identity: identity} do
+      {:ok, lv, _html} = live(conn, ~p"/users/settings")
+      assert has_element?(lv, "#identity-#{identity.id}")
+
+      lv |> element("#disconnect-identity-#{identity.id}") |> render_click()
+
+      refute has_element?(lv, "#identity-#{identity.id}")
+      assert has_element?(lv, "#no-identities")
+      assert Accounts.list_user_identities(user) == []
+    end
+
+    test "cannot disconnect another user's login", %{user: user, identity: identity} do
+      other = user_fixture()
+      assert {:error, :not_found} = Accounts.delete_user_identity(other, identity.id)
+      assert [_] = Accounts.list_user_identities(user)
     end
   end
 end

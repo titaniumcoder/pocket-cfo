@@ -141,10 +141,10 @@ sending domain must be verified with the mail provider; show its status.
 
 Data the documents and rules are built from. v1 kept it in code and in
 `catalog/notes.json`; v2 keeps it as data so it can be reviewed and changed without a
-release. **Decide (for the whole area)**: which of these are global (shared by every
-tenant, maintained by the admin) and which are per tenant. Recommendation: languages,
-labels, countries and holidays global; tax notes and mail templates per tenant, seeded
-from global defaults.
+release. **Decided 2026-12-05 (owner)**: languages, labels, countries, public holidays
+and payroll law (BUD-3) are **shared** by every company and maintained by the admin;
+tax notes (REF-3) and default invoice mails (REF-5) are **per company**, copied from
+shared defaults when the company is set up, then edited by the company.
 
 ### REF-1 · Languages and invoice labels
 **Goal**: every word printed on an invoice comes from a reviewed table, per language.
@@ -172,8 +172,10 @@ enforced.
 `outside_eu_place_of_supply`); per regime: citations, note text per language, mandatory
 wording, VIES-reportable flag, reviewed date. An editor page. A draft snapshots the
 note; editing a note never changes an existing invoice.
-**Done when**: seeded from the owner's catalog; validation (§7 "Catalog"); a change is
-in the change history with who and when.
+Per company, copied from the shared defaults at company setup.
+**Done when**: shared defaults seeded from the owner's catalog; a new company gets its
+own copy; validation (§7 "Catalog"); a change is in the change history with who and
+when.
 **Needs**: REF-1. **Decide**: domestic VAT rate per issuer country instead of a fixed
 20 %. **v1**: §6.
 
@@ -189,7 +191,9 @@ API; the API being down uses the cache and says so.
 **Goal**: an invoice mail reads well in the client's language without per-client setup.
 **Behaviour**: subject and body per language (v1 Appendix B) with the fixed placeholder
 set (§11.6); an editor with a live preview filled from a sample invoice.
-**Done when**: seeded; an unknown placeholder or a multi-line subject is refused.
+Per company, copied from the shared defaults at company setup.
+**Done when**: shared defaults seeded; a new company gets its own copy; an unknown
+placeholder or a multi-line subject is refused.
 **Needs**: REF-1. **v1**: §11.6, Appendix B.
 
 ---
@@ -473,8 +477,9 @@ another client's.
 
 Timesheets move into the app: the owner records their hours here, the app produces the
 monthly timesheet, and the invoice is drafted from it. In v1 hours came from Toggl and
-from sheets the client mailed (v1 §12, §14.7); both become optional imports (HRS-6,
-HRS-7).
+from sheets the client mailed (v1 §12, §14.7). Both stay as imports (decided
+2026-12-05): Toggl as a regular import (HRS-6), mailed sheets as an optional path that
+may be dropped after testing (HRS-7).
 
 ### HRS-1 · Time entries
 **Goal**: the owner records the hours they work, per client, every day.
@@ -522,23 +527,26 @@ client and month.
 **Done when**: invoiced and open hours tested across month ends and partial periods.
 **Needs**: HRS-4.
 
-### HRS-6 · Toggl import (optional)
-**Goal**: hours tracked in Toggl reach the app without retyping, for the transition and
-the history.
+### HRS-6 · Toggl import
+**Goal**: hours tracked in Toggl reach the app regularly, without retyping.
 **Behaviour**: Toggl Track or Toggl 2.0 credentials per tenant (stored encrypted);
 map Toggl clients to clients; import billable entries as time entries (quarter-hour
-rounding as v1), idempotent; quota handling.
-**Done when**: re-import adds nothing; stubbed-API tests.
-**Needs**: HRS-1. **Decide**: keep after the move, or a one-time import of the history
-only. **v1**: §14.3, §14.7, §15.
+rounding as v1), idempotent, on a regular schedule and on demand; the full history on
+first connect; quota handling. Imported entries are marked with their source; an entry
+edited in the app is not overwritten by the next import.
+**Done when**: re-import adds nothing; an edited entry survives a re-import;
+stubbed-API tests.
+**Needs**: HRS-1. **Decide**: schedule (e.g. hourly while the app runs) and whether
+deleted Toggl entries are removed here. **v1**: §14.3, §14.7, §15.
 
-### HRS-7 · Client timesheets by mail (optional)
+### HRS-7 · Client timesheets by mail (optional, on probation)
 **Goal**: a client who insists on their own signed sheet can still send it.
 **Behaviour**: v1 §12 as three features when needed: mail intake (signed, checked,
 allowed senders), reading the stated total with a model (doubts, never guesses), and a
 draft from it.
-**Decide**: still needed once timesheets are in the app. If yes, split into HRS-7a/b/c
-before building. **v1**: §12.
+**Kept as an optional import (decided 2026-12-05), on probation**: the owner tests it
+and may drop it later. Build it last in its area, behind a per-company switch, and
+split it into HRS-7a/b/c before building. **v1**: §12.
 
 ---
 
@@ -566,9 +574,10 @@ taken out of it.
 **Behaviour**: dated entries (minimum wage, employer and employee contribution bands
 with minimum base, income tax bands); each states only what changed; marginal bands.
 A timeline view of what is in force from when (v1 `/info` "Finance rules over time").
+Shared per country, maintained by the admin (decided 2026-12-05); a company uses its
+country's law.
 **Done when**: carry-forward and band maths tested; no built-in defaults.
-**Decide**: payroll law per tenant or global per country (recommended: global per
-country, maintained by the admin). **v1**: §14.3 `legislation`, §15 item 2.
+**v1**: §14.3 `legislation`, §15 item 2.
 
 ### BUD-4 · Salary decisions
 **Goal**: the owner chooses how much salary to take, and from when.
@@ -762,7 +771,7 @@ never re-rendered.
 ### MIG-4 · Import finance data
 **Behaviour**: `budget.json` (keeping category ids), `accounts.json`, `actuals/`,
 `config.json` (work settings, law, salary), converting decimal euros to cents. Past
-hours come from Toggl through HRS-6.
+hours come from Toggl through HRS-6's first import.
 **Done when**: v2's month view for three sample months equals v1's.
 **Needs**: BUD-1, BUD-3, BUD-4, SPD-1, SPD-4.
 
@@ -781,7 +790,7 @@ Ordered so that each step gives the owner something usable.
 5. **Sending**: CFG-4, REF-5, CLI-3, SND-1, SND-2, SND-3.
 6. **Clients**: CLI-4, POR-1, POR-3, POR-2.
 7. **Timesheets in the app**: HRS-1, HRS-2, HRS-3, HRS-4, HRS-5, then INV-8, INV-9,
-   INV-10; HRS-6 and HRS-7 only if decided.
+   INV-10, HRS-6; HRS-7 last (on probation).
 8. **Forecast**: CFG-3, REF-4, BUD-1, BUD-2, BUD-3, BUD-4, BUD-5, BUD-6, BUD-7, BUD-8,
    BUD-9.
 9. **Spending**: SPD-1, SPD-2, SPD-3, SPD-4, SPD-5, SPD-6, SPD-7, MIG-4.
@@ -793,6 +802,6 @@ Ordered so that each step gives the owner something usable.
 Carried over from v1 §19 unless a feature above takes it up: credit notes and
 annulment (decide with the accountant before the first one is needed), partial
 payments, private (non-business) clients, VIES checks and VAT reports, statistics and
-charts, an in-app chat, Toggl webhooks, live Toggl reads for the forecast (replaced
-by in-app hours), carried balances, dividends, the director's
+charts, an in-app chat, Toggl webhooks, live Toggl reads for the forecast (the
+forecast uses in-app hours, Toggl's included through HRS-6), carried balances, dividends, the director's
 loan, target balances.

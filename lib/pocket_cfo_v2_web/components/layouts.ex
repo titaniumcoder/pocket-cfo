@@ -42,6 +42,14 @@ defmodule PocketCfoV2Web.Layouts do
             CFO
           </span>
           <span>Pocket CFO</span>
+          <span
+            :if={dev_routes?()}
+            id="env-badge"
+            title="Development environment"
+            class="rounded-full bg-warn-soft px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-warn"
+          >
+            Dev
+          </span>
         </.link>
 
         <div class="flex-1" />
@@ -80,6 +88,15 @@ defmodule PocketCfoV2Web.Layouts do
             />
             <.icon :if={!@current_scope.user.avatar_url} name="hero-user-circle" class="size-7" />
             <span class="hidden sm:inline">{@current_scope.user.name || @current_scope.user.email}</span>
+            <span
+              :if={@current_scope.user.admin}
+              id="admin-badge"
+              title="Admin"
+              class="-ml-1 inline-flex text-muted/70"
+            >
+              <.icon name="hero-shield-check-micro" class="size-3.5" />
+              <span class="sr-only">Admin</span>
+            </span>
           </.link>
           <.link
             id="log-out"

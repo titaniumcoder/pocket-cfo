@@ -23,7 +23,9 @@ defmodule PocketCfoV2Web.AdminDashboardTest do
     assert conn |> get(~p"/admin/dashboard") |> redirected_to() =~ "/admin/dashboard/home"
     assert conn |> get(~p"/admin/dashboard/home") |> html_response(200)
 
-    assert conn |> get(~p"/") |> html_response(200) =~ ~s(id="nav-dashboard")
+    html = conn |> get(~p"/") |> html_response(200)
+    assert html =~ ~s(id="nav-dashboard")
+    assert html =~ ~s(id="admin-badge")
   end
 
   test "the header hides the dashboard link from non-admins", %{conn: conn} do
@@ -31,6 +33,8 @@ defmodule PocketCfoV2Web.AdminDashboardTest do
     refute html =~ ~s(id="nav-dashboard")
     # dev routes are off in test, so no mailbox link either
     refute html =~ ~s(id="nav-mailbox")
+    refute html =~ ~s(id="env-badge")
+    refute html =~ ~s(id="admin-badge")
   end
 
   test "the admin flag cannot be set through a changeset" do

@@ -165,8 +165,11 @@ subject it showed, and the server refuses when the mail it would compose now dif
 so what was reviewed is what is sent. The mail goes out through SES from
 `INVOICE_FROM_EMAIL`, with that address in Bcc, so the owner's mailbox keeps a copy,
 and as Reply-To, so the client's answer reaches a person. A sent invoice is recorded
-under `STATE_DIR/sent/`, with the names of the files it carried, and sending it again
-needs a ticked "send it again". A sheet that came by mail can go along with the PDF
+under `STATE_DIR/sent/`, with the names of the files it carried and the hash of the PDF
+it sent, and sending it again needs a ticked "send it again". The record is kept by
+number, and a number comes free again when an invoice is deleted by hand, so a record
+counts only for the PDF it names; one written before the hash was kept counts only for
+the same address and subject. A sheet that came by mail can go along with the PDF
 (§12.2). The record
 is on the volume and not in the data repo, because it is an operational log, not data an
 invoice depends on.

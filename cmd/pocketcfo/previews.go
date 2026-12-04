@@ -97,8 +97,9 @@ func (s *server) awaitsTheOwner(inv *invoice.InvoiceJson) bool {
 	case invoice.InvoiceJsonStatusDraft:
 		return true
 	case invoice.InvoiceJsonStatusIssued:
-		rec, err := s.sent.load(inv.Number)
-		return err == nil && rec == nil
+		out, _ := s.composeOutgoing(inv.Number)
+		rec, err := s.sentRecordOf(inv.Number, out)
+		return err != nil || rec == nil
 	}
 	return false
 }

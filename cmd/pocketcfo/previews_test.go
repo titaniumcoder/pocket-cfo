@@ -285,10 +285,31 @@ func TestAnIssuedInvoiceAlreadySentIsNotAnnouncedAsReadyToSend(t *testing.T) {
 
 	d.issue("INV-0000000003")
 	d.render("INV-0000000003")
-	if err := d.s.sent.save("INV-0000000003", sentRecord{To: "client@example.com"}); err != nil {
+	hash, err := render.HashPDFFile(filepath.Join(buildDir, finalPDFName("INV-0000000003")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.s.sent.save("INV-0000000003", sentRecord{To: "client@example.com", PDFHash: hash}); err != nil {
 		t.Fatal(err)
 	}
 	if sent := d.start(); len(sent) != 0 {
 		t.Fatalf("mailed %d for an invoice already sent", len(sent))
+	}
+}
+
+func TestAnIssuedInvoiceWhoseNumberWasSentBeforeIsStillAnnouncedAsReadyToSend(t *testing.T) {
+	d := previewServer(t)
+	d.start()
+	d.draft("INV-0000000003", "November")
+	d.render("INV-0000000003")
+	d.start()
+	if err := d.s.sent.save("INV-0000000003", sentRecord{To: "someone@else.example", PDFHash: "an earlier INV-0000000003"}); err != nil {
+		t.Fatal(err)
+	}
+
+	d.issue("INV-0000000003")
+	d.render("INV-0000000003")
+	if sent := d.start(); len(sent) != 1 || !strings.Contains(sent[0].Subject, "ready to send") {
+		t.Fatalf("sent = %d mails, want the ready-to-send one", len(sent))
 	}
 }

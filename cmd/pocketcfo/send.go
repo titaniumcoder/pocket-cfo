@@ -34,6 +34,7 @@ type sentRecord struct {
 	Subject string    `json:"subject"`
 
 	Attachments []string `json:"attachments,omitempty"`
+	PDFHash     string   `json:"pdf_hash,omitempty"`
 }
 
 type sentStore struct{ dir string }
@@ -67,6 +68,29 @@ func (st *sentStore) save(number string, rec sentRecord) error {
 		return err
 	}
 	return writeWhole(filepath.Join(st.dir, number+".json"), body)
+}
+
+func (s *server) sentRecordOf(number string, out outgoing) (*sentRecord, error) {
+	rec, err := s.sent.load(number)
+	if err != nil || rec == nil {
+		return rec, err
+	}
+	same, err := sentForThisInvoice(rec, out)
+	if err != nil || same {
+		return rec, err
+	}
+	return nil, nil
+}
+
+func sentForThisInvoice(rec *sentRecord, out outgoing) (bool, error) {
+	if rec.PDFHash == "" {
+		return rec.To == out.mail.To && rec.Subject == out.mail.Subject, nil
+	}
+	hash, err := render.HashPDFFile(out.mail.PDF)
+	if err != nil {
+		return true, err
+	}
+	return hash == rec.PDFHash, nil
 }
 
 func (s *server) registerSend(mux *http.ServeMux) {
@@ -181,7 +205,7 @@ func (s *server) renderSend(w http.ResponseWriter, r *http.Request, sess auth.Se
 	if err != nil {
 		view.Problem = err.Error()
 	}
-	if view.Sent, err = s.sent.load(number); err != nil {
+	if view.Sent, err = s.sentRecordOf(number, out); err != nil {
 		serverError(w, r, "reading the sent record", err)
 		return
 	}
@@ -214,7 +238,7 @@ func (s *server) handleSend(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "the mail changed since you looked at it; open the page again", http.StatusConflict)
 		return
 	}
-	previous, err := s.sent.load(number)
+	previous, err := s.sentRecordOf(number, out)
 	if err != nil {
 		serverError(w, r, "reading the sent record", err)
 		return
@@ -249,7 +273,7 @@ func (s *server) handleSend(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "sending failed: "+err.Error(), http.StatusBadGateway)
 		return
 	}
-	rec := sentRecord{SentAt: time.Now().UTC(), SentBy: sess.Login, To: out.mail.To, Cc: out.mail.Cc, Subject: out.mail.Subject, Attachments: attachmentNames(attachments)}
+	rec := sentRecord{SentAt: time.Now().UTC(), SentBy: sess.Login, To: out.mail.To, Cc: out.mail.Cc, Subject: out.mail.Subject, Attachments: attachmentNames(attachments), PDFHash: render.HashPDF(pdf)}
 	if err := s.sent.save(number, rec); err != nil {
 		log.Printf("send: %s went out, but recording it failed: %v", number, err)
 	}

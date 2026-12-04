@@ -12,6 +12,10 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 - Once an issued invoice's final PDF is live, the owner gets a "ready to send" mail with that PDF attached and the link to its send page; nothing goes to the client until Send is pressed there.
 
+### Fixed
+
+- An invoice that reuses the number of one deleted after it was sent no longer counts as sent: its send page no longer asks to "send it again", and it gets its ready-to-send mail.
+
 ## [7.2.0] - 2026-12-04
 
 ### Added

@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/titaniumcoder/pocket-cfo/internal/mail"
+	"github.com/titaniumcoder/pocket-cfo/internal/render"
 )
 
 const invoiceSender = "Rico <rico@example.com>"
@@ -106,6 +107,59 @@ func TestASentInvoiceGoesAgainOnlyWhenAskedTo(t *testing.T) {
 	}
 	if len(box.sent) != 2 {
 		t.Errorf("sent %d mails, want 2", len(box.sent))
+	}
+}
+
+func TestTheSentRecordRemembersWhichPDFWentOut(t *testing.T) {
+	s, _ := sendServer(t)
+	subject, _ := previewSubject(t, s, "INV-0000000002")
+	sendForm(t, s, "INV-0000000002", url.Values{"subject": {subject}})
+	rec, _ := s.sent.load("INV-0000000002")
+	want, err := render.HashPDFFile(filepath.Join("build", "INV-0000000002.pdf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec == nil || rec.PDFHash != want {
+		t.Errorf("record %+v, want the PDF hash %s", rec, want)
+	}
+}
+
+func TestASendOfAnEarlierInvoiceWithTheSameNumberDoesNotCount(t *testing.T) {
+	for name, earlier := range map[string]sentRecord{
+		"recorded with its PDF":    {To: "rechnungen@musterfirma.example", PDFHash: "the hash of a PDF since deleted"},
+		"recorded before the hash": {To: "billing@another-client.example", Subject: "Invoice INV-0000000002 for someone else"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s, box := sendServer(t)
+			if err := s.sent.save("INV-0000000002", earlier); err != nil {
+				t.Fatal(err)
+			}
+			subject, page := previewSubject(t, s, "INV-0000000002")
+			if strings.Contains(page, "send it again") || strings.Contains(page, "Last sent") {
+				t.Errorf("the page treats the invoice as sent before")
+			}
+			if code := sendForm(t, s, "INV-0000000002", url.Values{"subject": {subject}}); code != http.StatusSeeOther {
+				t.Fatalf("send = %d, want it to go out without asking again", code)
+			}
+			if len(box.sent) != 1 {
+				t.Errorf("sent %d mails", len(box.sent))
+			}
+		})
+	}
+}
+
+func TestASendRecordedBeforeTheHashStillCountsForTheSameMail(t *testing.T) {
+	s, _ := sendServer(t)
+	subject, _ := previewSubject(t, s, "INV-0000000002")
+	if err := s.sent.save("INV-0000000002", sentRecord{To: "rechnungen@musterfirma.example", Subject: subject}); err != nil {
+		t.Fatal(err)
+	}
+	_, page := previewSubject(t, s, "INV-0000000002")
+	if !strings.Contains(page, "send it again") {
+		t.Error("the page does not ask before sending again")
+	}
+	if code := sendForm(t, s, "INV-0000000002", url.Values{"subject": {subject}}); code != http.StatusConflict {
+		t.Errorf("send without asking = %d, want 409", code)
 	}
 }
 

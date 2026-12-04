@@ -8,6 +8,8 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+## [7.2.0] - 2026-12-04
+
 ### Added
 
 - A mail with the draft PDF attached once a draft's preview is live: for a new draft, and again for each change the PDF shows. It goes to `INBOUND_NOTIFY_EMAIL` only, with the client, hours, total, open doubts and the draft's link.
@@ -1022,7 +1024,8 @@ Re-tag of 0.3.0 with no changes.
 - A zero-month recurring category previews its next occurrence.
 - Leftover Invoicer branding and the `GITHUB_REPO` bug from the merge; the finance tracker's GitHub login link pointed at a nonexistent route.
 
-[Unreleased]: https://github.com/titaniumcoder/pocket-cfo/compare/v7.1.3...HEAD
+[Unreleased]: https://github.com/titaniumcoder/pocket-cfo/compare/v7.2.0...HEAD
+[7.2.0]: https://github.com/titaniumcoder/pocket-cfo/compare/v7.1.3...v7.2.0
 [7.1.3]: https://github.com/titaniumcoder/pocket-cfo/compare/v7.1.2...v7.1.3
 [7.1.2]: https://github.com/titaniumcoder/pocket-cfo/compare/v7.1.1...v7.1.2
 [7.1.1]: https://github.com/titaniumcoder/pocket-cfo/compare/v7.1.0...v7.1.1

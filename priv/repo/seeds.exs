@@ -1,4 +1,4 @@
-# Seeds the owner account, so magic-link login works before any GitHub login
+# Seeds the owner account (an admin), so magic-link login works before any GitHub login
 # (registration is switched off). Run with `mix run priv/repo/seeds.exs`;
 # `mix ecto.setup` runs it too. Safe to run repeatedly.
 alias PocketCfoV2.Accounts
@@ -11,15 +11,18 @@ case System.get_env("OWNER_EMAIL") do
 
   email ->
     case Accounts.get_user_by_email(email) do
-      %User{} ->
-        IO.puts("seeds: owner #{email} already exists")
+      %User{} = user ->
+        {:ok, _} = Accounts.set_admin(user, true)
+        IO.puts("seeds: owner #{email} already exists, admin ensured")
 
       nil ->
-        %User{}
-        |> User.email_changeset(%{email: email})
-        |> User.confirm_changeset()
-        |> Repo.insert!()
+        user =
+          %User{}
+          |> User.email_changeset(%{email: email})
+          |> User.confirm_changeset()
+          |> Repo.insert!()
 
-        IO.puts("seeds: owner #{email} created")
+        {:ok, _} = Accounts.set_admin(user, true)
+        IO.puts("seeds: owner #{email} created as admin")
     end
 end

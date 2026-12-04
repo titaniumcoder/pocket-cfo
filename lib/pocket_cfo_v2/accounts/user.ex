@@ -7,6 +7,8 @@ defmodule PocketCfoV2.Accounts.User do
     field :name, :string
     field :avatar_url, :string
     field :confirmed_at, :utc_datetime
+    # Never cast: set only by seeds or PocketCfoV2.Release.make_admin/1.
+    field :admin, :boolean, default: false
     field :authenticated_at, :utc_datetime, virtual: true
 
     has_many :identities, PocketCfoV2.Accounts.UserIdentity

@@ -280,6 +280,14 @@ defmodule PocketCfoV2.Accounts do
   end
 
   @doc """
+  Grants or revokes the admin flag (operator tools like LiveDashboard).
+  Only for seeds and release tasks; there is no form for it.
+  """
+  def set_admin(%User{} = user, admin?) when is_boolean(admin?) do
+    user |> Ecto.Changeset.change(admin: admin?) |> Repo.update()
+  end
+
+  @doc """
   Removes one of the user's external identities. The email link keeps working,
   so the user can never lock themselves out this way.
 

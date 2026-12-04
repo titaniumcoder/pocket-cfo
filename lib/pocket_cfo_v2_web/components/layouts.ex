@@ -46,6 +46,25 @@ defmodule PocketCfoV2Web.Layouts do
 
         <div class="flex-1" />
 
+        <nav id="tools-nav" class="flex items-center gap-1">
+          <.link
+            :if={dev_routes?()}
+            id="nav-mailbox"
+            href="/dev/mailbox"
+            class={tool_link_class()}
+          >
+            <.icon name="hero-inbox-micro" class="size-4" /> Mailbox
+          </.link>
+          <.link
+            :if={dev_routes?() || PocketCfoV2Web.UserAuth.admin?(@current_scope)}
+            id="nav-dashboard"
+            href={~p"/admin/dashboard"}
+            class={tool_link_class()}
+          >
+            <.icon name="hero-chart-bar-micro" class="size-4" /> Dashboard
+          </.link>
+        </nav>
+
         <.theme_toggle />
 
         <div :if={@current_scope} id="user-menu" class="flex items-center gap-1">
@@ -80,6 +99,16 @@ defmodule PocketCfoV2Web.Layouts do
 
     <.flash_group flash={@flash} />
     """
+  end
+
+  # Dev-only tools (mailbox) appear when the dev routes are compiled in.
+  defp dev_routes?, do: Application.get_env(:pocket_cfo_v2, :dev_routes, false)
+
+  defp tool_link_class do
+    [
+      "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium uppercase",
+      "tracking-[0.06em] text-muted transition hover:bg-well hover:text-ink"
+    ]
   end
 
   @doc """

@@ -231,6 +231,21 @@ defmodule PocketCfoV2Web.UserAuth do
     end
   end
 
+  def on_mount(:require_admin, _params, session, socket) do
+    socket = mount_current_scope(socket, session)
+
+    if admin?(socket.assigns.current_scope) do
+      {:cont, socket}
+    else
+      socket =
+        socket
+        |> Phoenix.LiveView.put_flash(:error, "You are not allowed to access this page.")
+        |> Phoenix.LiveView.redirect(to: ~p"/")
+
+      {:halt, socket}
+    end
+  end
+
   def on_mount(:require_sudo_mode, _params, session, socket) do
     socket = mount_current_scope(socket, session)
 
@@ -279,6 +294,24 @@ defmodule PocketCfoV2Web.UserAuth do
       |> halt()
     end
   end
+
+  @doc """
+  Plug for routes that only admins may use (after `require_authenticated_user`).
+  """
+  def require_admin_user(conn, _opts) do
+    if admin?(conn.assigns.current_scope) do
+      conn
+    else
+      conn
+      |> put_flash(:error, "You are not allowed to access this page.")
+      |> redirect(to: ~p"/")
+      |> halt()
+    end
+  end
+
+  @doc "Whether the scope belongs to an admin user."
+  def admin?(%Scope{user: %Accounts.User{admin: true}}), do: true
+  def admin?(_scope), do: false
 
   defp maybe_store_return_to(%{method: "GET"} = conn) do
     put_session(conn, :user_return_to, current_path(conn))

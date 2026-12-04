@@ -1,6 +1,7 @@
 [tools]
 elixir = "latest"
 erlang = "latest"
+neonctl = "latest"
 
 [env]
 # Load .env (gitignored) into every shell and mix run in this directory.

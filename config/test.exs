@@ -1,8 +1,5 @@
 import Config
 
-# Only in tests, remove the complexity from the password hashing algorithm
-config :bcrypt_elixir, :log_rounds, 1
-
 # Configure your database
 #
 # The MIX_TEST_PARTITION environment variable can be used
@@ -42,3 +39,20 @@ config :phoenix_live_view,
 # Sort query params output of verified routes for robust url comparisons
 config :phoenix,
   sort_verified_routes_query_params: true
+
+# OAuth in tests: GitHub's endpoints are answered by Req.Test stubs.
+config :pocket_cfo_v2, :oauth_providers,
+  github: [
+    strategy: Assent.Strategy.Github,
+    client_id: "test-client-id",
+    client_secret: "test-client-secret",
+    allowed_logins: ["octocat"],
+    http_adapter: {Assent.HTTPAdapter.Req, plug: {Req.Test, PocketCfoV2Web.OAuthStub}}
+  ]
+
+# Requesty / OpenAI-compatible LLM calls in tests go to a Req.Test stub.
+config :pocket_cfo_v2, PocketCfoV2.LLM,
+  base_url: "https://llm.test/v1",
+  api_key: "test-key",
+  model: "test-model",
+  req_options: [plug: {Req.Test, PocketCfoV2.LLM}]

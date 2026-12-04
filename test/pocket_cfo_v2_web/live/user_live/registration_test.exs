@@ -4,9 +4,12 @@ defmodule PocketCfoV2Web.UserLive.RegistrationTest do
   import Phoenix.LiveViewTest
   import PocketCfoV2.AccountsFixtures
 
+  # Registration is kept in code but its route is switched off (see router.ex).
+  @moduletag skip: "registration route disabled"
+
   describe "Registration page" do
     test "renders registration page", %{conn: conn} do
-      {:ok, _lv, html} = live(conn, ~p"/users/register")
+      {:ok, _lv, html} = live(conn, "/users/register")
 
       assert html =~ "Register"
       assert html =~ "Log in"
@@ -16,14 +19,14 @@ defmodule PocketCfoV2Web.UserLive.RegistrationTest do
       result =
         conn
         |> log_in_user(user_fixture())
-        |> live(~p"/users/register")
+        |> live("/users/register")
         |> follow_redirect(conn, ~p"/")
 
       assert {:ok, _conn} = result
     end
 
     test "renders errors for invalid data", %{conn: conn} do
-      {:ok, lv, _html} = live(conn, ~p"/users/register")
+      {:ok, lv, _html} = live(conn, "/users/register")
 
       result =
         lv
@@ -37,7 +40,7 @@ defmodule PocketCfoV2Web.UserLive.RegistrationTest do
 
   describe "register user" do
     test "creates account but does not log in", %{conn: conn} do
-      {:ok, lv, _html} = live(conn, ~p"/users/register")
+      {:ok, lv, _html} = live(conn, "/users/register")
 
       email = unique_user_email()
       form = form(lv, "#registration_form", user: valid_user_attributes(email: email))
@@ -51,7 +54,7 @@ defmodule PocketCfoV2Web.UserLive.RegistrationTest do
     end
 
     test "renders errors for duplicated email", %{conn: conn} do
-      {:ok, lv, _html} = live(conn, ~p"/users/register")
+      {:ok, lv, _html} = live(conn, "/users/register")
 
       user = user_fixture(%{email: "test@email.com"})
 
@@ -68,7 +71,7 @@ defmodule PocketCfoV2Web.UserLive.RegistrationTest do
 
   describe "registration navigation" do
     test "redirects to login page when the Log in button is clicked", %{conn: conn} do
-      {:ok, lv, _html} = live(conn, ~p"/users/register")
+      {:ok, lv, _html} = live(conn, "/users/register")
 
       {:ok, _login_live, login_html} =
         lv

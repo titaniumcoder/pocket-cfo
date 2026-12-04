@@ -4,7 +4,7 @@ defmodule PocketCfoV2.AccountsTest do
   alias PocketCfoV2.Accounts
 
   import PocketCfoV2.AccountsFixtures
-  alias PocketCfoV2.Accounts.{User, UserToken}
+  alias PocketCfoV2.Accounts.{User, UserIdentity, UserToken}
 
   describe "get_user_by_email/1" do
     test "does not return the user if the email does not exist" do
@@ -14,24 +14,6 @@ defmodule PocketCfoV2.AccountsTest do
     test "returns the user if the email exists" do
       %{id: id} = user = user_fixture()
       assert %User{id: ^id} = Accounts.get_user_by_email(user.email)
-    end
-  end
-
-  describe "get_user_by_email_and_password/2" do
-    test "does not return the user if the email does not exist" do
-      refute Accounts.get_user_by_email_and_password("unknown@example.com", "hello world!")
-    end
-
-    test "does not return the user if the password is not valid" do
-      user = user_fixture() |> set_password()
-      refute Accounts.get_user_by_email_and_password(user.email, "invalid")
-    end
-
-    test "returns the user if the email and password are valid" do
-      %{id: id} = user = user_fixture() |> set_password()
-
-      assert %User{id: ^id} =
-               Accounts.get_user_by_email_and_password(user.email, valid_user_password())
     end
   end
 
@@ -81,9 +63,7 @@ defmodule PocketCfoV2.AccountsTest do
       email = unique_user_email()
       {:ok, user} = Accounts.register_user(valid_user_attributes(email: email))
       assert user.email == email
-      assert is_nil(user.hashed_password)
       assert is_nil(user.confirmed_at)
-      assert is_nil(user.password)
     end
   end
 
@@ -177,78 +157,6 @@ defmodule PocketCfoV2.AccountsTest do
 
       assert Repo.get!(User, user.id).email == user.email
       assert Repo.get_by(UserToken, user_id: user.id)
-    end
-  end
-
-  describe "change_user_password/3" do
-    test "returns a user changeset" do
-      assert %Ecto.Changeset{} = changeset = Accounts.change_user_password(%User{})
-      assert changeset.required == [:password]
-    end
-
-    test "allows fields to be set" do
-      changeset =
-        Accounts.change_user_password(
-          %User{},
-          %{
-            "password" => "new valid password"
-          },
-          hash_password: false
-        )
-
-      assert changeset.valid?
-      assert get_change(changeset, :password) == "new valid password"
-      assert is_nil(get_change(changeset, :hashed_password))
-    end
-  end
-
-  describe "update_user_password/2" do
-    setup do
-      %{user: user_fixture()}
-    end
-
-    test "validates password", %{user: user} do
-      {:error, changeset} =
-        Accounts.update_user_password(user, %{
-          password: "not valid",
-          password_confirmation: "another"
-        })
-
-      assert %{
-               password: ["should be at least 12 character(s)"],
-               password_confirmation: ["does not match password"]
-             } = errors_on(changeset)
-    end
-
-    test "validates maximum values for password for security", %{user: user} do
-      too_long = String.duplicate("db", 100)
-
-      {:error, changeset} =
-        Accounts.update_user_password(user, %{password: too_long})
-
-      assert "should be at most 72 character(s)" in errors_on(changeset).password
-    end
-
-    test "updates the password", %{user: user} do
-      {:ok, {user, expired_tokens}} =
-        Accounts.update_user_password(user, %{
-          password: "new valid password"
-        })
-
-      assert expired_tokens == []
-      assert is_nil(user.password)
-      assert Accounts.get_user_by_email_and_password(user.email, "new valid password")
-    end
-
-    test "deletes all tokens for the given user", %{user: user} do
-      _ = Accounts.generate_user_session_token(user)
-
-      {:ok, {_, _}} =
-        Accounts.update_user_password(user, %{
-          password: "new valid password"
-        })
-
-      refute Repo.get_by(UserToken, user_id: user.id)
     end
   end
 
@@ -349,16 +257,6 @@ defmodule PocketCfoV2.AccountsTest do
       # one time use only
       assert {:error, :not_found} = Accounts.login_user_by_magic_link(encoded_token)
     end
-
-    test "raises when unconfirmed user has password set" do
-      user = unconfirmed_user_fixture()
-      {1, nil} = Repo.update_all(User, set: [hashed_password: "hashed"])
-      {encoded_token, _hashed_token} = generate_user_magic_link_token(user)
-
-      assert_raise RuntimeError, ~r/magic link log in is not allowed/, fn ->
-        Accounts.login_user_by_magic_link(encoded_token)
-      end
-    end
   end
 
   describe "delete_user_session_token/1" do
@@ -389,9 +287,69 @@ defmodule PocketCfoV2.AccountsTest do
     end
   end
 
-  describe "inspect/2 for the User module" do
-    test "does not include password" do
-      refute inspect(%User{password: "123456"}) =~ "password: \"123456\""
+  describe "upsert_user_from_identity/2" do
+    defp github_attrs(attrs \\ %{}) do
+      Enum.into(attrs, %{
+        provider_uid: 4242,
+        login: "octocat",
+        email: unique_user_email(),
+        email_verified: true,
+        name: "The Octocat",
+        avatar_url: "https://avatars.example.com/u/4242"
+      })
+    end
+
+    test "creates a confirmed user and identity on first login" do
+      attrs = github_attrs()
+      assert {:ok, %User{} = user} = Accounts.upsert_user_from_identity("github", attrs)
+
+      assert user.email == attrs.email
+      assert user.name == "The Octocat"
+      assert user.confirmed_at
+
+      assert [%UserIdentity{provider: "github", provider_uid: "4242", login: "octocat"}] =
+               Accounts.list_user_identities(user)
+    end
+
+    test "reuses the user on the next login and refreshes the profile" do
+      attrs = github_attrs()
+      {:ok, user} = Accounts.upsert_user_from_identity("github", attrs)
+
+      {:ok, again} =
+        Accounts.upsert_user_from_identity("github", %{
+          attrs
+          | login: "octo-renamed",
+            name: "New Name",
+            email: "changed@example.com"
+        })
+
+      assert again.id == user.id
+      assert again.name == "New Name"
+      # the account email is only changed through settings, not by the provider
+      assert again.email == attrs.email
+      assert [%UserIdentity{login: "octo-renamed"}] = Accounts.list_user_identities(again)
+    end
+
+    test "links to an existing user with the same verified email" do
+      existing = unconfirmed_user_fixture()
+
+      {:ok, user} =
+        Accounts.upsert_user_from_identity("github", github_attrs(email: existing.email))
+
+      assert user.id == existing.id
+      assert user.confirmed_at
+    end
+
+    test "does not link or create by an unverified email" do
+      existing = user_fixture()
+
+      assert {:error, :no_verified_email} =
+               Accounts.upsert_user_from_identity(
+                 "github",
+                 github_attrs(email: existing.email, email_verified: false)
+               )
+
+      assert Accounts.list_user_identities(existing) == []
     end
   end
 end

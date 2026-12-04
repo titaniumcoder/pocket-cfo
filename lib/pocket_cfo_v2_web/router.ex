@@ -18,7 +18,7 @@ defmodule PocketCfoV2Web.Router do
   end
 
   scope "/", PocketCfoV2Web do
-    pipe_through :browser
+    pipe_through [:browser, :require_authenticated_user]
 
     get "/", PageController, :home
   end
@@ -55,8 +55,6 @@ defmodule PocketCfoV2Web.Router do
       live "/users/settings", UserLive.Settings, :edit
       live "/users/settings/confirm-email/:token", UserLive.Settings, :confirm_email
     end
-
-    post "/users/update-password", UserSessionController, :update_password
   end
 
   scope "/", PocketCfoV2Web do
@@ -64,12 +62,17 @@ defmodule PocketCfoV2Web.Router do
 
     live_session :current_user,
       on_mount: [{PocketCfoV2Web.UserAuth, :mount_current_scope}] do
-      live "/users/register", UserLive.Registration, :new
+      # Registration is kept in code for later but switched off: accounts are
+      # created by an allowed GitHub login or by priv/repo/seeds.exs.
+      # live "/users/register", UserLive.Registration, :new
       live "/users/log-in", UserLive.Login, :new
       live "/users/log-in/:token", UserLive.Confirmation, :new
     end
 
     post "/users/log-in", UserSessionController, :create
     delete "/users/log-out", UserSessionController, :delete
+
+    get "/auth/:provider", OAuthController, :request
+    get "/auth/:provider/callback", OAuthController, :callback
   end
 end

@@ -6,7 +6,8 @@ defmodule PocketCfoV2.Repo.Migrations.CreateUsersAuthTables do
 
     create table(:users) do
       add :email, :citext, null: false
-      add :hashed_password, :string
+      add :name, :string
+      add :avatar_url, :string
       add :confirmed_at, :utc_datetime
 
       timestamps(type: :utc_datetime)
@@ -26,5 +27,18 @@ defmodule PocketCfoV2.Repo.Migrations.CreateUsersAuthTables do
 
     create index(:users_tokens, [:user_id])
     create unique_index(:users_tokens, [:context, :token])
+
+    # One row per external login (GitHub today, more providers later).
+    create table(:user_identities) do
+      add :user_id, references(:users, on_delete: :delete_all), null: false
+      add :provider, :string, null: false
+      add :provider_uid, :string, null: false
+      add :login, :string
+
+      timestamps(type: :utc_datetime)
+    end
+
+    create index(:user_identities, [:user_id])
+    create unique_index(:user_identities, [:provider, :provider_uid])
   end
 end

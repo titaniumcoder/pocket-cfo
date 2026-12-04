@@ -40,7 +40,8 @@ defmodule PocketCfoV2.MixProject do
   # Type `mix help deps` for examples and options.
   defp deps do
     [
-      {:bcrypt_elixir, "~> 3.0"},
+      {:assent, "~> 0.4"},
+      {:gen_smtp, "~> 1.0"},
       {:tidewave, "~> 0.9", only: [:dev]},
       {:phoenix, "~> 1.8.17"},
       {:phoenix_ecto, "~> 4.5"},
@@ -57,13 +58,6 @@ defmodule PocketCfoV2.MixProject do
        github: "tailwindlabs/heroicons",
        tag: "v2.2.0",
        sparse: "optimized",
-       app: false,
-       compile: false,
-       depth: 1},
-      {:daisyui,
-       github: "saadeghi/daisyui",
-       tag: "v5.5.20",
-       sparse: "packages/bundle",
        app: false,
        compile: false,
        depth: 1},

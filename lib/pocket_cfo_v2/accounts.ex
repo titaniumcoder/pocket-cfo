@@ -6,7 +6,7 @@ defmodule PocketCfoV2.Accounts do
   import Ecto.Query, warn: false
   alias PocketCfoV2.Repo
 
-  alias PocketCfoV2.Accounts.{User, UserToken, UserNotifier}
+  alias PocketCfoV2.Accounts.{User, UserIdentity, UserToken, UserNotifier}
 
   ## Database getters
 
@@ -24,24 +24,6 @@ defmodule PocketCfoV2.Accounts do
   """
   def get_user_by_email(email) when is_binary(email) do
     Repo.get_by(User, email: email)
-  end
-
-  @doc """
-  Gets a user by email and password.
-
-  ## Examples
-
-      iex> get_user_by_email_and_password("foo@example.com", "correct_password")
-      %User{}
-
-      iex> get_user_by_email_and_password("foo@example.com", "invalid_password")
-      nil
-
-  """
-  def get_user_by_email_and_password(email, password)
-      when is_binary(email) and is_binary(password) do
-    user = Repo.get_by(User, email: email)
-    if User.valid_password?(user, password), do: user
   end
 
   @doc """
@@ -132,39 +114,82 @@ defmodule PocketCfoV2.Accounts do
     end)
   end
 
+  ## External identities (OAuth)
+
   @doc """
-  Returns an `%Ecto.Changeset{}` for changing the user password.
+  Finds or creates the user behind an external login and refreshes its profile.
 
-  See `PocketCfoV2.Accounts.User.password_changeset/3` for a list of supported options.
+  `attrs` carries what the provider reported:
 
-  ## Examples
+    * `:provider_uid` (required) - the provider's stable user id
+    * `:login` - the handle, e.g. the GitHub username
+    * `:email` - the primary email, used only when `:email_verified` is true
+    * `:email_verified` - whether the provider verified that email
+    * `:name`, `:avatar_url` - profile fields
 
-      iex> change_user_password(user)
-      %Ecto.Changeset{data: %User{}}
+  Lookup order:
 
+    1. an identity with this provider and uid: that user;
+    2. otherwise a user with the same (verified) email: the identity is
+       linked to it, so magic-link and GitHub logins share one account;
+    3. otherwise a new, already confirmed user with that email.
+
+  Returns `{:ok, user}`, or `{:error, :no_verified_email}` when a new
+  account would be needed but the provider gave no verified email.
   """
-  def change_user_password(user, attrs \\ %{}, opts \\ []) do
-    User.password_changeset(user, attrs, opts)
+  def upsert_user_from_identity(provider, attrs) when is_binary(provider) do
+    attrs = Map.new(attrs)
+    uid = to_string(Map.fetch!(attrs, :provider_uid))
+    identity_attrs = %{provider: provider, provider_uid: uid, login: attrs[:login]}
+    profile = Map.take(attrs, [:name, :avatar_url])
+    email = if attrs[:email_verified], do: attrs[:email]
+
+    Repo.transact(fn ->
+      identity =
+        UserIdentity
+        |> Repo.get_by(provider: provider, provider_uid: uid)
+        |> Repo.preload(:user)
+
+      with {:ok, user} <- find_or_create_identity_user(identity, email),
+           {:ok, _identity} <- put_identity(identity, user, identity_attrs),
+           {:ok, user} <- user |> User.profile_changeset(profile) |> Repo.update() do
+        {:ok, user}
+      end
+    end)
   end
 
   @doc """
-  Updates the user password.
-
-  Returns a tuple with the updated user, as well as a list of expired tokens.
-
-  ## Examples
-
-      iex> update_user_password(user, %{password: ...})
-      {:ok, {%User{}, [...]}}
-
-      iex> update_user_password(user, %{password: "too short"})
-      {:error, %Ecto.Changeset{}}
-
+  Lists the external identities linked to a user.
   """
-  def update_user_password(user, attrs) do
-    user
-    |> User.password_changeset(attrs)
-    |> update_user_and_delete_all_tokens()
+  def list_user_identities(%User{id: user_id}) do
+    Repo.all(from i in UserIdentity, where: i.user_id == ^user_id, order_by: i.provider)
+  end
+
+  defp find_or_create_identity_user(%UserIdentity{user: user}, _email), do: {:ok, user}
+  defp find_or_create_identity_user(nil, nil), do: {:error, :no_verified_email}
+
+  defp find_or_create_identity_user(nil, email) do
+    case get_user_by_email(email) do
+      %User{confirmed_at: nil} = user ->
+        user |> User.confirm_changeset() |> Repo.update()
+
+      %User{} = user ->
+        {:ok, user}
+
+      nil ->
+        %User{}
+        |> User.email_changeset(%{email: email})
+        |> User.confirm_changeset()
+        |> Repo.insert()
+    end
+  end
+
+  defp put_identity(nil, user, attrs) do
+    %UserIdentity{user_id: user.id} |> UserIdentity.changeset(attrs) |> Repo.insert()
+  end
+
+  defp put_identity(%UserIdentity{} = identity, _user, attrs) do
+    identity |> UserIdentity.changeset(attrs) |> Repo.update()
   end
 
   ## Session
@@ -208,30 +233,16 @@ defmodule PocketCfoV2.Accounts do
   1. The user has already confirmed their email. They are logged in
      and the magic link is expired.
 
-  2. The user has not confirmed their email and no password is set.
-     In this case, the user gets confirmed, logged in, and all tokens -
-     including session ones - are expired. In theory, no other tokens
-     exist but we delete all of them for best security practices.
-
-  3. The user has not confirmed their email but a password is set.
-     This cannot happen in the default implementation but may be the
-     source of security pitfalls. See the "Mixing magic link and password registration" section of
-     `mix help phx.gen.auth`.
+  2. The user has not confirmed their email. The user gets confirmed,
+     logged in, and all tokens - including session ones - are expired.
+     In theory, no other tokens exist but we delete all of them for best
+     security practices. (There are no passwords in this app, so the
+     generator's "unconfirmed user with a password" case cannot occur.)
   """
   def login_user_by_magic_link(token) do
     {:ok, query} = UserToken.verify_magic_link_token_query(token)
 
     case Repo.one(query) do
-      # Prevent session fixation attacks by disallowing magic links for unconfirmed users with password
-      {%User{confirmed_at: nil, hashed_password: hash}, _token} when not is_nil(hash) ->
-        raise """
-        magic link log in is not allowed for unconfirmed users with a password set!
-
-        This cannot happen with the default implementation, which indicates that you
-        might have adapted the code to a different use case. Please make sure to read the
-        "Mixing magic link and password registration" section of `mix help phx.gen.auth`.
-        """
-
       {%User{confirmed_at: nil} = user, _token} ->
         user
         |> User.confirm_changeset()

@@ -23,6 +23,38 @@ end
 config :pocket_cfo_v2, PocketCfoV2Web.Endpoint,
   http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
+# Values from the environment (in dev loaded from .env by mise).
+env_list = fn name ->
+  (System.get_env(name) || "")
+  |> String.split(",", trim: true)
+  |> Enum.map(&String.trim/1)
+  |> Enum.reject(&(&1 == ""))
+end
+
+if config_env() != :test do
+  config :pocket_cfo_v2, :oauth_providers,
+    github: [
+      strategy: Assent.Strategy.Github,
+      client_id: System.get_env("GITHUB_CLIENT_ID"),
+      client_secret: System.get_env("GITHUB_CLIENT_SECRET"),
+      allowed_logins: env_list.("GITHUB_ALLOWED_LOGINS")
+    ]
+
+  config :pocket_cfo_v2, PocketCfoV2.LLM,
+    base_url: System.get_env("OPENAI_BASE_URL", "https://router.eu.requesty.ai/v1"),
+    api_key: System.get_env("OPENAI_API_KEY"),
+    model: System.get_env("OPENAI_MODEL")
+
+  # Amazon SES settings; the prod mailer uses them, and `mix pocket.smoke`
+  # uses them in dev to send one real test mail.
+  config :pocket_cfo_v2, :ses,
+    region: System.get_env("AWS_REGION", "eu-central-1"),
+    access_key: System.get_env("AWS_ACCESS_KEY_ID"),
+    secret: System.get_env("AWS_SECRET_ACCESS_KEY")
+
+  config :pocket_cfo_v2, :mail_from, System.get_env("SES_FROM_EMAIL", "noreply@titaniumcoder.com")
+end
+
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
   config :pocket_cfo_v2, PocketCfoV2Web.Endpoint,
@@ -69,6 +101,16 @@ if config_env() == :prod do
       environment variable SECRET_KEY_BASE is missing.
       You can generate one by calling: mix phx.gen.secret
       """
+
+  for name <- ~w(GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY) do
+    System.get_env(name) || raise "environment variable #{name} is missing."
+  end
+
+  config :pocket_cfo_v2, PocketCfoV2.Mailer,
+    adapter: Swoosh.Adapters.AmazonSES,
+    region: System.get_env("AWS_REGION", "eu-central-1"),
+    access_key: System.fetch_env!("AWS_ACCESS_KEY_ID"),
+    secret: System.fetch_env!("AWS_SECRET_ACCESS_KEY")
 
   host = System.get_env("PHX_HOST") || "example.com"
 

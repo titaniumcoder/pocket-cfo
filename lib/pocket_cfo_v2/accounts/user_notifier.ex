@@ -9,7 +9,9 @@ defmodule PocketCfoV2.Accounts.UserNotifier do
     email =
       new()
       |> to(recipient)
-      |> from({"PocketCfoV2", "contact@example.com"})
+      |> from(
+        {"Pocket CFO", Application.get_env(:pocket_cfo_v2, :mail_from, "noreply@example.com")}
+      )
       |> subject(subject)
       |> text_body(body)
 

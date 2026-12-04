@@ -35,37 +35,47 @@ defmodule PocketCfoV2Web.Layouts do
 
   def app(assigns) do
     ~H"""
-    <header class="navbar px-4 sm:px-6 lg:px-8">
-      <div class="flex-1">
-        <a href="/" class="flex-1 flex w-fit items-center gap-2">
-          <img src={~p"/images/logo.svg"} width="36" />
-          <span class="text-sm font-semibold">v{Application.spec(:phoenix, :vsn)}</span>
-        </a>
-      </div>
-      <div class="flex-none">
-        <ul class="flex px-1 space-x-4 items-center">
-          <li>
-            <a href="https://phoenixframework.org/" class="btn btn-ghost">Website</a>
-          </li>
-          <li>
-            <a href="https://github.com/phoenixframework/phoenix" class="btn btn-ghost">GitHub</a>
-          </li>
-          <li>
-            <.theme_toggle />
-          </li>
-          <li>
-            <a href="https://phoenix.hexdocs.pm/overview.html" class="btn btn-primary">
-              Get Started <span aria-hidden="true">&rarr;</span>
-            </a>
-          </li>
-        </ul>
+    <header class="border-b border-hairline bg-surface/80 backdrop-blur supports-[backdrop-filter]:bg-surface/70 sticky top-0 z-40">
+      <div class="mx-auto flex h-14 max-w-[1240px] items-center gap-4 px-5">
+        <.link navigate={~p"/"} class="flex items-center gap-2 font-bold tracking-tight text-ink">
+          <span class="grid size-7 place-items-center rounded-lg bg-primary text-on-primary text-xs">
+            CFO
+          </span>
+          <span>Pocket CFO</span>
+        </.link>
+
+        <div class="flex-1" />
+
+        <.theme_toggle />
+
+        <div :if={@current_scope} id="user-menu" class="flex items-center gap-1">
+          <.link
+            navigate={~p"/users/settings"}
+            class="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm text-muted transition hover:bg-well hover:text-ink"
+          >
+            <img
+              :if={@current_scope.user.avatar_url}
+              src={@current_scope.user.avatar_url}
+              alt=""
+              class="size-7 rounded-full"
+            />
+            <.icon :if={!@current_scope.user.avatar_url} name="hero-user-circle" class="size-7" />
+            <span class="hidden sm:inline">{@current_scope.user.name || @current_scope.user.email}</span>
+          </.link>
+          <.link
+            id="log-out"
+            href={~p"/users/log-out"}
+            method="delete"
+            class="rounded-field px-3 py-1.5 text-sm font-medium text-muted transition hover:bg-well hover:text-ink"
+          >
+            Log out
+          </.link>
+        </div>
       </div>
     </header>
 
-    <main class="px-4 py-20 sm:px-6 lg:px-8">
-      <div class="mx-auto max-w-2xl space-y-4">
-        {render_slot(@inner_block)}
-      </div>
+    <main class="mx-auto max-w-[1240px] px-5 py-8">
+      {render_slot(@inner_block)}
     </main>
 
     <.flash_group flash={@flash} />
@@ -128,31 +138,24 @@ defmodule PocketCfoV2Web.Layouts do
   """
   def theme_toggle(assigns) do
     ~H"""
-    <div class="card relative flex flex-row items-center border-2 border-base-300 bg-base-300 rounded-full">
-      <div class="absolute w-1/3 h-full rounded-full border-1 border-base-200 bg-base-100 brightness-200 left-0 [[data-theme=light]_&]:left-1/3 [[data-theme=dark]_&]:left-2/3 [[data-theme-source=system]_&]:!left-0 transition-[left]" />
+    <div class="relative flex items-center rounded-full border border-hairline bg-well p-0.5">
+      <div class="absolute inset-y-0.5 left-0.5 w-7 rounded-full bg-surface shadow-sm transition-[left] duration-150 [[data-theme=light]_&]:left-[1.875rem] [[data-theme=dark]_&]:left-[3.625rem] [[data-theme-source=system]_&]:!left-0.5" />
 
       <button
-        class="flex p-2 cursor-pointer w-1/3"
+        :for={
+          {theme, icon} <- [
+            system: "hero-computer-desktop-micro",
+            light: "hero-sun-micro",
+            dark: "hero-moon-micro"
+          ]
+        }
+        type="button"
+        class="relative grid size-7 cursor-pointer place-items-center text-muted hover:text-ink"
         phx-click={JS.dispatch("phx:set-theme")}
-        data-phx-theme="system"
+        data-phx-theme={theme}
+        aria-label={"#{theme} theme"}
       >
-        <.icon name="hero-computer-desktop-micro" class="size-4 opacity-75 hover:opacity-100" />
-      </button>
-
-      <button
-        class="flex p-2 cursor-pointer w-1/3"
-        phx-click={JS.dispatch("phx:set-theme")}
-        data-phx-theme="light"
-      >
-        <.icon name="hero-sun-micro" class="size-4 opacity-75 hover:opacity-100" />
-      </button>
-
-      <button
-        class="flex p-2 cursor-pointer w-1/3"
-        phx-click={JS.dispatch("phx:set-theme")}
-        data-phx-theme="dark"
-      >
-        <.icon name="hero-moon-micro" class="size-4 opacity-75 hover:opacity-100" />
+        <.icon name={icon} class="size-4" />
       </button>
     </div>
     """

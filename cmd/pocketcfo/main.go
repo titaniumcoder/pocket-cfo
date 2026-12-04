@@ -48,6 +48,7 @@ type server struct {
 	draftCommits sync.Mutex
 	inbound      *inboundDesk
 	sendMail     func(ctx context.Context, m mail.Message) error
+	previews     *previewLedger
 
 	tracker    *tracker.Tracker
 	togglTrack *tracker.Toggl
@@ -183,6 +184,8 @@ func main() {
 		log.Printf("pocketcfo: timesheets arrive by mail through %s, from %s", cfg.inboundTopicArn, strings.Join(cfg.inboundSenders, ", "))
 	}
 	s.resumeUnfinishedUploads()
+	s.previews = openPreviewLedger(cfg)
+	s.announcePreviewsInTheBackground()
 
 	warmCtx, stopWarming := context.WithCancel(context.Background())
 	defer stopWarming()

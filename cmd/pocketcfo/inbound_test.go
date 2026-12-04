@@ -164,6 +164,19 @@ func (d *mailDesk) waitForMail() mail.Message {
 	return mail.Message{}
 }
 
+func (d *mailDesk) waitForSheet() sheetJob {
+	d.t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		if jobs := d.s.sheets.list(); len(jobs) == 1 && jobs[0].Done {
+			return jobs[0]
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	d.t.Fatal("the sheet was not finished")
+	return sheetJob{}
+}
+
 func (d *mailDesk) sentCount() int {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -177,7 +190,7 @@ func mailWithAttachment(name, content string) string {
 		base64.StdEncoding.EncodeToString([]byte(content)) + "\r\n--b--\r\n"
 }
 
-func TestAClearSheetByMailIsCommittedAsADraftAndTheOwnerIsTold(t *testing.T) {
+func TestAClearSheetByMailIsCommittedAsADraftWithoutANoteBeforeItsPreview(t *testing.T) {
 	d := inboundServer(t)
 	repo := &repoStub{invoices: []string{"INV-0000000001.json", "INV-0000000002.json"}}
 	repo.serve(t, d.s)
@@ -186,42 +199,34 @@ func TestAClearSheetByMailIsCommittedAsADraftAndTheOwnerIsTold(t *testing.T) {
 	if w := d.arrive("ses-1", ownerAddress, "Rico <"+ownerAddress+">", mailWithAttachment("november.pdf", "%PDF-1.4")); w.Code != http.StatusNoContent {
 		t.Fatalf("POST /inbound/ses = %d %s", w.Code, w.Body)
 	}
-	note := d.waitForMail()
+	job := d.waitForSheet()
 	if len(repo.puts) != 1 || repo.puts[0].Path != "data/invoices/INV-0000000003.json" || !strings.Contains(repo.puts[0].Body, `"status": "draft"`) {
 		t.Fatalf("puts = %+v", repo.puts)
 	}
 	if strings.Contains(repo.puts[0].Message, ownerAddress) {
 		t.Errorf("the commit message carries the sender's address: %q", repo.puts[0].Message)
 	}
-	if note.To[0] != ownerAddress || note.From != "noreply@example.com" || len(note.Cc)+len(note.Bcc) != 0 {
-		t.Errorf("the note went to %v from %s", note.Recipients(), note.From)
+	if job.By != "mail "+ownerAddress || job.Outcome.Number != "INV-0000000003" {
+		t.Errorf("job = %+v", job)
 	}
-	for _, want := range []string{"INV-0000000003 drafted", "136.00 h"} {
-		if !strings.Contains(note.Subject, want) {
-			t.Errorf("subject %q misses %q", note.Subject, want)
-		}
-	}
-	if !strings.Contains(note.Body, "/invoicing/drafts/INV-0000000003") || strings.Contains(note.Body, "Check these") {
-		t.Errorf("body:\n%s", note.Body)
-	}
-	if jobs := d.s.sheets.list(); len(jobs) != 1 || jobs[0].By != "mail "+ownerAddress {
-		t.Errorf("jobs = %+v", jobs)
+	if n := d.sentCount(); n != 0 {
+		t.Errorf("%d notes were sent; a drafted sheet is announced by its preview mail alone", n)
 	}
 }
 
-func TestASheetWithADoubtIsCommittedAndTheNoteNamesTheDoubt(t *testing.T) {
+func TestASheetWithADoubtIsCommittedWithTheDoubtForThePreviewMail(t *testing.T) {
 	d := inboundServer(t)
 	repo := &repoStub{invoices: []string{"INV-0000000001.json", "INV-0000000002.json"}}
 	repo.serve(t, d.s)
 	d.s.llm, _ = sequenceParserStub(t, timesheetAnswer, titleTurn)
 
 	d.arrive("ses-2", ownerAddress, ownerAddress, mailWithAttachment("november.pdf", "%PDF-1.4"))
-	note := d.waitForMail()
+	d.waitForSheet()
 	if len(repo.puts) != 1 || !strings.Contains(repo.puts[0].Body, "could be an 8") {
 		t.Fatalf("puts = %+v", repo.puts)
 	}
-	if !strings.Contains(note.Subject, "drafted") || !strings.Contains(note.Body, "Check these") || !strings.Contains(note.Body, "could be an 8") {
-		t.Errorf("note:\n%s\n%s", note.Subject, note.Body)
+	if n := d.sentCount(); n != 0 {
+		t.Errorf("%d notes were sent before the preview", n)
 	}
 }
 

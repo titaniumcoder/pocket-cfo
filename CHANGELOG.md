@@ -8,6 +8,14 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+### Added
+
+- A mail with the draft PDF attached once a draft's preview is live: for a new draft, and again for each change the PDF shows. It goes to `INBOUND_NOTIFY_EMAIL` only, with the client, hours, total, open doubts and the draft's link.
+
+### Changed
+
+- A timesheet drafted from a mail no longer sends an immediate "drafted" note; the preview mail with the PDF is the one notice. A sheet that could not be drafted is still reported at once.
+
 ## [7.1.3] - 2026-12-04
 
 ### Fixed

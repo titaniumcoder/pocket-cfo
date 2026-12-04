@@ -16,7 +16,6 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/titaniumcoder/pocket-cfo/internal/inbound"
 	"github.com/titaniumcoder/pocket-cfo/internal/mail"
-	"github.com/titaniumcoder/pocket-cfo/internal/render"
 )
 
 const (
@@ -243,25 +242,19 @@ func (s *server) tellOwner(ctx context.Context, subject, body string) error {
 }
 
 func (s *server) reportSheet(origin inboundOrigin, name string, o sheetOutcome) {
+	if o.drafted() {
+		log.Printf("inbound: %s drafted as %s; its preview mail follows once the draft PDF is live", name, o.Number)
+		return
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), inboundTimeout)
 	defer cancel()
-	subject, body := s.sheetReport(origin, name, o)
+	subject, body := refusedSheetReport(origin, name, o)
 	if err := s.tellOwner(ctx, subject, body); err != nil {
 		log.Printf("inbound: telling the owner about %s: %v", name, err)
 	}
 }
 
-func (s *server) sheetReport(origin inboundOrigin, name string, o sheetOutcome) (string, string) {
-	if !o.drafted() {
-		return "pocket-cfo: " + name + " was not drafted",
-			fmt.Sprintf("%s from the mail %q was not turned into a draft:\n\n%s\n\nNothing was committed.", name, origin.Subject, o.Refusal)
-	}
-	link := s.cfg.baseURL + "/invoicing/drafts/" + o.Number
-	doubts := ""
-	if len(o.Doubts) > 0 {
-		doubts = "\n\nCheck these against the sheet before you issue:\n- " + strings.Join(o.Doubts, "\n- ")
-	}
-	return fmt.Sprintf("pocket-cfo: %s drafted — %s, %s h", o.Number, o.Client, o.Hours),
-		fmt.Sprintf("%s is committed as a draft from %s.\n\nClient: %s\nTitle: %s\nHours: %s\nTotal: %s %s%s\n\nThe data pipeline renders the draft PDF in a few minutes. Check and edit the draft here, then issue it when it is right:\n\n%s",
-			o.Number, name, o.Client, o.Title, o.Hours, render.FormatAmount(o.Total), o.Currency, doubts, link)
+func refusedSheetReport(origin inboundOrigin, name string, o sheetOutcome) (string, string) {
+	return "pocket-cfo: " + name + " was not drafted",
+		fmt.Sprintf("%s from the mail %q was not turned into a draft:\n\n%s\n\nNothing was committed.", name, origin.Subject, o.Refusal)
 }

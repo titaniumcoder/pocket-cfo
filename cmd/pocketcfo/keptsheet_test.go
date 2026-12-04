@@ -122,7 +122,7 @@ func TestAMailedSheetsDraftRemembersWhereTheMailIsKept(t *testing.T) {
 	repo.serve(t, d.s)
 	d.s.llm, _ = sequenceParserStub(t, cleanSheet, titleTurn)
 	d.arrive("ses-1", ownerAddress, "Rico <"+ownerAddress+">", mailWithAttachment("november.pdf", "%PDF-1.4"))
-	d.waitForMail()
+	d.waitForSheet()
 	var draft struct {
 		Timesheet map[string]string `json:"timesheet"`
 	}

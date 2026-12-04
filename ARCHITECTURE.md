@@ -1480,10 +1480,24 @@ forwarding-noreply@google.com`, and passed on to the owner instead.
 
 **Then the reading.** `internal/inbound` walks the MIME tree, forwarded
 `message/rfc822` parts included, and every attachment §12.1 reads goes through §12.1. A redelivered mail is recognised by its SES message id for as
-long as the machine runs. When a sheet is done the owner gets one mail, at
-`INBOUND_NOTIFY_EMAIL`: the invoice number, client, hours and total, any doubts, and a
-link to the draft's page; or why nothing was drafted. The app sends nothing to anyone
-else from this flow.
+long as the machine runs. A sheet that could not be drafted gets
+one mail to the owner, at `INBOUND_NOTIFY_EMAIL`, saying why. A drafted one gets no mail
+yet: its announcement is the preview mail below, once there is a PDF to look at. The app
+sends nothing to anyone else from this flow.
+
+**Preview mails.** What the owner waits for is not the commit but the draft PDF the data
+pipeline renders, translates and deploys a few minutes later. So the app announces that
+instead: when it starts, which a deploy always makes it do, it mails the owner every draft
+whose `-DRAFT.pdf` is current and new or different since the last such mail, with the PDF
+attached, the client, title, hours, total, open doubts and the draft's link. That covers a
+fresh draft from a sheet and every later version of it (Save, Ask, a hand edit in the data
+repo) alike. "Different" is the render manifest's HTML hash, not the PDF's bytes, since a
+draft re-renders on every run; a change the PDF does not show, such as a settled doubt,
+sends nothing. Which hash was last announced per draft lives in `STATE_DIR/previews.json`,
+so a restart or a wake from auto-stop mails nothing twice; the very first start only
+records the drafts there are. A mail that fails keeps the old hash, so the next start tries
+again. The pipeline makes one request after the deploy, because a deploy can leave an
+auto-stopped machine stopped and the mail would otherwise wait for the next visit.
 
 **Stopping mid-way.** A sheet is read in the half minute after its mail arrives, while
 the request that woke the machine keeps it up. Should the machine stop in exactly that

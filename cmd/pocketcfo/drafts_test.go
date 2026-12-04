@@ -465,7 +465,7 @@ func TestADraftPageLocksWhileTheDataRepoIsAheadOfTheDeployment(t *testing.T) {
 	s.llm, _ = sequenceParserStub(t, travelAdded)
 	withUndeployedCommits(t, s, 2)
 	body := uploadsRequest(t, s, http.MethodGet, "/invoicing/drafts/INV-0000000003", "admin", nil, "").Body.String()
-	for _, want := range []string{"data-draft-deploying", "has 2 commits the app has not deployed yet", `<textarea name="instruction" class="ts-input" rows="2" maxlength="2000" required disabled`, `<button type="submit" class="btn btn-primary" disabled>Save`} {
+	for _, want := range []string{"data-draft-deploying", "has 2 commits the app has not deployed yet", `<textarea name="instruction" form="draft-edit" class="ts-input" rows="2" maxlength="2000" disabled`, `<button type="submit" class="btn btn-primary" disabled>Save`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("the locked page lacks %q", want)
 		}
@@ -562,5 +562,62 @@ func TestAnInstructionOnADraftWithoutATimesheetSaysSo(t *testing.T) {
 	uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/ask", "admin", askForm("basesha", "add the expenses from the sheet"), formType)
 	if len(*prompts) != 1 || !strings.Contains((*prompts)[0], "No timesheet is attached") {
 		t.Errorf("the model was not told there is no sheet: %v", *prompts)
+	}
+}
+
+func askWithEdits(sha, hours, instruction string) *strings.Reader {
+	form := url.Values{
+		"sha": {sha}, "title": {"Example Project / December 2026"},
+		"issue_date": {"2026-12-01"}, "due_date": {"2026-12-15"},
+		"description-0": {"Entwicklung"}, "hours-0": {hours}, "rate-0": {"75.00"},
+		"instruction": {instruction},
+	}
+	return strings.NewReader(form.Encode())
+}
+
+func TestAnInstructionStartsFromTheUnsavedEditsOnThePage(t *testing.T) {
+	s, _ := draftsServer(t, "draft", "the total's 3 could be an 8")
+	var prompts *[]string
+	s.llm, prompts = sequenceParserStub(t, travelAdded)
+	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/ask", "admin", askWithEdits("basesha", "141,5", "add travel costs, 1 × 240"), formType)
+	if w.Code != http.StatusOK {
+		t.Fatalf("POST ask = %d %s", w.Code, w.Body)
+	}
+	if len(*prompts) != 1 || !strings.Contains((*prompts)[0], `141.5`) || !strings.Contains((*prompts)[0], "Example Project / December 2026") {
+		t.Errorf("the model did not get the edits made on the page: %v", *prompts)
+	}
+}
+
+func TestEditsOnThePageAreCommittedEvenWhenTheModelChangesNothing(t *testing.T) {
+	s, _ := draftsServer(t, "draft", "the total's 3 could be an 8")
+	unchanged := strings.Replace(travelAdded, `"message":"Added the travel costs."`, `"changed":false,"message":"There is no sheet to take expenses from."`, 1)
+	s.llm, _ = sequenceParserStub(t, unchanged)
+	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/ask", "admin", askWithEdits("basesha", "141,5", "add the expenses from the sheet"), formType)
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "There is no sheet") {
+		t.Fatalf("POST ask = %d %s", w.Code, w.Body)
+	}
+	if len(githubPuts) != 1 {
+		t.Fatalf("puts = %+v, want the page's edits committed", githubPuts)
+	}
+	var saved invoice.InvoiceJson
+	if err := json.Unmarshal([]byte(githubPuts[0].Body), &saved); err != nil {
+		t.Fatal(err)
+	}
+	if *saved.Lines[0].Quantity != 14150 || saved.Title != "Example Project / December 2026" || len(saved.Doubts) != 1 {
+		t.Errorf("saved %q, %d hundredths, doubts %v", saved.Title, *saved.Lines[0].Quantity, saved.Doubts)
+	}
+}
+
+func TestTheAskBoxSendsTheEditFormAlong(t *testing.T) {
+	s, _ := draftsServer(t, "draft")
+	s.llm, _ = sequenceParserStub(t, travelAdded)
+	body := uploadsRequest(t, s, http.MethodGet, "/invoicing/drafts/INV-0000000003", "admin", nil, "").Body.String()
+	for _, want := range []string{`id="draft-edit"`, `<textarea name="instruction" form="draft-edit"`, `form="draft-edit" formaction="/invoicing/drafts/INV-0000000003/ask"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the page lacks %q", want)
+		}
+	}
+	if strings.Index(body, "Save — commit the draft") > strings.Index(body, `formaction="/invoicing/drafts/INV-0000000003/ask"`) {
+		t.Error("Ask comes before Save, so Enter in a field would ask instead of saving")
 	}
 }

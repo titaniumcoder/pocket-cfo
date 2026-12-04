@@ -283,6 +283,10 @@ func (s *server) handleDraftAsk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	before, _ := json.Marshal(d.inv)
+	if err := applyTheEditsOnThePage(r, d.inv); err != nil {
+		s.renderDraftPage(w, r, d.sess, draftNotice{problem: "Nothing was changed" + unsavedEditsNote(r) + ": " + err.Error(), instruction: instruction}, http.StatusBadRequest)
+		return
+	}
 	out, err := s.llm.Complete(ctx, []llm.Message{
 		{Role: "system", Content: timesheet.InstructPrompt},
 		{Role: "user", Parts: s.instructionParts(ctx, d.inv, instruction)},
@@ -295,7 +299,7 @@ func (s *server) handleDraftAsk(w http.ResponseWriter, r *http.Request) {
 		err = timesheet.ApplyInstructed(d.inv, edited)
 	}
 	if err != nil {
-		s.renderDraftPage(w, r, d.sess, draftNotice{problem: "Nothing was changed: " + err.Error(), instruction: instruction}, http.StatusBadGateway)
+		s.renderDraftPage(w, r, d.sess, draftNotice{problem: "Nothing was changed" + unsavedEditsNote(r) + ": " + err.Error(), instruction: instruction}, http.StatusBadGateway)
 		return
 	}
 	notice := draftNotice{said: strings.TrimSpace(edited.Message), instruction: instruction}
@@ -312,6 +316,29 @@ func (s *server) handleDraftAsk(w http.ResponseWriter, r *http.Request) {
 	}
 	notice.saved, notice.instruction = true, ""
 	s.renderDraftPage(w, r, d.sess, notice, http.StatusOK)
+}
+
+func unsavedEditsNote(r *http.Request) string {
+	if r.Form.Has("title") {
+		return ", and your edits on the page were not saved either"
+	}
+	return ""
+}
+
+func applyTheEditsOnThePage(r *http.Request, inv *invoice.InvoiceJson) error {
+	if !r.Form.Has("title") {
+		return nil
+	}
+	edit, err := draftEditFrom(r)
+	if err != nil {
+		return err
+	}
+	doubts := inv.Doubts
+	if _, err := timesheet.ApplyEdit(inv, edit); err != nil {
+		return err
+	}
+	inv.Doubts = doubts
+	return nil
 }
 
 func (s *server) instructionParts(ctx context.Context, inv *invoice.InvoiceJson, instruction string) []llm.Part {

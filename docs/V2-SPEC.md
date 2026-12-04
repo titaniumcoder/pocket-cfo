@@ -106,7 +106,9 @@ Settings the owner gives once and changes rarely. All per tenant.
 ### CFG-1 · Company profile
 **Goal**: the owner enters the company the invoices are issued by.
 **Behaviour**: legal name, address (line1, line2, postal code, city, country), tax id,
-VAT id, default currency, logo (SVG upload). A settings page; validation as v1 §4.1.
+VAT id, default currency, logo (SVG upload), second invoice language (none by
+default; REF-1). Not asked at registration; set here. A settings page; validation as
+v1 §4.1.
 Invoices **snapshot** these values when drafted, so later edits never change a sent
 document (v1 §4.3 "Snapshots").
 **Done when**: profile saved and shown; incomplete profile blocks drafting with a clear
@@ -150,13 +152,18 @@ shared defaults when the company is set up, then edited by the company.
 **Goal**: every word printed on an invoice comes from a reviewed table, per language.
 **Behaviour**: the invoice languages (de, en, fr, bg) and the label table of v1
 Appendix A, including the first-invoice line text and the stamp words. An admin page
-lists them side by side and allows edits. v1's rule "Bulgarian is always the second
-language" becomes a company setting: **second invoice language** (none, or one
-language), set to bg for the owner.
+lists them side by side and allows edits.
+**Second invoice language** (decided 2026-12-05, owner): v1's "Bulgarian is always the
+second language" is gone. A company may name one second language in company setup
+(CFG-1), default none, since most countries need none (a Bulgarian company picks bg,
+for the Cyrillic text). A client may switch it off or name a different one (CLI-1);
+without a client setting the company's choice applies. An invoice is bilingual only
+when its client ends up with a second language, and the invoice snapshots that choice
+when drafted.
 **Done when**: the table is seeded from Appendix A; a missing label for an enabled
-language is reported, not printed empty.
-**Decide**: second language per company or per client. **v1**: §8 "Languages",
-Appendix A.
+language is reported, not printed empty; the effective second language of a client is
+a tested function (client setting, else company setting, else none).
+**v1**: §8 "Languages", Appendix A.
 
 ### REF-2 · Countries and the EU
 **Goal**: addresses, tax rules and documents know every country by code and name.
@@ -204,8 +211,9 @@ placeholder or a multi-line subject is refused.
 **Goal**: the owner keeps the clients they invoice.
 **Behaviour**: create, edit, list. Fields as v1 §4.2: legal name, address, invoice
 language, payment terms (days), contact email (unique per company), billing email
-(may be shared), tax id, VAT id. A client number is assigned by the app. v1 had no
-form (hand edits); v2 needs one.
+(may be shared), tax id, VAT id, and optionally a second-language setting (company
+default, off, or another language; REF-1). A client number is assigned by the app. v1
+had no form (hand edits); v2 needs one.
 **Done when**: CRUD with validation (§7 "Recipients"); a client with invoices cannot be
 deleted, only archived; tenancy test.
 **Needs**: CFG-1. **v1**: §4.2, §7.
@@ -297,7 +305,8 @@ records nothing.
 **Goal**: an invoice that breaks a rule can never be issued.
 **Behaviour**: v1 §7 per-invoice rules 3–8 as one validation run on save (lenient: the
 second language may be missing) and on issue (strict): dates, totals computable, text
-complete in the invoice language and the second language, regime cross-check, no VAT
+complete in the invoice language and, when the invoice has one, the second language
+(v1 always demanded Bulgarian), regime cross-check, no VAT
 on lines of a zero-rated regime, note present and containing the mandatory wording.
 **Done when**: one test per rule, both modes.
 **Needs**: INV-1, REF-3. **v1**: §7.
@@ -322,8 +331,8 @@ hours and the title, as v1 §11.4 (hour units list, spread-hours doubt, dates re
 ### INV-9 · Second language on drafts
 **Goal**: the second-language text is filled in for the owner, never invented for
 legal text.
-**Behaviour**: missing second-language text of line descriptions and discount labels on
-drafts is translated in the background; never the tax note, title or units; a changed
+**Behaviour**: only for drafts with a second language (REF-1). Missing second-language
+text of line descriptions and discount labels is translated in the background; never the tax note, title or units; a changed
 line drops its old translation. The owner sees and may correct every translation.
 **Done when**: runs after save; a failed translation leaves a doubt, not an empty text.
 **Needs**: INV-5, REF-1. **Decide**: DeepL (v1) or the language model already in use.
@@ -346,7 +355,8 @@ stubbed model trying to).
 
 ### DOC-1 · Invoice PDF
 **Goal**: an invoice looks the same, correct and complete, every time.
-**Behaviour**: A4, one layout for every language, labels "primary / second language":
+**Behaviour**: A4, one layout for every language; labels in the invoice language, or
+"primary / second language" when the invoice has a second language:
 header (logo, company, title, number), parties with amount due, lines table (VAT column
 only when a rate is not zero), text lines, totals, tax note, payment card, formats of
 v1 §8 "Formats". Single-page invoices in this feature.
@@ -359,8 +369,8 @@ as in v1, or Typst); the currency symbol follows the invoice currency (v1 quirk:
 ### DOC-2 · Long invoices
 **Goal**: an invoice with many lines reads well across pages.
 **Behaviour**: running header on pages 2 and later (small logo, company, title, number,
-column headings); a row never splits; bilingual descriptions inline when short, below
-when long.
+column headings); a row never splits; on bilingual invoices the second-language text
+inline when short, below when long.
 **Done when**: a 60-line test invoice renders correctly over three pages.
 **Needs**: DOC-1. **v1**: §8 "What the PDF contains", "Languages".
 

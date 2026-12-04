@@ -5,6 +5,19 @@ This is a web application written using the Phoenix web framework.
 - Use `mix precommit` alias when you are done with all changes and fix any pending issues
 - Use the already included and available `:req` (`Req`) library for HTTP requests, **avoid** `:httpoison`, `:tesla`, and `:httpc`. Req is included by default and is the preferred HTTP client for Phoenix apps
 
+### Plans: trackable, updated with every commit
+
+Work follows `docs/V2-SPEC.md` (what to build) and a plan per feature in `docs/plans/`
+(how, and how far). The full rules are in `docs/plans/README.md`; in short:
+
+- Write the plan from `docs/plans/TEMPLATE.md` before coding a feature.
+- **Each subtask is one commit, and each commit is one subtask.**
+- **Every commit updates its plan in the same commit**: tick the subtask, add a
+  one-sentence summary to the progress log, update the status. Keep the feature's Board
+  card in step.
+- Plans change when the work teaches something; say why in the progress log, never
+  delete done subtasks.
+
 ### Tenancy: scoping is mandatory
 
 The scope is how tenants are kept apart. A logged-in user must never see or change another user's data. Sharing with a client through a link is a separate mechanism, still to be designed.

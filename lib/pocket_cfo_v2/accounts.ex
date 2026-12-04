@@ -6,7 +6,7 @@ defmodule PocketCfoV2.Accounts do
   import Ecto.Query, warn: false
   alias PocketCfoV2.Repo
 
-  alias PocketCfoV2.Accounts.{User, UserIdentity, UserToken, UserNotifier}
+  alias PocketCfoV2.Accounts.{Scope, User, UserIdentity, UserToken, UserNotifier}
 
   ## Database getters
 
@@ -273,9 +273,9 @@ defmodule PocketCfoV2.Accounts do
   end
 
   @doc """
-  Lists the external identities linked to a user.
+  Lists the external identities linked to the scope's user.
   """
-  def list_user_identities(%User{id: user_id}) do
+  def list_user_identities(%Scope{user: %User{id: user_id}}) do
     Repo.all(from i in UserIdentity, where: i.user_id == ^user_id, order_by: i.provider)
   end
 
@@ -288,13 +288,13 @@ defmodule PocketCfoV2.Accounts do
   end
 
   @doc """
-  Removes one of the user's external identities. The email link keeps working,
+  Removes one of the scope's user's external identities. The email link keeps working,
   so the user can never lock themselves out this way.
 
   Returns `{:ok, identity}` or `{:error, :not_found}` (also for another
   user's identity).
   """
-  def delete_user_identity(%User{id: user_id}, identity_id) do
+  def delete_user_identity(%Scope{user: %User{id: user_id}}, identity_id) do
     with {id, ""} <- Integer.parse(to_string(identity_id)),
          %UserIdentity{} = identity <- Repo.get_by(UserIdentity, id: id, user_id: user_id) do
       Repo.delete(identity)

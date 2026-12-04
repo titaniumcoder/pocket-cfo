@@ -1,6 +1,8 @@
 defmodule PocketCfoV2Web.IdentityLinkControllerTest do
   use PocketCfoV2Web.ConnCase, async: true
 
+  alias PocketCfoV2.Accounts.Scope
+
   import PocketCfoV2.AccountsFixtures
 
   alias PocketCfoV2.Accounts
@@ -34,7 +36,7 @@ defmodule PocketCfoV2Web.IdentityLinkControllerTest do
     conn = post(conn, ~p"/auth/link")
     assert html_response(conn, 200) =~ ~s(id="identity-link-sent")
     refute get_session(conn, :pending_identity)
-    assert Accounts.list_user_identities(user) == []
+    assert Accounts.list_user_identities(Scope.for_user(user)) == []
 
     assert_received {:email, %{subject: "Link your GitHub login"} = email}
     assert email.to == [{"", user.email}]
@@ -43,14 +45,14 @@ defmodule PocketCfoV2Web.IdentityLinkControllerTest do
     conn = get(build_conn(), ~p"/auth/link/#{token}")
     assert html_response(conn, 200) =~ ~s(id="identity-link-confirm")
     # showing the confirm page links nothing
-    assert Accounts.list_user_identities(user) == []
+    assert Accounts.list_user_identities(Scope.for_user(user)) == []
 
     conn = post(build_conn(), ~p"/auth/link/#{token}")
-    assert redirected_to(conn) == ~p"/"
+    assert redirected_to(conn) == ~p"/dashboard"
     assert get_session(conn, :user_token)
 
     assert [%{provider: "github", provider_uid: "583231", login: "octocat"}] =
-             Accounts.list_user_identities(user)
+             Accounts.list_user_identities(Scope.for_user(user))
   end
 
   test "an invalid token links nothing" do
@@ -69,7 +71,7 @@ defmodule PocketCfoV2Web.IdentityLinkControllerTest do
       assert html =~ user.email
       refute get_session(conn, :pending_identity)
       refute get_session(conn, :user_token)
-      assert Accounts.list_user_identities(user) == []
+      assert Accounts.list_user_identities(Scope.for_user(user)) == []
 
       # nothing left to send a mail for
       conn = post(recycle(conn), ~p"/auth/link")
@@ -89,7 +91,7 @@ defmodule PocketCfoV2Web.IdentityLinkControllerTest do
 
       conn = post(build_conn(), ~p"/auth/link/#{token}")
       assert redirected_to(conn) == ~p"/users/log-in"
-      assert Accounts.list_user_identities(user) == []
+      assert Accounts.list_user_identities(Scope.for_user(user)) == []
     end
   end
 end

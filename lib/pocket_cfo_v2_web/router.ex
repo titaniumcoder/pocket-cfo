@@ -17,10 +17,19 @@ defmodule PocketCfoV2Web.Router do
     plug :accepts, ["json"]
   end
 
+  # Public marketing page; shows "Dashboard" instead of the sign-in buttons
+  # when a session exists (current_scope comes from the :browser pipeline).
+  scope "/", PocketCfoV2Web do
+    pipe_through :browser
+
+    get "/", PageController, :home
+  end
+
+  # The app itself starts at /dashboard and requires a login.
   scope "/", PocketCfoV2Web do
     pipe_through [:browser, :require_authenticated_user]
 
-    get "/", PageController, :home
+    get "/dashboard", PageController, :dashboard
   end
 
   # Other scopes may use custom stacks.

@@ -1,6 +1,8 @@
 defmodule PocketCfoV2Web.OAuthControllerTest do
   use PocketCfoV2Web.ConnCase, async: true
 
+  alias PocketCfoV2.Accounts.Scope
+
   import PocketCfoV2.AccountsFixtures
 
   alias PocketCfoV2.Accounts
@@ -66,12 +68,14 @@ defmodule PocketCfoV2Web.OAuthControllerTest do
 
       conn = get(conn, ~p"/auth/github/callback?code=abc&state=#{state}")
 
-      assert redirected_to(conn) == ~p"/"
+      assert redirected_to(conn) == ~p"/dashboard"
       assert get_session(conn, :user_token)
 
       user = Accounts.get_user_by_email("octo@example.com")
       assert user.name == "The Octocat"
-      assert [%{provider: "github", login: "octocat"}] = Accounts.list_user_identities(user)
+
+      assert [%{provider: "github", login: "octocat"}] =
+               Accounts.list_user_identities(Scope.for_user(user))
     end
 
     test "allows logins case-insensitively", %{conn: conn} do
@@ -79,7 +83,7 @@ defmodule PocketCfoV2Web.OAuthControllerTest do
       {conn, state} = start_flow(conn)
 
       conn = get(conn, ~p"/auth/github/callback?code=abc&state=#{state}")
-      assert redirected_to(conn) == ~p"/"
+      assert redirected_to(conn) == ~p"/dashboard"
     end
 
     test "refuses a login that is not on the list", %{conn: conn} do
@@ -108,7 +112,7 @@ defmodule PocketCfoV2Web.OAuthControllerTest do
                get_session(conn, :pending_identity)
 
       assert id == existing.id
-      assert Accounts.list_user_identities(existing) == []
+      assert Accounts.list_user_identities(Scope.for_user(existing)) == []
     end
 
     test "offers a link for a secondary verified email too", %{conn: conn} do
@@ -135,8 +139,8 @@ defmodule PocketCfoV2Web.OAuthControllerTest do
       {conn, state} = start_flow(conn)
       conn = get(conn, ~p"/auth/github/callback?code=abc&state=#{state}")
 
-      assert redirected_to(conn) == ~p"/"
-      assert Accounts.list_user_identities(existing) == []
+      assert redirected_to(conn) == ~p"/dashboard"
+      assert Accounts.list_user_identities(Scope.for_user(existing)) == []
       assert Accounts.get_user_by_email("primary2@example.com")
     end
 

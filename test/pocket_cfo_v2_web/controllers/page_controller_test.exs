@@ -1,17 +1,63 @@
 defmodule PocketCfoV2Web.PageControllerTest do
   use PocketCfoV2Web.ConnCase, async: true
 
-  test "GET / requires login", %{conn: conn} do
-    conn = get(conn, ~p"/")
-    assert redirected_to(conn) == ~p"/users/log-in"
+  import PocketCfoV2.AccountsFixtures
+
+  alias PocketCfoV2.Accounts
+
+  defp has?(html, selector) do
+    html |> LazyHTML.from_document() |> LazyHTML.query(selector) |> Enum.any?()
   end
 
-  describe "logged in" do
-    setup :register_and_log_in_user
+  describe "GET / (marketing page)" do
+    test "is public and offers sign in, with register greyed out", %{conn: conn} do
+      html = conn |> get(~p"/") |> html_response(200)
 
-    test "GET / shows the home page", %{conn: conn} do
-      conn = get(conn, ~p"/")
-      assert html_response(conn, 200) =~ ~s(id="home")
+      assert has?(html, "#hero")
+      assert has?(html, ~s(#marketing-sign-in[href="/users/log-in"]))
+      assert has?(html, ~s(#marketing-register[aria-disabled="true"]))
+      refute has?(html, "#marketing-register[href]")
+      refute has?(html, "#marketing-dashboard")
+    end
+
+    test "offers the dashboard instead when logged in", %{conn: conn} do
+      html = conn |> log_in_user(user_fixture()) |> get(~p"/") |> html_response(200)
+
+      assert has?(html, ~s(#marketing-dashboard[href="/dashboard"]))
+      refute has?(html, "#marketing-sign-in")
+      refute has?(html, "#marketing-register")
+    end
+  end
+
+  describe "GET /dashboard" do
+    test "requires login", %{conn: conn} do
+      conn = get(conn, ~p"/dashboard")
+      assert redirected_to(conn) == ~p"/users/log-in"
+    end
+
+    test "shows the dashboard", %{conn: conn} do
+      html = conn |> log_in_user(user_fixture()) |> get(~p"/dashboard") |> html_response(200)
+      assert has?(html, "#dashboard")
+    end
+
+    test "shows only the logged-in user's data", %{conn: conn} do
+      me = user_fixture()
+      other = user_fixture()
+
+      {:ok, _} =
+        %Accounts.UserIdentity{user_id: other.id}
+        |> Accounts.UserIdentity.changeset(%{
+          provider: "github",
+          provider_uid: "999",
+          login: "someone-else"
+        })
+        |> PocketCfoV2.Repo.insert()
+
+      html = conn |> log_in_user(me) |> get(~p"/dashboard") |> html_response(200)
+
+      assert html =~ me.email
+      refute html =~ other.email
+      refute html =~ "someone-else"
     end
   end
 

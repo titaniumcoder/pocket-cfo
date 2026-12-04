@@ -12,7 +12,7 @@ defmodule PocketCfoV2Web.AdminDashboardTest do
 
   test "refuses users without the admin flag", %{conn: conn} do
     conn = conn |> log_in_user(user_fixture()) |> get(~p"/admin/dashboard")
-    assert redirected_to(conn) == ~p"/"
+    assert redirected_to(conn) == ~p"/dashboard"
     assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "not allowed"
   end
 
@@ -23,13 +23,13 @@ defmodule PocketCfoV2Web.AdminDashboardTest do
     assert conn |> get(~p"/admin/dashboard") |> redirected_to() =~ "/admin/dashboard/home"
     assert conn |> get(~p"/admin/dashboard/home") |> html_response(200)
 
-    html = conn |> get(~p"/") |> html_response(200)
+    html = conn |> get(~p"/dashboard") |> html_response(200)
     assert html =~ ~s(id="nav-dashboard")
     assert html =~ ~s(id="admin-badge")
   end
 
   test "the header hides the dashboard link from non-admins", %{conn: conn} do
-    html = conn |> log_in_user(user_fixture()) |> get(~p"/") |> html_response(200)
+    html = conn |> log_in_user(user_fixture()) |> get(~p"/dashboard") |> html_response(200)
     refute html =~ ~s(id="nav-dashboard")
     # dev routes are off in test, so no mailbox link either
     refute html =~ ~s(id="nav-mailbox")

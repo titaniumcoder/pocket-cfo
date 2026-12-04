@@ -1,6 +1,8 @@
 defmodule PocketCfoV2Web.UserLive.SettingsTest do
   use PocketCfoV2Web.ConnCase, async: true
 
+  alias PocketCfoV2.Accounts.Scope
+
   alias PocketCfoV2.Accounts
   import Phoenix.LiveViewTest
   import PocketCfoV2.AccountsFixtures
@@ -153,7 +155,7 @@ defmodule PocketCfoV2Web.UserLive.SettingsTest do
         end)
 
       {:ok, _} = Accounts.link_identity_by_token(token)
-      [identity] = Accounts.list_user_identities(user)
+      [identity] = Accounts.list_user_identities(Scope.for_user(user))
       %{conn: log_in_user(conn, user), user: user, identity: identity}
     end
 
@@ -165,13 +167,16 @@ defmodule PocketCfoV2Web.UserLive.SettingsTest do
 
       refute has_element?(lv, "#identity-#{identity.id}")
       assert has_element?(lv, "#no-identities")
-      assert Accounts.list_user_identities(user) == []
+      assert Accounts.list_user_identities(Scope.for_user(user)) == []
     end
 
     test "cannot disconnect another user's login", %{user: user, identity: identity} do
       other = user_fixture()
-      assert {:error, :not_found} = Accounts.delete_user_identity(other, identity.id)
-      assert [_] = Accounts.list_user_identities(user)
+
+      assert {:error, :not_found} =
+               Accounts.delete_user_identity(Scope.for_user(other), identity.id)
+
+      assert [_] = Accounts.list_user_identities(Scope.for_user(user))
     end
   end
 end

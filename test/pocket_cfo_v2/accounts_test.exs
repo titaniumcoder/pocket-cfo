@@ -1,6 +1,8 @@
 defmodule PocketCfoV2.AccountsTest do
   use PocketCfoV2.DataCase
 
+  alias PocketCfoV2.Accounts.Scope
+
   alias PocketCfoV2.Accounts
 
   import PocketCfoV2.AccountsFixtures
@@ -308,7 +310,7 @@ defmodule PocketCfoV2.AccountsTest do
       assert user.confirmed_at
 
       assert [%UserIdentity{provider: "github", provider_uid: "4242", login: "octocat"}] =
-               Accounts.list_user_identities(user)
+               Accounts.list_user_identities(Scope.for_user(user))
     end
 
     test "reuses the linked user on the next login and refreshes the profile" do
@@ -327,7 +329,9 @@ defmodule PocketCfoV2.AccountsTest do
       assert again.name == "New Name"
       # the account email is only changed through settings, not by the provider
       assert again.email == attrs.email
-      assert [%UserIdentity{login: "octo-renamed"}] = Accounts.list_user_identities(again)
+
+      assert [%UserIdentity{login: "octo-renamed"}] =
+               Accounts.list_user_identities(Scope.for_user(again))
     end
 
     test "proposes, but does not make, a link for a matching primary email" do
@@ -337,7 +341,7 @@ defmodule PocketCfoV2.AccountsTest do
                Accounts.resolve_identity_login("github", github_attrs(email: existing.email))
 
       assert id == existing.id
-      assert Accounts.list_user_identities(existing) == []
+      assert Accounts.list_user_identities(Scope.for_user(existing)) == []
     end
 
     test "proposes a link for a matching secondary verified email" do
@@ -362,7 +366,7 @@ defmodule PocketCfoV2.AccountsTest do
                  github_attrs(email: existing.email, email_verified: false)
                )
 
-      assert Accounts.list_user_identities(existing) == []
+      assert Accounts.list_user_identities(Scope.for_user(existing)) == []
     end
   end
 
@@ -388,7 +392,7 @@ defmodule PocketCfoV2.AccountsTest do
       assert linked.confirmed_at
 
       assert [%UserIdentity{provider_uid: "77", login: "octo"}] =
-               Accounts.list_user_identities(user)
+               Accounts.list_user_identities(Scope.for_user(user))
 
       assert {:error, :invalid_token} = Accounts.link_identity_by_token(token)
     end
@@ -403,7 +407,7 @@ defmodule PocketCfoV2.AccountsTest do
 
       token = link_token(user, %{provider: "github", provider_uid: "77", login: "octo"})
       assert {:error, :already_linked} = Accounts.link_identity_by_token(token)
-      assert Accounts.list_user_identities(user) == []
+      assert Accounts.list_user_identities(Scope.for_user(user)) == []
     end
 
     test "rejects expired and unknown tokens", %{user: user} do

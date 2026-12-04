@@ -240,7 +240,7 @@ defmodule PocketCfoV2Web.UserAuth do
       socket =
         socket
         |> Phoenix.LiveView.put_flash(:error, "You are not allowed to access this page.")
-        |> Phoenix.LiveView.redirect(to: ~p"/")
+        |> Phoenix.LiveView.redirect(to: ~p"/dashboard")
 
       {:halt, socket}
     end
@@ -278,7 +278,7 @@ defmodule PocketCfoV2Web.UserAuth do
     ~p"/users/settings"
   end
 
-  def signed_in_path(_), do: ~p"/"
+  def signed_in_path(_), do: ~p"/dashboard"
 
   @doc """
   Plug for routes that require the user to be authenticated.
@@ -304,7 +304,7 @@ defmodule PocketCfoV2Web.UserAuth do
     else
       conn
       |> put_flash(:error, "You are not allowed to access this page.")
-      |> redirect(to: ~p"/")
+      |> redirect(to: ~p"/dashboard")
       |> halt()
     end
   end

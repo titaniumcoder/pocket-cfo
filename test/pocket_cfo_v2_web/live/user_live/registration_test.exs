@@ -20,7 +20,7 @@ defmodule PocketCfoV2Web.UserLive.RegistrationTest do
         conn
         |> log_in_user(user_fixture())
         |> live("/users/register")
-        |> follow_redirect(conn, ~p"/")
+        |> follow_redirect(conn, ~p"/dashboard")
 
       assert {:ok, _conn} = result
     end

@@ -5,6 +5,17 @@ This is a web application written using the Phoenix web framework.
 - Use `mix precommit` alias when you are done with all changes and fix any pending issues
 - Use the already included and available `:req` (`Req`) library for HTTP requests, **avoid** `:httpoison`, `:tesla`, and `:httpc`. Req is included by default and is the preferred HTTP client for Phoenix apps
 
+### Tenancy: scoping is mandatory
+
+The scope is how tenants are kept apart. A logged-in user must never see or change another user's data. Sharing with a client through a link is a separate mechanism, still to be designed.
+
+- Every table that holds a user's data has a `user_id` column (NOT NULL, foreign key, indexed). It is set from the scope when the row is created and is never in a `cast`.
+- Every context function that reads or writes such data takes `%Scope{}` as its **first argument**. It filters by `scope.user.id` **in the query** (`where: x.user_id == ^scope.user.id`, or `Repo.get_by(X, id: id, user_id: scope.user.id)`); never fetch by id and compare afterwards. Accepting a bare `%User{}` or a `user_id` from params is not allowed.
+- IDs from params, events and URLs are untrusted. Another user's record must give "not found", the same as a missing one.
+- Every new context function that takes a scope gets a test proving that a second user's scope can't read, change or delete the first user's records (see `delete_user_identity` in `test/pocket_cfo_v2_web/live/user_live/settings_test.exs` and the `/dashboard` test in `page_controller_test.exs`).
+- PubSub topics for user data include the user id (`"user:#{scope.user.id}:..."`).
+- Only explicit operator tools see across tenants (LiveDashboard, admins only).
+
 ### Phoenix v1.8 guidelines
 
 - **Always** begin your LiveView templates with `<Layouts.app flash={@flash} ...>` which wraps all inner content

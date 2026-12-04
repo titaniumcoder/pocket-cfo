@@ -99,7 +99,7 @@ defmodule PocketCfoV2Web.UserLive.Settings do
       socket
       |> assign(:current_email, user.email)
       |> assign(:email_form, to_form(email_changeset))
-      |> assign(:identities, Accounts.list_user_identities(user))
+      |> assign(:identities, Accounts.list_user_identities(socket.assigns.current_scope))
 
     {:ok, socket}
   end
@@ -122,7 +122,7 @@ defmodule PocketCfoV2Web.UserLive.Settings do
     true = Accounts.sudo_mode?(user)
 
     socket =
-      case Accounts.delete_user_identity(user, id) do
+      case Accounts.delete_user_identity(socket.assigns.current_scope, id) do
         {:ok, identity} ->
           put_flash(socket, :info, "#{provider_name(identity.provider)} disconnected.")
 
@@ -130,7 +130,8 @@ defmodule PocketCfoV2Web.UserLive.Settings do
           put_flash(socket, :error, "That login is not connected to your account.")
       end
 
-    {:noreply, assign(socket, :identities, Accounts.list_user_identities(user))}
+    {:noreply,
+     assign(socket, :identities, Accounts.list_user_identities(socket.assigns.current_scope))}
   end
 
   def handle_event("update_email", params, socket) do

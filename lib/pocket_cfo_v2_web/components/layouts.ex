@@ -37,7 +37,10 @@ defmodule PocketCfoV2Web.Layouts do
     ~H"""
     <header class="border-b border-hairline bg-surface/80 backdrop-blur supports-[backdrop-filter]:bg-surface/70 sticky top-0 z-40">
       <div class="mx-auto flex h-14 max-w-[1240px] items-center gap-4 px-5">
-        <.link navigate={~p"/"} class="flex items-center gap-2 font-bold tracking-tight text-ink">
+        <.link
+          navigate={if(@current_scope, do: ~p"/dashboard", else: ~p"/")}
+          class="flex items-center gap-2 font-bold tracking-tight text-ink"
+        >
           <span class="grid size-7 place-items-center rounded-lg bg-primary text-on-primary text-xs">
             CFO
           </span>
@@ -115,6 +118,97 @@ defmodule PocketCfoV2Web.Layouts do
     </main>
 
     <.flash_group flash={@flash} />
+    """
+  end
+
+  @doc """
+  Layout of the public pages (the marketing page at `/`).
+
+  Top right: "Dashboard" with a session, otherwise "Sign in" and a
+  "Register" button that stays disabled while registration is switched off.
+  """
+  attr :flash, :map, required: true
+  attr :current_scope, :map, default: nil
+  slot :inner_block, required: true
+
+  def marketing(assigns) do
+    ~H"""
+    <header class="sticky top-0 z-40 border-b border-hairline/70 bg-canvas/75 backdrop-blur">
+      <div class="mx-auto flex h-16 max-w-[1240px] items-center gap-4 px-5">
+        <.link href={~p"/"} class="flex items-center gap-2 font-bold tracking-tight text-ink">
+          <span class="grid size-7 place-items-center rounded-lg bg-primary text-xs text-on-primary">
+            CFO
+          </span>
+          <span>Pocket CFO</span>
+          <span
+            :if={dev_routes?()}
+            id="env-badge"
+            title="Development environment"
+            class="rounded-full bg-warn-soft px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-warn"
+          >
+            Dev
+          </span>
+        </.link>
+
+        <div class="flex-1" />
+
+        <.theme_toggle />
+
+        <nav id="marketing-nav" class="flex items-center gap-2">
+          <%= if @current_scope do %>
+            <.button id="marketing-dashboard" href={~p"/dashboard"} variant="primary">
+              Dashboard <.icon name="hero-arrow-right-micro" class="size-4" />
+            </.button>
+          <% else %>
+            <.button id="marketing-sign-in" href={~p"/users/log-in"} variant="ghost">
+              Sign in
+            </.button>
+            <.register_soon id="marketing-register" />
+          <% end %>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      {render_slot(@inner_block)}
+    </main>
+
+    <footer class="border-t border-hairline">
+      <div class="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-3 px-5 py-8 text-xs text-muted">
+        <span>© {Date.utc_today().year} Pocket CFO</span>
+        <span>Made for one-person companies.</span>
+      </div>
+    </footer>
+
+    <.flash_group flash={@flash} />
+    """
+  end
+
+  @doc """
+  The register button while registration is switched off: visible, greyed
+  out, not clickable.
+  """
+  attr :id, :string, required: true
+  attr :class, :any, default: nil
+
+  def register_soon(assigns) do
+    ~H"""
+    <span
+      id={@id}
+      role="button"
+      aria-disabled="true"
+      title="Registration opens soon"
+      class={[
+        "inline-flex cursor-not-allowed select-none items-center gap-2 rounded-field border border-hairline",
+        "px-4 py-2.5 text-sm font-semibold text-muted opacity-60",
+        @class
+      ]}
+    >
+      Register
+      <span class="rounded-full bg-well px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em]">
+        Soon
+      </span>
+    </span>
     """
   end
 

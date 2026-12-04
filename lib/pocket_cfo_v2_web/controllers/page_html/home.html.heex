@@ -1,29 +1,237 @@
-<Layouts.app flash={@flash} current_scope={@current_scope}>
-  <div id="home" class="space-y-7">
-    <div>
-      <h1 class="text-[1.625rem] font-bold leading-8 tracking-tight">
-        Hello, {@current_scope.user.name || @current_scope.user.email}
-      </h1>
-      <p class="mt-1 text-sm text-muted">
-        Pocket CFO v2 is being rebuilt. Panels arrive here step by step.
-      </p>
-    </div>
+<Layouts.marketing flash={@flash} current_scope={@current_scope}>
+  <%!-- Hero --%>
+  <section id="hero" class="relative overflow-hidden">
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-x-0 -top-40 h-[34rem] bg-[radial-gradient(60%_60%_at_70%_30%,var(--pc-primary-soft),transparent_70%)]"
+    />
+    <div class="relative mx-auto grid max-w-[1240px] items-center gap-14 px-5 pb-28 pt-16 lg:grid-cols-[1.05fr_1fr] lg:pt-24">
+      <div class="animate-rise">
+        <p class="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface px-3 py-1 text-xs font-medium text-muted">
+          <span class="size-1.5 rounded-full bg-good" /> For one-person companies
+        </p>
+        <h1 class="mt-6 text-4xl font-bold leading-[1.1] tracking-tight text-ink sm:text-5xl">
+          The finance department<br class="hidden sm:block" /> your company never hired.
+        </h1>
+        <p class="mt-5 max-w-xl text-lg leading-relaxed text-muted">
+          Invoices, tracked hours, budget and bank statements in one calm place.
+          Pocket CFO does the paperwork; every decision that moves money stays yours.
+        </p>
+        <div class="mt-8 flex flex-wrap items-center gap-3">
+          <%= if @current_scope do %>
+            <.button id="hero-dashboard" href={~p"/dashboard"} variant="primary" class="px-5">
+              Open your dashboard <.icon name="hero-arrow-right-micro" class="size-4" />
+            </.button>
+          <% else %>
+            <.button id="hero-sign-in" href={~p"/users/log-in"} variant="primary" class="px-5">
+              Sign in <.icon name="hero-arrow-right-micro" class="size-4" />
+            </.button>
+            <Layouts.register_soon id="hero-register" />
+          <% end %>
+        </div>
+      </div>
 
-    <section class="rounded-panel border border-hairline bg-surface p-6">
-      <h2 class="text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-muted">
-        Account
+      <%!-- Product preview (sample figures) --%>
+      <div class="relative animate-rise [animation-delay:120ms]">
+        <div class="rounded-panel border border-hairline bg-surface p-6 shadow-[0_24px_60px_-30px_rgb(0_0_0/0.25)]">
+          <div class="flex items-baseline justify-between">
+            <h2 class="text-[1.0625rem] font-bold">Profit &amp; loss 2026</h2>
+            <span class="text-xs text-muted">Sample figures</span>
+          </div>
+          <dl class="mt-5 space-y-1 text-sm tabular-nums">
+            <div class="flex justify-between py-1.5 font-semibold">
+              <dt>Income</dt>
+              <dd class="text-good">96 400,00</dd>
+            </div>
+            <div class="flex justify-between py-1 pl-6 text-muted">
+              <dt>Invoices issued</dt>
+              <dd>84 000,00</dd>
+            </div>
+            <div class="flex justify-between py-1 pl-6 text-muted">
+              <dt>Tracked, not yet invoiced</dt>
+              <dd>12 400,00</dd>
+            </div>
+            <div class="flex justify-between border-t border-hairline py-1.5 pt-3 font-semibold">
+              <dt>Expenses</dt>
+              <dd class="text-danger">−31 870,00</dd>
+            </div>
+            <div class="flex justify-between py-1 pl-6 text-muted">
+              <dt>Salary &amp; social</dt>
+              <dd>−22 500,00</dd>
+            </div>
+            <div class="flex justify-between py-1 pl-6 text-muted">
+              <dt>Office &amp; travel</dt>
+              <dd>−5 100,00</dd>
+            </div>
+            <div class="flex justify-between py-1 pl-6 text-muted">
+              <dt>Accounting</dt>
+              <dd>−2 400,00</dd>
+            </div>
+            <div class="flex justify-between py-1 pl-6 text-muted">
+              <dt>Software &amp; tools</dt>
+              <dd>−1 870,00</dd>
+            </div>
+            <div class="mt-3 flex justify-between rounded-field bg-good-soft px-3 py-2.5 font-bold text-good">
+              <dt>Net</dt>
+              <dd>64 530,00 €</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="absolute -bottom-16 -left-4 hidden w-64 rounded-panel border border-hairline bg-surface p-4 shadow-[0_18px_40px_-24px_rgb(0_0_0/0.3)] sm:block lg:-left-10">
+          <div class="flex items-center justify-between text-sm">
+            <span class="font-semibold tabular-nums">INV-0042</span>
+            <span class="rounded-full bg-good-soft px-2 py-0.5 text-xs font-semibold text-good">
+              Paid
+            </span>
+          </div>
+          <p class="mt-1 text-xs text-muted">
+            Timesheet in by mail, drafted, sent after your review.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <%!-- What it does --%>
+  <section id="features" class="border-t border-hairline bg-surface/60">
+    <div class="mx-auto max-w-[1240px] px-5 py-20">
+      <p class="text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-muted">
+        What it does
+      </p>
+      <h2 class="mt-2 max-w-2xl text-3xl font-bold tracking-tight">
+        Four jobs, one quiet place to see them.
       </h2>
-      <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-        <dt class="text-muted">Email</dt>
-        <dd>{@current_scope.user.email}</dd>
-        <dt class="text-muted">Linked logins</dt>
-        <dd id="linked-logins">
-          <span :for={identity <- @identities} class="mr-2">
-            {identity.provider} ({identity.login})
+
+      <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <article
+          :for={
+            {icon, title, body} <- [
+              {"hero-document-text", "Invoicing",
+               "Clients, drafts and issued invoices with correct tax notes and PDFs in the client's language. A portal where each client finds their own."},
+              {"hero-chart-pie", "Finance tracker",
+               "Income forecast from invoices and tracked hours, run through your salary, set against the budget and what the bank says was spent."},
+              {"hero-inbox-arrow-down", "Intake",
+               "A client's timesheet arrives by mail and becomes a draft invoice. Bank statements are read for you and wait for your review."},
+              {"hero-sparkles", "Assistant access",
+               "A read-only door for your AI assistant: budget, actuals and invoices, so you can ask questions instead of building reports."}
+            ]
+          }
+          class="group rounded-panel border border-hairline bg-surface p-6 transition duration-200 hover:-translate-y-0.5 hover:border-outline hover:shadow-[0_16px_40px_-28px_rgb(0_0_0/0.35)]"
+        >
+          <span class="grid size-10 place-items-center rounded-field bg-primary-soft text-primary transition group-hover:bg-primary group-hover:text-on-primary">
+            <.icon name={icon} class="size-5" />
           </span>
-          <span :if={@identities == []} class="text-muted">none, email link only</span>
-        </dd>
-      </dl>
-    </section>
-  </div>
-</Layouts.app>
+          <h3 class="mt-5 text-[1.0625rem] font-bold">{title}</h3>
+          <p class="mt-2 text-sm leading-relaxed text-muted">{body}</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <%!-- How a month goes --%>
+  <section id="how-it-works" class="mx-auto max-w-[1240px] px-5 py-20">
+    <p class="text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-muted">
+      How a month goes
+    </p>
+    <h2 class="mt-2 max-w-2xl text-3xl font-bold tracking-tight">
+      From timesheet to paid, with one click from you.
+    </h2>
+
+    <ol class="mt-10 grid gap-4 md:grid-cols-3">
+      <li
+        :for={
+          {step, title, body} <- [
+            {"1", "The hours arrive",
+             "Your client mails the signed timesheet, or your tracked hours are already in."},
+            {"2", "A draft is waiting",
+             "Rates, dates, tax and totals come from code. Wording can be suggested, never the money."},
+            {"3", "You review and send",
+             "Nothing reaches a client without your click. Payment shows up in the books when it lands."}
+          ]
+        }
+        class="relative rounded-panel border border-hairline bg-surface p-6"
+      >
+        <span class="grid size-8 place-items-center rounded-full bg-ink text-sm font-bold text-canvas tabular-nums">
+          {step}
+        </span>
+        <h3 class="mt-4 font-bold">{title}</h3>
+        <p class="mt-2 text-sm leading-relaxed text-muted">{body}</p>
+      </li>
+    </ol>
+  </section>
+
+  <%!-- Principles --%>
+  <section id="principles" class="border-y border-hairline bg-surface/60">
+    <div class="mx-auto grid max-w-[1240px] gap-10 px-5 py-20 lg:grid-cols-[1fr_1.3fr]">
+      <div>
+        <p class="text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-muted">
+          Built on stubborn rules
+        </p>
+        <h2 class="mt-2 text-3xl font-bold tracking-tight">
+          Calm, because the numbers can be trusted.
+        </h2>
+        <p class="mt-4 text-muted">
+          Finance software earns trust by what it refuses to do. These rules hold everywhere in Pocket CFO.
+        </p>
+      </div>
+      <ul class="grid gap-3 sm:grid-cols-2">
+        <li
+          :for={
+            {title, body} <- [
+              {"You send, not the software",
+               "It drafts and prepares. Issuing and sending is always your click."},
+              {"Models never decide money",
+               "A language model may read a statement or word a line. Prices and totals are code."},
+              {"Issued means final",
+               "An issued invoice is never edited again; corrections are new documents."},
+              {"Computed, never stale",
+               "Totals, VAT and open amounts are calculated every time, so they always agree."}
+            ]
+          }
+          class="rounded-panel border border-hairline bg-surface p-5"
+        >
+          <div class="flex items-center gap-2 font-semibold">
+            <.icon name="hero-check-circle-mini" class="size-5 text-good" /> {title}
+          </div>
+          <p class="mt-1.5 text-sm leading-relaxed text-muted">{body}</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <%!-- Closing call to action --%>
+  <section id="cta" class="mx-auto max-w-[1240px] px-5 py-20">
+    <div class="relative overflow-hidden rounded-panel bg-ink px-8 py-14 text-canvas sm:px-14">
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute -right-24 -top-24 size-80 rounded-full bg-primary/30 blur-3xl"
+      />
+      <div class="relative max-w-xl">
+        <h2 class="text-3xl font-bold tracking-tight">Your books, always in order.</h2>
+        <p class="mt-3 opacity-70">
+          Pocket CFO is opening step by step. Sign in if you have an account; registration follows soon.
+        </p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <%= if @current_scope do %>
+            <.link
+              id="cta-dashboard"
+              href={~p"/dashboard"}
+              class="inline-flex items-center gap-2 rounded-field bg-canvas px-5 py-2.5 text-sm font-semibold text-ink transition duration-150 hover:opacity-90 active:translate-y-px"
+            >
+              Open your dashboard
+            </.link>
+          <% else %>
+            <.link
+              id="cta-sign-in"
+              href={~p"/users/log-in"}
+              class="inline-flex items-center gap-2 rounded-field bg-canvas px-5 py-2.5 text-sm font-semibold text-ink transition duration-150 hover:opacity-90 active:translate-y-px"
+            >
+              Sign in
+            </.link>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layouts.marketing>

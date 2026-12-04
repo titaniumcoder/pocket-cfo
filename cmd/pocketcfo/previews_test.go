@@ -12,6 +12,7 @@ import (
 	"github.com/titaniumcoder/pocket-cfo/internal/mail"
 	"github.com/titaniumcoder/pocket-cfo/internal/money"
 	"github.com/titaniumcoder/pocket-cfo/internal/render"
+	"github.com/titaniumcoder/pocket-cfo/internal/schema/invoice"
 	"github.com/titaniumcoder/pocket-cfo/internal/stats"
 )
 
@@ -37,6 +38,7 @@ func previewServer(t *testing.T) *previewDesk {
 	s.cfg.inboundNotify = ownerAddress
 	s.cfg.baseURL = "https://cfo.example.com"
 	s.previews = &previewLedger{path: filepath.Join(t.TempDir(), "state", "previews.json")}
+	s.sent = &sentStore{dir: t.TempDir()}
 	s.sendMail = func(_ context.Context, m mail.Message) error {
 		if d.fail {
 			return errors.New("SES is down")
@@ -107,6 +109,16 @@ func (d *previewDesk) render(number string) {
 		html, err := render.HTML(inv, totals, nil)
 		if err != nil {
 			d.t.Fatal(err)
+		}
+		if inv.Status == invoice.InvoiceJsonStatusIssued {
+			final := filepath.Join(buildDir, finalPDFName(number))
+			mustWriteFile(d.t, final, "%PDF-1.4 final "+number)
+			hash, err := render.HashPDFFile(final)
+			if err != nil {
+				d.t.Fatal(err)
+			}
+			manifest[finalPDFName(number)] = render.ManifestEntry{PDFHash: hash}
+			continue
 		}
 		manifest[draftPDFName(number)] = render.ManifestEntry{HTMLHash: render.HashHTML(html)}
 		mustWriteFile(d.t, filepath.Join(buildDir, draftPDFName(number)), "%PDF-1.4 "+number+" "+inv.Title)
@@ -188,7 +200,7 @@ func TestAChangeThePDFDoesNotShowSendsNoNewPreview(t *testing.T) {
 	}
 }
 
-func TestAnIssuedInvoiceIsNeverMailedAsAPreview(t *testing.T) {
+func TestAnInvoiceIssuedWithoutAPreviewMailIsNeverAnnouncedForSending(t *testing.T) {
 	d := previewServer(t)
 	d.start()
 	d.draft("INV-0000000003", "November")
@@ -220,5 +232,63 @@ func TestNoPreviewMailsWithoutTheOwnersAddress(t *testing.T) {
 	d.render("INV-0000000003")
 	if sent := d.start(); len(sent) != 0 {
 		t.Fatalf("mailed %d previews with no owner address", len(sent))
+	}
+}
+
+func (d *previewDesk) issue(number string) {
+	d.t.Helper()
+	d.edit(number, `"status": "draft"`, `"status": "issued"`)
+}
+
+func TestAnIssuedDraftIsMailedAsReadyToSendOnceItsFinalPDFIsLive(t *testing.T) {
+	d := previewServer(t)
+	d.start()
+	d.draft("INV-0000000003", "November")
+	d.render("INV-0000000003")
+	d.start()
+
+	d.issue("INV-0000000003")
+	if sent := d.start(); len(sent) != 0 {
+		t.Fatalf("mailed %d before the final PDF was rendered", len(sent))
+	}
+	d.render("INV-0000000003")
+	sent := d.start()
+	if len(sent) != 1 {
+		t.Fatalf("mailed %d, want the one ready-to-send mail", len(sent))
+	}
+	m := sent[0]
+	if len(m.To) != 1 || m.To[0] != ownerAddress || len(m.Cc)+len(m.Bcc) != 0 {
+		t.Errorf("the ready-to-send mail went to %v", m.Recipients())
+	}
+	if !strings.Contains(m.Subject, "INV-0000000003 ready to send") {
+		t.Errorf("subject %q", m.Subject)
+	}
+	for _, want := range []string{"Nothing has gone to the client", "https://cfo.example.com/invoicing/send/INV-0000000003"} {
+		if !strings.Contains(m.Body, want) {
+			t.Errorf("body misses %q:\n%s", want, m.Body)
+		}
+	}
+	if len(m.Attachments) != 1 || m.Attachments[0].Name != "INV-0000000003.pdf" || !strings.Contains(string(m.Attachments[0].Data), "final") {
+		t.Errorf("attachments = %+v", m.Attachments)
+	}
+	if again := d.start(); len(again) != 0 {
+		t.Errorf("the ready-to-send mail went out again on the next start")
+	}
+}
+
+func TestAnIssuedInvoiceAlreadySentIsNotAnnouncedAsReadyToSend(t *testing.T) {
+	d := previewServer(t)
+	d.start()
+	d.draft("INV-0000000003", "November")
+	d.render("INV-0000000003")
+	d.start()
+
+	d.issue("INV-0000000003")
+	d.render("INV-0000000003")
+	if err := d.s.sent.save("INV-0000000003", sentRecord{To: "client@example.com"}); err != nil {
+		t.Fatal(err)
+	}
+	if sent := d.start(); len(sent) != 0 {
+		t.Fatalf("mailed %d for an invoice already sent", len(sent))
 	}
 }

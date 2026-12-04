@@ -1499,6 +1499,14 @@ records the drafts there are. A mail that fails keeps the old hash, so the next 
 again. The pipeline makes one request after the deploy, because a deploy can leave an
 auto-stopped machine stopped and the mail would otherwise wait for the next visit.
 
+**Ready-to-send mails.** Issuing is the other wait: the final PDF exists only once the
+pipeline has rendered and deployed it. So the same start mails the owner an issued invoice
+whose final PDF is current and that has not been sent from the app yet, with that PDF
+attached and the link to its send page. It is the same ledger entry, moved from the draft's
+HTML hash to the final PDF's hash, so it goes out once. Only an invoice the ledger knew as a
+draft qualifies, which keeps every older issued invoice out of it; while the final PDF is
+not rendered yet the draft's entry is kept, and an invoice already sent drops out.
+
 **Stopping mid-way.** A sheet is read in the half minute after its mail arrives, while
 the request that woke the machine keeps it up. Should the machine stop in exactly that
 window, that one sheet is lost: no draft, no note. The missing note is the signal to

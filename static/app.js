@@ -148,9 +148,23 @@ document.addEventListener('change', function (e) {
   if (el.matches && el.matches('select[data-autosubmit]') && el.form) el.form.requestSubmit();
 });
 
-// A draft page locked while the data pipeline catches up reloads itself until
-// the deploy is live: only a fresh page knows the draft is editable again.
+// A draft page locked while the data pipeline catches up asks for itself in
+// the background until the lock is gone, and only then reloads. A blind reload
+// could land on the hosting's error page while the deploy restarts the app,
+// and that page has no script to keep trying; a failed ask just waits for the
+// next tick.
 document.addEventListener('DOMContentLoaded', function () {
   if (!document.querySelector('[data-draft-deploying]')) return;
-  setTimeout(function () { location.reload(); }, 15000);
+  var page = location.pathname;
+  function stillLocked(html) { return html.indexOf('data-draft-deploying') !== -1; }
+  function ask() {
+    fetch(page, { cache: 'no-store', credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.text() : Promise.reject(r.status); })
+      .then(function (html) {
+        if (stillLocked(html)) setTimeout(ask, 15000);
+        else location.replace(page);
+      })
+      .catch(function () { setTimeout(ask, 15000); });
+  }
+  setTimeout(ask, 15000);
 });

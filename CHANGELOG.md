@@ -8,6 +8,10 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+### Fixed
+
+- A draft page locked during a deploy now opens by itself once the deploy is live, even when a refresh lands while the app restarts; before, it could get stuck on the hosting's error page.
+
 ## [7.1.2] - 2026-12-04
 
 ### Changed

@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/base64"
+	"encoding/json"
 	"net/http"
 	"strings"
 )
@@ -37,4 +39,46 @@ func takeInvoiceNotice(w http.ResponseWriter, r *http.Request) invoiceNotice {
 		return invoiceNotice{Issued: number}
 	}
 	return invoiceNotice{}
+}
+
+const askNoticeCookie = "pocketcfo_ask"
+
+const maxSaidInCookie = 1000
+
+type askNotice struct {
+	Said        string `json:"said"`
+	Instruction string `json:"instruction,omitempty"`
+}
+
+func redirectWithAskNotice(w http.ResponseWriter, r *http.Request, number string, n askNotice, saved bool) {
+	if len(n.Said) > maxSaidInCookie {
+		n.Said = n.Said[:maxSaidInCookie] + "…"
+	}
+	raw, _ := json.Marshal(n)
+	page := "/invoicing/drafts/" + number
+	http.SetCookie(w, &http.Cookie{
+		Name: askNoticeCookie, Value: base64.RawURLEncoding.EncodeToString(raw), Path: page,
+		MaxAge: 300, HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil,
+	})
+	if saved {
+		page += "?saved=1"
+	}
+	http.Redirect(w, r, page, http.StatusSeeOther)
+}
+
+func takeAskNotice(w http.ResponseWriter, r *http.Request) askNotice {
+	c, err := r.Cookie(askNoticeCookie)
+	if err != nil {
+		return askNotice{}
+	}
+	http.SetCookie(w, &http.Cookie{Name: askNoticeCookie, Path: r.URL.Path, MaxAge: -1})
+	raw, err := base64.RawURLEncoding.DecodeString(c.Value)
+	if err != nil {
+		return askNotice{}
+	}
+	var n askNotice
+	if json.Unmarshal(raw, &n) != nil {
+		return askNotice{}
+	}
+	return n
 }

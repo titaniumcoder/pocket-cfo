@@ -682,9 +682,11 @@ select.ts-input { appearance: none; padding-right: 2rem; cursor: pointer;
 .chat-you p { margin: 0; }
 .chat-note { align-self: center; color: var(--muted); font-size: .8rem; }
 .doubts { border-left: 3px solid var(--warn); background: var(--warn-bg); border-radius: 8px; padding: .4rem .8rem; margin: .6rem 0; }
-.draft-ask { display: flex; gap: .6rem; align-items: flex-end; margin: .6rem 0; }
-.draft-ask .field { flex: 1; }
-.draft-ask textarea { width: 100%; resize: vertical; }
+.draft-ask { display: block; margin-top: 1rem; }
+.draft-ask textarea { display: block; width: 100%; box-sizing: border-box; resize: vertical; }
+.ts-actions .ts-ask { order: -1; margin-right: auto; }
+.ts-actions a.btn { text-decoration: none; }
+.draft-ask .field-label .muted { text-transform: none; letter-spacing: normal; font-weight: normal; }
 .doubts ul { margin: .3rem 0; padding-left: 1.2rem; }
 .chat-question { border-left: 3px solid var(--blue); padding: .1rem 0 .1rem .7rem; margin: .35rem 0; }
 .chat-question.chat-settled { border-left-color: var(--input-border); opacity: .75; }

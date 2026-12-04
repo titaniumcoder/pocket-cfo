@@ -124,7 +124,8 @@ func (s *server) handleDraftPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
-	s.renderDraftPage(w, r, sess, draftNotice{saved: q.Get("saved") == "1", deleting: q.Get("delete") == "1", issuing: q.Get("issue") == "1"}, http.StatusOK)
+	asked := takeAskNotice(w, r)
+	s.renderDraftPage(w, r, sess, draftNotice{saved: q.Get("saved") == "1", deleting: q.Get("delete") == "1", issuing: q.Get("issue") == "1", said: asked.Said, instruction: asked.Instruction}, http.StatusOK)
 }
 
 func (s *server) renderDraftPage(w http.ResponseWriter, r *http.Request, sess auth.Session, notice draftNotice, status int) {
@@ -307,15 +308,14 @@ func (s *server) handleDraftAsk(w http.ResponseWriter, r *http.Request) {
 		if notice.said == "" {
 			notice.said = "The draft is unchanged."
 		}
-		s.renderDraftPage(w, r, d.sess, notice, http.StatusOK)
+		redirectWithAskNotice(w, r, d.number, askNotice{Said: notice.said, Instruction: instruction}, false)
 		return
 	}
 	message := fmt.Sprintf("invoices: edit draft %s by instruction\n\n%s\n\n%s", d.number, instruction, notice.said)
 	if !s.commitDraftEdit(ctx, w, r, d, message, notice) {
 		return
 	}
-	notice.saved, notice.instruction = true, ""
-	s.renderDraftPage(w, r, d.sess, notice, http.StatusOK)
+	redirectWithAskNotice(w, r, d.number, askNotice{Said: notice.said}, true)
 }
 
 func unsavedEditsNote(r *http.Request) string {

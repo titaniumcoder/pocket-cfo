@@ -117,24 +117,20 @@
       </div>
       {{end}}
 
+      {{if .CanAsk}}
+      <label class="field field-wide draft-ask">
+        <span class="field-label">Ask for a change <span class="muted">· your unsaved edits above go along, and are committed together with the model's change</span></span>
+        <textarea name="instruction" class="ts-input" rows="3" maxlength="2000"{{if .Deploying}} disabled{{end}} placeholder="e.g. add the expenses from the sheet — or split the hours into 100 h development and 36 h operations">{{.Instruction}}</textarea>
+      </label>
+      {{if .Said}}<p class="chat-turn chat-app"><strong>Model:</strong> {{.Said}}</p>{{end}}
+      {{end}}
       <div class="ts-actions">
-        {{if $editable}}<button type="submit" class="btn btn-primary">Save — commit the draft</button>{{else if $.Deploying}}<button type="submit" class="btn btn-primary" disabled>Save — commit the draft</button>{{else}}<span class="muted">GITHUB_DATA_TOKEN is not set, so this draft is read-only here</span>{{end}}
-        {{if and $editable (not $.Issuing)}}<a class="btn btn-secondary" href="/invoicing/drafts/{{$.Draft.Number}}?issue=1#issue">Issue…</a>{{end}}
-        {{if and $.Deletable (not $.Deleting) (not $.Deploying)}}<a class="link" href="/invoicing/drafts/{{$.Draft.Number}}?delete=1#delete">Delete draft…</a>{{end}}
+        {{if $editable}}<button type="submit" class="btn btn-primary">Save — commit the draft</button>{{else if .Deploying}}<button type="submit" class="btn btn-primary" disabled>Save — commit the draft</button>{{else}}<span class="muted">GITHUB_DATA_TOKEN is not set, so this draft is read-only here</span>{{end}}
+        {{if and $editable (not .Issuing)}}<a class="btn btn-secondary" href="/invoicing/drafts/{{.Draft.Number}}?issue=1#issue">Issue…</a>{{end}}
+        {{if and .Deletable (not .Deleting) (not .Deploying)}}<a class="btn btn-danger" href="/invoicing/drafts/{{.Draft.Number}}?delete=1#delete">Delete draft…</a>{{end}}
+        {{if .CanAsk}}<button type="submit" formaction="/invoicing/drafts/{{.Draft.Number}}/ask" class="btn btn-secondary ts-ask"{{if .Deploying}} disabled{{end}}>Ask</button>{{end}}
       </div>
     </form>
-
-    {{if .CanAsk}}
-    <div class="chat-say draft-ask">
-      <label class="field field-wide">
-        <span class="field-label">Ask for a change</span>
-        <textarea name="instruction" form="draft-edit" class="ts-input" rows="2" maxlength="2000"{{if .Deploying}} disabled{{end}} placeholder="e.g. add a line for travel costs, 1 × 240 — or split the hours into 100 h development and 36 h operations">{{.Instruction}}</textarea>
-      </label>
-      <button type="submit" form="draft-edit" formaction="/invoicing/drafts/{{.Draft.Number}}/ask" class="btn btn-primary"{{if .Deploying}} disabled{{end}}>Ask</button>
-      <span class="muted">takes your unsaved edits above along, and commits them together with the model's change</span>
-    </div>
-    {{if .Said}}<p class="chat-turn chat-app"><strong>Model:</strong> {{.Said}}</p>{{end}}
-    {{end}}
   </section>
 </main>
 </body>

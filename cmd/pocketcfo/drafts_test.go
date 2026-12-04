@@ -135,6 +135,26 @@ func TestDraftPagesAreForAdminsOnly(t *testing.T) {
 	}
 }
 
+func askAndFollow(t *testing.T, s *server, form *strings.Reader) (*httptest.ResponseRecorder, *httptest.ResponseRecorder) {
+	t.Helper()
+	posted := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/ask", "admin", form, formType)
+	if posted.Code != http.StatusSeeOther {
+		return posted, posted
+	}
+	r := httptest.NewRequest(http.MethodGet, posted.Header().Get("Location"), nil)
+	encoded, err := auth.Encode(s.cfg.sessionSecret, auth.NewSession("octocat", "admin", time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.AddCookie(&http.Cookie{Name: sessionCookie, Value: encoded})
+	for _, c := range posted.Result().Cookies() {
+		r.AddCookie(c)
+	}
+	page := httptest.NewRecorder()
+	s.routes().ServeHTTP(page, r)
+	return posted, page
+}
+
 func askForm(sha, instruction string) *strings.Reader {
 	return strings.NewReader(url.Values{"sha": {sha}, "instruction": {instruction}}.Encode())
 }
@@ -147,9 +167,9 @@ func TestAnInstructionIsCommittedWithItsWordsInTheCommitMessage(t *testing.T) {
 	s, _ := draftsServer(t, "draft", "the total's 3 could be an 8")
 	var prompts *[]string
 	s.llm, prompts = sequenceParserStub(t, travelAdded)
-	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/ask", "admin", askForm("basesha", "add travel costs, 1 × 240"), formType)
-	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "Added the travel costs.") {
-		t.Fatalf("POST ask = %d %s", w.Code, w.Body)
+	posted, w := askAndFollow(t, s, askForm("basesha", "add travel costs, 1 × 240"))
+	if posted.Code != http.StatusSeeOther || posted.Header().Get("Location") != "/invoicing/drafts/INV-0000000003?saved=1" || !strings.Contains(w.Body.String(), "Added the travel costs.") {
+		t.Fatalf("POST ask = %d %s, then %s", posted.Code, posted.Header().Get("Location"), w.Body)
 	}
 	if len(*prompts) != 1 || !strings.Contains((*prompts)[0], "add travel costs") || !strings.Contains((*prompts)[0], "the total's 3 could be an 8") {
 		t.Errorf("the model did not see the instruction and the doubts")
@@ -465,7 +485,7 @@ func TestADraftPageLocksWhileTheDataRepoIsAheadOfTheDeployment(t *testing.T) {
 	s.llm, _ = sequenceParserStub(t, travelAdded)
 	withUndeployedCommits(t, s, 2)
 	body := uploadsRequest(t, s, http.MethodGet, "/invoicing/drafts/INV-0000000003", "admin", nil, "").Body.String()
-	for _, want := range []string{"data-draft-deploying", "has 2 commits the app has not deployed yet", `<textarea name="instruction" form="draft-edit" class="ts-input" rows="2" maxlength="2000" disabled`, `<button type="submit" class="btn btn-primary" disabled>Save`} {
+	for _, want := range []string{"data-draft-deploying", "has 2 commits the app has not deployed yet", `<textarea name="instruction" class="ts-input" rows="3" maxlength="2000" disabled`, `<button type="submit" class="btn btn-primary" disabled>Save`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("the locked page lacks %q", want)
 		}
@@ -513,9 +533,9 @@ func TestAnAnswerThatChangesNothingCommitsNothingEvenWhenItsLinesDiffer(t *testi
 	s, _ := draftsServer(t, "draft")
 	unchanged := strings.Replace(travelAdded, `"message":"Added the travel costs."`, `"changed":false,"message":"I changed nothing: client and language are not mine to change."`, 1)
 	s.llm, _ = sequenceParserStub(t, unchanged)
-	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/ask", "admin", askForm("basesha", "this is a Bulgarian client"), formType)
-	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "I changed nothing") {
-		t.Fatalf("POST ask = %d %s", w.Code, w.Body)
+	posted, w := askAndFollow(t, s, askForm("basesha", "this is a Bulgarian client"))
+	if posted.Code != http.StatusSeeOther || !strings.Contains(w.Body.String(), "I changed nothing") || !strings.Contains(w.Body.String(), "this is a Bulgarian client</textarea>") {
+		t.Fatalf("POST ask = %d, then %s", posted.Code, w.Body)
 	}
 	if len(githubPuts) != 0 {
 		t.Errorf("an answer saying it changed nothing was committed: %+v", githubPuts)
@@ -545,8 +565,7 @@ func TestAnInstructionSeesTheTimesheetTheDraftWasMadeFrom(t *testing.T) {
 	draftKeepsATimesheet(t, s, files)
 	var prompts *[]string
 	s.llm, prompts = sequenceParserStub(t, travelAdded)
-	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/ask", "admin", askForm("basesha", "add the expenses from the sheet"), formType)
-	if w.Code != http.StatusOK {
+	if w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/ask", "admin", askForm("basesha", "add the expenses from the sheet"), formType); w.Code != http.StatusSeeOther {
 		t.Fatalf("POST ask = %d %s", w.Code, w.Body)
 	}
 	sheet := base64.StdEncoding.EncodeToString([]byte("%PDF-1.4 expenses: train 89.40"))
@@ -579,8 +598,7 @@ func TestAnInstructionStartsFromTheUnsavedEditsOnThePage(t *testing.T) {
 	s, _ := draftsServer(t, "draft", "the total's 3 could be an 8")
 	var prompts *[]string
 	s.llm, prompts = sequenceParserStub(t, travelAdded)
-	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/ask", "admin", askWithEdits("basesha", "141,5", "add travel costs, 1 × 240"), formType)
-	if w.Code != http.StatusOK {
+	if w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/ask", "admin", askWithEdits("basesha", "141,5", "add travel costs, 1 × 240"), formType); w.Code != http.StatusSeeOther {
 		t.Fatalf("POST ask = %d %s", w.Code, w.Body)
 	}
 	if len(*prompts) != 1 || !strings.Contains((*prompts)[0], `141.5`) || !strings.Contains((*prompts)[0], "Example Project / December 2026") {
@@ -592,9 +610,9 @@ func TestEditsOnThePageAreCommittedEvenWhenTheModelChangesNothing(t *testing.T) 
 	s, _ := draftsServer(t, "draft", "the total's 3 could be an 8")
 	unchanged := strings.Replace(travelAdded, `"message":"Added the travel costs."`, `"changed":false,"message":"There is no sheet to take expenses from."`, 1)
 	s.llm, _ = sequenceParserStub(t, unchanged)
-	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/ask", "admin", askWithEdits("basesha", "141,5", "add the expenses from the sheet"), formType)
-	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "There is no sheet") {
-		t.Fatalf("POST ask = %d %s", w.Code, w.Body)
+	posted, w := askAndFollow(t, s, askWithEdits("basesha", "141,5", "add the expenses from the sheet"))
+	if posted.Code != http.StatusSeeOther || !strings.Contains(w.Body.String(), "There is no sheet") {
+		t.Fatalf("POST ask = %d, then %s", posted.Code, w.Body)
 	}
 	if len(githubPuts) != 1 {
 		t.Fatalf("puts = %+v, want the page's edits committed", githubPuts)
@@ -612,12 +630,31 @@ func TestTheAskBoxSendsTheEditFormAlong(t *testing.T) {
 	s, _ := draftsServer(t, "draft")
 	s.llm, _ = sequenceParserStub(t, travelAdded)
 	body := uploadsRequest(t, s, http.MethodGet, "/invoicing/drafts/INV-0000000003", "admin", nil, "").Body.String()
-	for _, want := range []string{`id="draft-edit"`, `<textarea name="instruction" form="draft-edit"`, `form="draft-edit" formaction="/invoicing/drafts/INV-0000000003/ask"`} {
-		if !strings.Contains(body, want) {
-			t.Errorf("the page lacks %q", want)
+	form := body[strings.Index(body, `id="draft-edit"`):strings.Index(body, "</form>\n  </section>")]
+	for _, want := range []string{`<textarea name="instruction"`, `formaction="/invoicing/drafts/INV-0000000003/ask"`, `class="btn btn-danger" href="/invoicing/drafts/INV-0000000003?delete=1#delete"`} {
+		if !strings.Contains(form, want) {
+			t.Errorf("the draft form lacks %q", want)
 		}
 	}
-	if strings.Index(body, "Save — commit the draft") > strings.Index(body, `formaction="/invoicing/drafts/INV-0000000003/ask"`) {
+	if strings.Index(form, "Save — commit the draft") > strings.Index(form, `formaction="/invoicing/drafts/INV-0000000003/ask"`) {
 		t.Error("Ask comes before Save, so Enter in a field would ask instead of saving")
+	}
+}
+
+func TestReloadingAfterAskShowsTheAnswerOnceAndSendsNothing(t *testing.T) {
+	s, _ := draftsServer(t, "draft")
+	var prompts *[]string
+	s.llm, prompts = sequenceParserStub(t, travelAdded)
+	posted, page := askAndFollow(t, s, askForm("basesha", "add travel costs, 1 × 240"))
+	if !strings.Contains(page.Body.String(), "Added the travel costs.") {
+		t.Fatalf("the page after Ask lacks the answer: %d %s", posted.Code, page.Body)
+	}
+	cleared := page.Result().Cookies()
+	if len(cleared) != 1 || cleared[0].MaxAge >= 0 {
+		t.Errorf("the answer was not cleared after showing: %+v", cleared)
+	}
+	reload := uploadsRequest(t, s, http.MethodGet, posted.Header().Get("Location"), "admin", nil, "")
+	if strings.Contains(reload.Body.String(), "Added the travel costs.") || len(*prompts) != 1 {
+		t.Errorf("a reload repeated the answer or asked again (%d prompts)", len(*prompts))
 	}
 }

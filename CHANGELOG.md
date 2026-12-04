@@ -8,6 +8,13 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+### Changed
+
+- The draft page's Ask box spans the full width under the invoice, with one row of
+  buttons below it: Ask on the left; Save, Issue… and a red Delete draft… on the right.
+- Ask redirects to the draft page after it posts, so a reload shows the page instead of
+  sending the instruction again. The model's answer shows once.
+
 ## [7.1.1] - 2026-12-04
 
 ### Fixed

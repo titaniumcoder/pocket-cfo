@@ -84,6 +84,12 @@ if config_env() == :prod do
       For example: ecto://USER:PASS@HOST/DATABASE
       """
 
+  # Hosted Postgres URLs (Neon) carry libpq parameters such as
+  # `?sslmode=require&channel_binding=require`. Ecto would pass them to
+  # Postgrex as unknown string options (ArgumentError on connect), so drop the
+  # query; TLS is configured explicitly below.
+  database_url = database_url |> URI.parse() |> Map.put(:query, nil) |> URI.to_string()
+
   maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
 
   config :pocket_cfo_v2, PocketCfoV2.Repo,

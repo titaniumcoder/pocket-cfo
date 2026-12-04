@@ -41,6 +41,30 @@ defmodule PocketCfoV2.Accounts.UserNotifier do
   end
 
   @doc """
+  Deliver the link that confirms connecting an external login to the account.
+  """
+  def deliver_link_identity_instructions(user, provider, login, url) do
+    provider_name = if provider == "github", do: "GitHub", else: String.capitalize(provider)
+
+    deliver(user.email, "Link your #{provider_name} login", """
+
+    ==============================
+
+    Hi #{user.email},
+
+    Someone signed in with the #{provider_name} account #{login} and asked to link
+    it to your Pocket CFO account. To confirm, open the link below:
+
+    #{url}
+
+    The link is valid for 30 minutes. If this wasn't you, ignore this email;
+    nothing is linked without it.
+
+    ==============================
+    """)
+  end
+
+  @doc """
   Deliver instructions to log in with a magic link.
   """
   def deliver_login_instructions(user, url) do

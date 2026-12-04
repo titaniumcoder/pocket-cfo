@@ -10,6 +10,9 @@ defmodule PocketCfoV2.Accounts.UserToken do
   # since someone with access to the email may take over the account.
   @magic_link_validity_in_minutes 15
   @change_email_validity_in_days 7
+  # Linking an external login (e.g. GitHub) to an existing account is
+  # confirmed through a mailed link; keep it short like the magic link.
+  @link_identity_validity_in_minutes 30
   @session_validity_in_days 14
 
   schema "users_tokens" do
@@ -113,6 +116,34 @@ defmodule PocketCfoV2.Accounts.UserToken do
           from token in by_token_and_context_query(hashed_token, "login"),
             join: user in assoc(token, :user),
             where: token.inserted_at > ago(^@magic_link_validity_in_minutes, "minute"),
+            where: token.sent_to == user.email,
+            select: {user, token}
+
+        {:ok, query}
+
+      :error ->
+        :error
+    end
+  end
+
+  @doc """
+  Checks a token that confirms linking an external login to its user.
+
+  The query returns `{user, token}`. The token's context is
+  `"link:<provider>:<provider_uid>:<login>"`; it is valid for
+  @link_identity_validity_in_minutes and only while the user's email is
+  still the one it was sent to.
+  """
+  def verify_link_identity_token_query(token) do
+    case Base.url_decode64(token, padding: false) do
+      {:ok, decoded_token} ->
+        hashed_token = :crypto.hash(@hash_algorithm, decoded_token)
+
+        query =
+          from token in UserToken,
+            join: user in assoc(token, :user),
+            where: token.token == ^hashed_token and like(token.context, "link:%"),
+            where: token.inserted_at > ago(^@link_identity_validity_in_minutes, "minute"),
             where: token.sent_to == user.email,
             select: {user, token}
 

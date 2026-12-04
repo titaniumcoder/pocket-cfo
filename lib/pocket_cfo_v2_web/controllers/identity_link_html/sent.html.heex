@@ -1,0 +1,8 @@
+<Layouts.app flash={@flash} current_scope={@current_scope}>
+  <.card title="Check your inbox">
+    <p id="identity-link-sent" class="text-center text-sm text-muted">
+      We sent a link to <span class="font-semibold text-ink">{@email}</span>.
+      Open it within 30 minutes to link {provider_name(@identity.provider)} to your account.
+    </p>
+  </.card>
+</Layouts.app>

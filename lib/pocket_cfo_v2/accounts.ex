@@ -42,6 +42,11 @@ defmodule PocketCfoV2.Accounts do
   """
   def get_user!(id), do: Repo.get!(User, id)
 
+  @doc """
+  Gets a single user, or `nil`.
+  """
+  def get_user(id), do: Repo.get(User, id)
+
   ## User registration
 
   @doc """
@@ -117,7 +122,8 @@ defmodule PocketCfoV2.Accounts do
   ## External identities (OAuth)
 
   @doc """
-  Finds or creates the user behind an external login and refreshes its profile.
+  Resolves an external login (e.g. GitHub) to a user, without ever linking
+  it to an existing account on its own.
 
   `attrs` carries what the provider reported:
 
@@ -128,18 +134,18 @@ defmodule PocketCfoV2.Accounts do
     * `:verified_emails` - all addresses the provider verified (optional)
     * `:name`, `:avatar_url` - profile fields
 
-  Lookup order:
+  Returns:
 
-    1. an identity with this provider and uid: that user;
-    2. otherwise a user whose email is one of the verified addresses
-       (primary first): the identity is linked to it, so magic-link and
-       GitHub logins share one account;
-    3. otherwise a new, already confirmed user with the verified primary email.
-
-  Returns `{:ok, user}`, or `{:error, :no_verified_email}` when a new
-  account would be needed but the provider gave no verified email.
+    * `{:ok, user}` - the identity is already linked (its profile is
+      refreshed), or no account uses any of the verified addresses and a new,
+      confirmed user was created with the verified primary email;
+    * `{:link_required, user}` - an existing account uses one of the verified
+      addresses. Nothing is changed; the link has to be confirmed through
+      `deliver_link_identity_instructions/3` and `link_identity_by_token/1`;
+    * `{:error, :no_verified_email}` - no account, and no verified primary
+      email to create one with.
   """
-  def upsert_user_from_identity(provider, attrs) when is_binary(provider) do
+  def resolve_identity_login(provider, attrs) when is_binary(provider) do
     attrs = Map.new(attrs)
     uid = to_string(Map.fetch!(attrs, :provider_uid))
     identity_attrs = %{provider: provider, provider_uid: uid, login: attrs[:login]}
@@ -147,18 +153,109 @@ defmodule PocketCfoV2.Accounts do
     email = if attrs[:email_verified], do: attrs[:email]
     candidates = Enum.uniq(Enum.reject([email | attrs[:verified_emails] || []], &is_nil/1))
 
-    Repo.transact(fn ->
-      identity =
-        UserIdentity
-        |> Repo.get_by(provider: provider, provider_uid: uid)
-        |> Repo.preload(:user)
+    identity =
+      UserIdentity
+      |> Repo.get_by(provider: provider, provider_uid: uid)
+      |> Repo.preload(:user)
 
-      with {:ok, user} <- find_or_create_identity_user(identity, email, candidates),
-           {:ok, _identity} <- put_identity(identity, user, identity_attrs),
-           {:ok, user} <- user |> User.profile_changeset(profile) |> Repo.update() do
-        {:ok, user}
-      end
-    end)
+    cond do
+      identity ->
+        Repo.transact(fn ->
+          with {:ok, _identity} <- put_identity(identity, identity.user, identity_attrs) do
+            identity.user |> User.profile_changeset(profile) |> Repo.update()
+          end
+        end)
+
+      user = Enum.find_value(candidates, &get_user_by_email/1) ->
+        {:link_required, user}
+
+      email ->
+        Repo.transact(fn ->
+          with {:ok, user} <- create_confirmed_user(email),
+               {:ok, _identity} <- put_identity(nil, user, identity_attrs) do
+            user |> User.profile_changeset(profile) |> Repo.update()
+          end
+        end)
+
+      true ->
+        {:error, :no_verified_email}
+    end
+  end
+
+  @doc """
+  Mails `user` a link that confirms linking the external login described by
+  `identity` (`%{provider: ..., provider_uid: ..., login: ...}`) to the account.
+  """
+  def deliver_link_identity_instructions(%User{} = user, identity, url_fun)
+      when is_function(url_fun, 1) do
+    %{provider: provider, provider_uid: uid} = identity
+    login = identity[:login] || ""
+    context = "link:#{provider}:#{uid}:#{login}"
+
+    {encoded_token, user_token} = UserToken.build_email_token(user, context)
+    Repo.insert!(user_token)
+
+    UserNotifier.deliver_link_identity_instructions(
+      user,
+      provider,
+      login,
+      url_fun.(encoded_token)
+    )
+  end
+
+  @doc """
+  Returns `{user, %{provider: ..., provider_uid: ..., login: ...}}` for a
+  valid link token, or `nil`.
+  """
+  def get_link_identity_token(token) do
+    with {:ok, query} <- UserToken.verify_link_identity_token_query(token),
+         {user, user_token} <- Repo.one(query) do
+      {user, parse_link_context(user_token.context)}
+    else
+      _ -> nil
+    end
+  end
+
+  @doc """
+  Links the external login carried by a link token to its user, confirms the
+  user if needed and uses up the token.
+
+  Returns `{:ok, user}` or `{:error, :invalid_token | :already_linked}`.
+  """
+  def link_identity_by_token(token) do
+    with {:ok, query} <- UserToken.verify_link_identity_token_query(token),
+         {user, user_token} <- Repo.one(query) do
+      identity = parse_link_context(user_token.context)
+
+      Repo.transact(fn ->
+        Repo.delete!(user_token)
+
+        case Repo.get_by(UserIdentity,
+               provider: identity.provider,
+               provider_uid: identity.provider_uid
+             ) do
+          %UserIdentity{user_id: user_id} when user_id == user.id ->
+            {:ok, user}
+
+          %UserIdentity{} ->
+            {:error, :already_linked}
+
+          nil ->
+            with {:ok, _identity} <- put_identity(nil, user, identity) do
+              if user.confirmed_at,
+                do: {:ok, user},
+                else: user |> User.confirm_changeset() |> Repo.update()
+            end
+        end
+      end)
+    else
+      _ -> {:error, :invalid_token}
+    end
+  end
+
+  defp parse_link_context(context) do
+    ["link", provider, uid, login] = String.split(context, ":", parts: 4)
+    %{provider: provider, provider_uid: uid, login: if(login == "", do: nil, else: login)}
   end
 
   @doc """
@@ -166,18 +263,6 @@ defmodule PocketCfoV2.Accounts do
   """
   def list_user_identities(%User{id: user_id}) do
     Repo.all(from i in UserIdentity, where: i.user_id == ^user_id, order_by: i.provider)
-  end
-
-  defp find_or_create_identity_user(%UserIdentity{user: user}, _email, _candidates),
-    do: {:ok, user}
-
-  defp find_or_create_identity_user(nil, email, candidates) do
-    case Enum.find_value(candidates, &get_user_by_email/1) do
-      %User{confirmed_at: nil} = user -> user |> User.confirm_changeset() |> Repo.update()
-      %User{} = user -> {:ok, user}
-      nil when is_binary(email) -> create_confirmed_user(email)
-      nil -> {:error, :no_verified_email}
-    end
   end
 
   defp create_confirmed_user(email) do

@@ -287,7 +287,7 @@ defmodule PocketCfoV2.AccountsTest do
     end
   end
 
-  describe "upsert_user_from_identity/2" do
+  describe "resolve_identity_login/2" do
     defp github_attrs(attrs \\ %{}) do
       Enum.into(attrs, %{
         provider_uid: 4242,
@@ -299,9 +299,9 @@ defmodule PocketCfoV2.AccountsTest do
       })
     end
 
-    test "creates a confirmed user and identity on first login" do
+    test "creates a confirmed user and identity when no account matches" do
       attrs = github_attrs()
-      assert {:ok, %User{} = user} = Accounts.upsert_user_from_identity("github", attrs)
+      assert {:ok, %User{} = user} = Accounts.resolve_identity_login("github", attrs)
 
       assert user.email == attrs.email
       assert user.name == "The Octocat"
@@ -311,12 +311,12 @@ defmodule PocketCfoV2.AccountsTest do
                Accounts.list_user_identities(user)
     end
 
-    test "reuses the user on the next login and refreshes the profile" do
+    test "reuses the linked user on the next login and refreshes the profile" do
       attrs = github_attrs()
-      {:ok, user} = Accounts.upsert_user_from_identity("github", attrs)
+      {:ok, user} = Accounts.resolve_identity_login("github", attrs)
 
       {:ok, again} =
-        Accounts.upsert_user_from_identity("github", %{
+        Accounts.resolve_identity_login("github", %{
           attrs
           | login: "octo-renamed",
             name: "New Name",
@@ -330,39 +330,88 @@ defmodule PocketCfoV2.AccountsTest do
       assert [%UserIdentity{login: "octo-renamed"}] = Accounts.list_user_identities(again)
     end
 
-    test "links to an existing user with the same verified email" do
-      existing = unconfirmed_user_fixture()
-
-      {:ok, user} =
-        Accounts.upsert_user_from_identity("github", github_attrs(email: existing.email))
-
-      assert user.id == existing.id
-      assert user.confirmed_at
-    end
-
-    test "links by a secondary verified email when the primary has no account" do
+    test "proposes, but does not make, a link for a matching primary email" do
       existing = user_fixture()
 
-      {:ok, user} =
-        Accounts.upsert_user_from_identity(
-          "github",
-          github_attrs(verified_emails: ["someone-else@example.com", existing.email])
-        )
+      assert {:link_required, %User{id: id}} =
+               Accounts.resolve_identity_login("github", github_attrs(email: existing.email))
 
-      assert user.id == existing.id
-      assert [%UserIdentity{}] = Accounts.list_user_identities(existing)
+      assert id == existing.id
+      assert Accounts.list_user_identities(existing) == []
     end
 
-    test "does not link or create by an unverified email" do
+    test "proposes a link for a matching secondary verified email" do
+      existing = user_fixture()
+
+      assert {:link_required, %User{id: id}} =
+               Accounts.resolve_identity_login(
+                 "github",
+                 github_attrs(verified_emails: ["someone-else@example.com", existing.email])
+               )
+
+      assert id == existing.id
+      refute Accounts.get_user_by_email("someone-else@example.com")
+    end
+
+    test "ignores an unverified primary email" do
       existing = user_fixture()
 
       assert {:error, :no_verified_email} =
-               Accounts.upsert_user_from_identity(
+               Accounts.resolve_identity_login(
                  "github",
                  github_attrs(email: existing.email, email_verified: false)
                )
 
       assert Accounts.list_user_identities(existing) == []
+    end
+  end
+
+  describe "link_identity_by_token/1" do
+    setup do
+      %{user: unconfirmed_user_fixture()}
+    end
+
+    defp link_token(user, identity) do
+      extract_user_token(fn url ->
+        Accounts.deliver_link_identity_instructions(user, identity, url)
+      end)
+    end
+
+    test "links the identity, confirms the user and uses up the token", %{user: user} do
+      token = link_token(user, %{provider: "github", provider_uid: "77", login: "octo"})
+
+      assert {user, %{provider: "github", provider_uid: "77", login: "octo"}} =
+               Accounts.get_link_identity_token(token)
+
+      assert {:ok, linked} = Accounts.link_identity_by_token(token)
+      assert linked.id == user.id
+      assert linked.confirmed_at
+
+      assert [%UserIdentity{provider_uid: "77", login: "octo"}] =
+               Accounts.list_user_identities(user)
+
+      assert {:error, :invalid_token} = Accounts.link_identity_by_token(token)
+    end
+
+    test "refuses an identity already linked to another user", %{user: user} do
+      {:ok, _other} =
+        Accounts.resolve_identity_login("github", %{
+          provider_uid: "77",
+          email: unique_user_email(),
+          email_verified: true
+        })
+
+      token = link_token(user, %{provider: "github", provider_uid: "77", login: "octo"})
+      assert {:error, :already_linked} = Accounts.link_identity_by_token(token)
+      assert Accounts.list_user_identities(user) == []
+    end
+
+    test "rejects expired and unknown tokens", %{user: user} do
+      token = link_token(user, %{provider: "github", provider_uid: "77", login: "octo"})
+      {1, nil} = Repo.update_all(UserToken, set: [inserted_at: ~U[2020-01-01 00:00:00Z]])
+
+      assert {:error, :invalid_token} = Accounts.link_identity_by_token(token)
+      assert {:error, :invalid_token} = Accounts.link_identity_by_token("nope")
     end
   end
 end

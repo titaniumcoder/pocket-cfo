@@ -72,6 +72,13 @@ defmodule PocketCfoV2Web.Router do
     post "/users/log-in", UserSessionController, :create
     delete "/users/log-out", UserSessionController, :delete
 
+    # Confirming a link of an external login to an existing account
+    # (before /auth/:provider so "link" is not taken for a provider).
+    get "/auth/link", IdentityLinkController, :show
+    post "/auth/link", IdentityLinkController, :create
+    get "/auth/link/:token", IdentityLinkController, :edit
+    post "/auth/link/:token", IdentityLinkController, :update
+
     get "/auth/:provider", OAuthController, :request
     get "/auth/:provider/callback", OAuthController, :callback
   end

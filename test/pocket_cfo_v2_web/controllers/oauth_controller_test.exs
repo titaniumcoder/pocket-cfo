@@ -94,41 +94,42 @@ defmodule PocketCfoV2Web.OAuthControllerTest do
       refute Accounts.get_user_by_email("mallory@example.com")
     end
 
-    test "links GitHub to an existing magic-link user with the same email", %{conn: conn} do
+    test "offers a link instead of linking when the email has an account", %{conn: conn} do
       existing = user_fixture()
       stub_github("octocat", existing.email)
       {conn, state} = start_flow(conn)
 
       conn = get(conn, ~p"/auth/github/callback?code=abc&state=#{state}")
 
-      assert redirected_to(conn) == ~p"/"
-      assert [%{login: "octocat"}] = Accounts.list_user_identities(existing)
+      assert redirected_to(conn) == ~p"/auth/link"
+      refute get_session(conn, :user_token)
+
+      assert %{"user_id" => id, "provider" => "github", "login" => "octocat"} =
+               get_session(conn, :pending_identity)
+
+      assert id == existing.id
+      assert Accounts.list_user_identities(existing) == []
     end
 
-    test "links to an existing user by a secondary verified GitHub email", %{conn: conn} do
+    test "offers a link for a secondary verified email too", %{conn: conn} do
       existing = user_fixture()
 
       stub_github("octocat", "primary@example.com",
-        extra_emails: [
-          %{"email" => existing.email, "primary" => false, "verified" => true}
-        ]
+        extra_emails: [%{"email" => existing.email, "primary" => false, "verified" => true}]
       )
 
       {conn, state} = start_flow(conn)
       conn = get(conn, ~p"/auth/github/callback?code=abc&state=#{state}")
 
-      assert redirected_to(conn) == ~p"/"
-      assert [%{login: "octocat"}] = Accounts.list_user_identities(existing)
+      assert redirected_to(conn) == ~p"/auth/link"
       refute Accounts.get_user_by_email("primary@example.com")
     end
 
-    test "ignores unverified secondary emails", %{conn: conn} do
+    test "ignores unverified secondary emails and creates a new account", %{conn: conn} do
       existing = user_fixture()
 
       stub_github("octocat", "primary2@example.com",
-        extra_emails: [
-          %{"email" => existing.email, "primary" => false, "verified" => false}
-        ]
+        extra_emails: [%{"email" => existing.email, "primary" => false, "verified" => false}]
       )
 
       {conn, state} = start_flow(conn)

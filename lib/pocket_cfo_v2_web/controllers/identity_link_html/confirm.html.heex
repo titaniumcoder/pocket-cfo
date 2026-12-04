@@ -1,0 +1,26 @@
+<Layouts.app flash={@flash} current_scope={@current_scope}>
+  <.card title={"Link #{provider_name(@identity.provider)}?"}>
+    <p class="text-center text-sm text-muted">
+      Link the {provider_name(@identity.provider)} account
+      <span :if={@identity.login} class="font-semibold text-ink">{@identity.login}</span>
+      to <span class="font-semibold text-ink">{@email}</span>? You can then sign in with either.
+    </p>
+    <.form
+      for={%{}}
+      as={:link}
+      action={~p"/auth/link/#{@token}"}
+      id="identity-link-confirm"
+      class="mt-6"
+    >
+      <.button variant="primary" class="w-full" phx-disable-with="Linking...">
+        Link and sign in
+      </.button>
+    </.form>
+    <.link
+      href={~p"/users/log-in"}
+      class="mt-3 block text-center text-sm text-muted hover:text-ink"
+    >
+      Cancel
+    </.link>
+  </.card>
+</Layouts.app>

@@ -44,20 +44,40 @@ defmodule PocketCfoV2Web.OAuthController do
          {:ok, session_params} <- require_session_params(session_params),
          config = Keyword.put(config, :session_params, session_params),
          {:ok, %{user: info}} <- strategy.callback(config, params),
-         :ok <- check_allowed(allowed, info["preferred_username"]),
-         {:ok, user} <- Accounts.upsert_user_from_identity(provider, identity_attrs(info)) do
-      conn
-      |> put_flash(:info, "Welcome, #{user.name || info["preferred_username"]}!")
-      |> UserAuth.log_in_user(user)
+         :ok <- check_allowed(allowed, info["preferred_username"]) do
+      attrs = identity_attrs(info)
+
+      case Accounts.resolve_identity_login(provider, attrs) do
+        {:ok, user} ->
+          conn
+          |> put_flash(:info, "Welcome, #{user.name || attrs.login}!")
+          |> UserAuth.log_in_user(user)
+
+        {:link_required, user} ->
+          # An account already uses one of this login's verified emails.
+          # Nothing is linked here: IdentityLinkController offers to confirm
+          # the link through a mail to that account.
+          conn
+          |> put_session(:pending_identity, %{
+            "user_id" => user.id,
+            "provider" => provider,
+            "provider_uid" => to_string(attrs.provider_uid),
+            "login" => attrs.login
+          })
+          |> redirect(to: ~p"/auth/link")
+
+        {:error, :no_verified_email} ->
+          conn
+          |> put_flash(:error, "Your account has no verified primary email address.")
+          |> redirect(to: ~p"/users/log-in")
+
+        error ->
+          fail(conn, provider, error)
+      end
     else
       {:error, :not_allowed} ->
         conn
         |> put_flash(:error, "This account is not allowed to sign in.")
-        |> redirect(to: ~p"/users/log-in")
-
-      {:error, :no_verified_email} ->
-        conn
-        |> put_flash(:error, "Your account has no verified primary email address.")
         |> redirect(to: ~p"/users/log-in")
 
       error ->

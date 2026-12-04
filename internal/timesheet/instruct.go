@@ -14,7 +14,7 @@ import (
 const InstructPrompt = `You edit a draft invoice for a freelancer, on their instruction. You get the draft's editable part as JSON and one instruction, such as "add a line for travel costs, 1 × 240" or "split the hours into 100 h development and 36 h operations".
 
 Answer with ONLY a JSON object — no prose around it, no code fences:
-{"message":"<one or two short sentences: what you changed, or why you changed nothing>","title":"<title>","issue_date":"YYYY-MM-DD","due_date":"YYYY-MM-DD","lines":[{"type":"item","description":"<text>","quantity":<decimal>,"unit":"<unit>","unit_price":<decimal price per unit>},{"type":"text","description":"<a line of text>"}],"doubts":["<each listed doubt that is still open>"]}
+{"changed":<true when you changed anything, false when you return the draft as you received it>,"message":"<one or two short sentences: what you changed, or why you changed nothing>","title":"<title>","issue_date":"YYYY-MM-DD","due_date":"YYYY-MM-DD","lines":[{"type":"item","description":"<text>","quantity":<decimal>,"unit":"<unit>","unit_price":<decimal price per unit>},{"type":"text","description":"<a line of text>"}],"doubts":["<each listed doubt that is still open>"]}
 
 Rules:
 - Always return the whole draft: title, both dates and every line in order, including everything you did not touch.
@@ -23,7 +23,8 @@ Rules:
 - An item line has a quantity, a unit and a unit price; a text line has only a description.
 - Worked hours carry the unit "hrs". An expense or any other cost that is not time (a ticket, a device, a flat fee) is its own line with quantity 1, its amount as the unit price, and a unit in the invoice's language that is not an hour unit, such as "Stk." in German or "pcs" in English.
 - Return a doubt again unless the instruction settles it. Never add a doubt.
-- The client, currency, language, tax, number and status are not yours to change. If the instruction asks for one of those, or is unclear, return the draft unchanged and say why in message.`
+- The client, currency, language, tax, number and status are not yours to change. If the instruction asks for one of those, or is unclear, return the draft unchanged, set changed to false and say why in message.
+- When you change nothing, changed is false and nothing of the draft may differ from what you received, not even a unit or a rounding.`
 
 type instructLine struct {
 	Type        string   `json:"type"`
@@ -45,6 +46,7 @@ type instructState struct {
 }
 
 type Instructed struct {
+	Changed   *bool          `json:"changed"`
 	Message   string         `json:"message"`
 	Title     string         `json:"title"`
 	IssueDate string         `json:"issue_date"`
@@ -95,6 +97,10 @@ func DecodeInstructed(answer string) (Instructed, error) {
 		return Instructed{}, fmt.Errorf("the answer does not parse as an edited draft: %v", err)
 	}
 	return r, nil
+}
+
+func (r Instructed) ChangesNothing() bool {
+	return r.Changed != nil && !*r.Changed
 }
 
 func ApplyInstructed(inv *invoice.InvoiceJson, r Instructed) error {

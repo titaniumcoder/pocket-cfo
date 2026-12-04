@@ -505,3 +505,16 @@ func TestTheDraftPageLocksRightAfterItsOwnCommit(t *testing.T) {
 		t.Error("the page after saving is not locked: the cached deployment state outlived the commit")
 	}
 }
+
+func TestAnAnswerThatChangesNothingCommitsNothingEvenWhenItsLinesDiffer(t *testing.T) {
+	s, _ := draftsServer(t, "draft")
+	unchanged := strings.Replace(travelAdded, `"message":"Added the travel costs."`, `"changed":false,"message":"I changed nothing: client and language are not mine to change."`, 1)
+	s.llm, _ = sequenceParserStub(t, unchanged)
+	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/ask", "admin", askForm("basesha", "this is a Bulgarian client"), formType)
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "I changed nothing") {
+		t.Fatalf("POST ask = %d %s", w.Code, w.Body)
+	}
+	if len(githubPuts) != 0 {
+		t.Errorf("an answer saying it changed nothing was committed: %+v", githubPuts)
+	}
+}

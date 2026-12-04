@@ -16,6 +16,12 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
   Before, anything written in that window met a draft the pipeline had changed again,
   and was refused and lost.
 
+### Fixed
+
+- An instruction the chat answers with "I changed nothing" commits nothing. Before, the
+  model could still return the draft with a small difference (a unit filled in), and
+  that difference was committed under a message saying nothing changed.
+
 ## [7.0.2] - 2026-12-04
 
 ### Removed

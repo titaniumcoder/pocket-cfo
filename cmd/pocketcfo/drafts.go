@@ -291,7 +291,7 @@ func (s *server) handleDraftAsk(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		edited, err = timesheet.DecodeInstructed(out.Message.Content)
 	}
-	if err == nil {
+	if err == nil && !edited.ChangesNothing() {
 		err = timesheet.ApplyInstructed(d.inv, edited)
 	}
 	if err != nil {

@@ -24,6 +24,7 @@ Rules:
 - Worked hours carry the unit "hrs". An expense or any other cost that is not time (a ticket, a device, a flat fee) is its own line with quantity 1, its amount as the unit price, and a unit in the invoice's language that is not an hour unit, such as "Stk." in German or "pcs" in English.
 - Return a doubt again unless the instruction settles it. Never add a doubt.
 - The client, currency, language, tax, number and status are not yours to change. If the instruction asks for one of those, or is unclear, return the draft unchanged, set changed to false and say why in message.
+- The timesheet the draft was made from may be attached. Use it when the instruction refers to it, for example to add the expenses it lists as their own lines. Never change the hours from it unless the instruction asks for that. If the instruction needs the sheet and it is not attached, change nothing and say so.
 - When you change nothing, changed is false and nothing of the draft may differ from what you received, not even a unit or a rounding.`
 
 type instructLine struct {
@@ -89,6 +90,16 @@ func describeForInstruction(l invoice.Line, lang invoice.InvoiceJsonLanguage) in
 		out.UnitPrice = &p
 	}
 	return out
+}
+
+const NoSheetLine = "No timesheet is attached: this draft was not made from one."
+
+func SheetAttachedLine(name string) string {
+	return fmt.Sprintf("Attached: %s, the timesheet this draft was made from.", name)
+}
+
+func SheetUnavailableLine(name string, why error) string {
+	return fmt.Sprintf("No timesheet is attached: %s, the one this draft was made from, could not be read (%v).", name, why)
 }
 
 func DecodeInstructed(answer string) (Instructed, error) {

@@ -1,7 +1,10 @@
 package main
 
 import (
+	"context"
+	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -516,5 +519,48 @@ func TestAnAnswerThatChangesNothingCommitsNothingEvenWhenItsLinesDiffer(t *testi
 	}
 	if len(githubPuts) != 0 {
 		t.Errorf("an answer saying it changed nothing was committed: %+v", githubPuts)
+	}
+}
+
+func draftKeepsATimesheet(t *testing.T, s *server, files map[string][]byte) {
+	t.Helper()
+	var doc map[string]any
+	if err := json.Unmarshal(files["data/invoices/INV-0000000003.json"], &doc); err != nil {
+		t.Fatal(err)
+	}
+	doc["timesheet"] = map[string]any{"bucket": "inbound-bucket", "key": "mail/ses-7", "name": "november.pdf", "kept_until": time.Now().UTC().AddDate(0, 0, 10).Format("2006-01-02")}
+	files["data/invoices/INV-0000000003.json"], _ = json.MarshalIndent(doc, "", "  ")
+	stored := map[string][]byte{"inbound-bucket/mail/ses-7": []byte(mailWithAttachment("november.pdf", "%PDF-1.4 expenses: train 89.40"))}
+	s.inbound = &inboundDesk{taken: map[string]bool{}, fetch: func(_ context.Context, bucket, key string) ([]byte, error) {
+		raw, ok := stored[bucket+"/"+key]
+		if !ok {
+			return nil, fmt.Errorf("no object %s/%s", bucket, key)
+		}
+		return raw, nil
+	}}
+}
+
+func TestAnInstructionSeesTheTimesheetTheDraftWasMadeFrom(t *testing.T) {
+	s, files := draftsServer(t, "draft")
+	draftKeepsATimesheet(t, s, files)
+	var prompts *[]string
+	s.llm, prompts = sequenceParserStub(t, travelAdded)
+	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/ask", "admin", askForm("basesha", "add the expenses from the sheet"), formType)
+	if w.Code != http.StatusOK {
+		t.Fatalf("POST ask = %d %s", w.Code, w.Body)
+	}
+	sheet := base64.StdEncoding.EncodeToString([]byte("%PDF-1.4 expenses: train 89.40"))
+	if len(*prompts) != 1 || !strings.Contains((*prompts)[0], sheet) || !strings.Contains((*prompts)[0], "Attached: november.pdf") {
+		t.Errorf("the model did not get the timesheet: %v", *prompts)
+	}
+}
+
+func TestAnInstructionOnADraftWithoutATimesheetSaysSo(t *testing.T) {
+	s, _ := draftsServer(t, "draft")
+	var prompts *[]string
+	s.llm, prompts = sequenceParserStub(t, travelAdded)
+	uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/ask", "admin", askForm("basesha", "add the expenses from the sheet"), formType)
+	if len(*prompts) != 1 || !strings.Contains((*prompts)[0], "No timesheet is attached") {
+		t.Errorf("the model was not told there is no sheet: %v", *prompts)
 	}
 }

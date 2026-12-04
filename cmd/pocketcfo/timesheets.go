@@ -60,7 +60,10 @@ func (s *server) timesheetClients() ([]timesheet.Client, error) {
 }
 
 func timesheetParts(name string, original []byte, clients string) ([]llm.Part, error) {
-	intro := "The clients:\n" + clients
+	return sheetBeside("The clients:\n"+clients, name, original)
+}
+
+func sheetBeside(intro, name string, original []byte) ([]llm.Part, error) {
 	switch strings.ToLower(filepath.Ext(name)) {
 	case ".pdf":
 		return []llm.Part{llm.TextPart(intro), llm.FilePart(name, "application/pdf", original)}, nil

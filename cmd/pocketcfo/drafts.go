@@ -285,7 +285,7 @@ func (s *server) handleDraftAsk(w http.ResponseWriter, r *http.Request) {
 	before, _ := json.Marshal(d.inv)
 	out, err := s.llm.Complete(ctx, []llm.Message{
 		{Role: "system", Content: timesheet.InstructPrompt},
-		{Role: "user", Content: timesheet.InstructMessage(d.inv, instruction)},
+		{Role: "user", Parts: s.instructionParts(ctx, d.inv, instruction)},
 	}, nil)
 	var edited timesheet.Instructed
 	if err == nil {
@@ -312,6 +312,22 @@ func (s *server) handleDraftAsk(w http.ResponseWriter, r *http.Request) {
 	}
 	notice.saved, notice.instruction = true, ""
 	s.renderDraftPage(w, r, d.sess, notice, http.StatusOK)
+}
+
+func (s *server) instructionParts(ctx context.Context, inv *invoice.InvoiceJson, instruction string) []llm.Part {
+	message := timesheet.InstructMessage(inv, instruction)
+	if inv.Timesheet == nil {
+		return []llm.Part{llm.TextPart(message + "\n\n" + timesheet.NoSheetLine)}
+	}
+	sheet, err := s.fetchTimesheet(ctx, inv.Timesheet)
+	if err != nil {
+		return []llm.Part{llm.TextPart(message + "\n\n" + timesheet.SheetUnavailableLine(inv.Timesheet.Name, err))}
+	}
+	parts, err := sheetBeside(message+"\n\n"+timesheet.SheetAttachedLine(sheet.Name), sheet.Name, sheet.Data)
+	if err != nil {
+		return []llm.Part{llm.TextPart(message + "\n\n" + timesheet.SheetUnavailableLine(inv.Timesheet.Name, err))}
+	}
+	return parts
 }
 
 const notLastDraftProblem = "Only the latest invoice can be deleted: invoice numbers are gapless, so deleting this one would leave a hole that validate refuses. Delete the later drafts first, or reuse this one."

@@ -8,6 +8,12 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+### Added
+
+- The draft page's chat sees the timesheet the draft was made from (kept from the mail
+  for 30 days), so an instruction like "add the expenses from the sheet" can work. It is
+  told plainly when there is no sheet, or when it can no longer be read.
+
 ### Changed
 
 - The draft page locks while the data repo has commits the app has not deployed yet:

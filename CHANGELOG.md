@@ -8,6 +8,8 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+## [7.1.1] - 2026-12-04
+
 ### Fixed
 
 - Ask on the draft page takes the unsaved edits in the form along: the model starts from
@@ -997,7 +999,8 @@ Re-tag of 0.3.0 with no changes.
 - A zero-month recurring category previews its next occurrence.
 - Leftover Invoicer branding and the `GITHUB_REPO` bug from the merge; the finance tracker's GitHub login link pointed at a nonexistent route.
 
-[Unreleased]: https://github.com/titaniumcoder/pocket-cfo/compare/v7.1.0...HEAD
+[Unreleased]: https://github.com/titaniumcoder/pocket-cfo/compare/v7.1.1...HEAD
+[7.1.1]: https://github.com/titaniumcoder/pocket-cfo/compare/v7.1.0...v7.1.1
 [7.1.0]: https://github.com/titaniumcoder/pocket-cfo/compare/v7.0.2...v7.1.0
 [7.0.2]: https://github.com/titaniumcoder/pocket-cfo/compare/v7.0.1...v7.0.2
 [7.0.1]: https://github.com/titaniumcoder/pocket-cfo/compare/v7.0.0...v7.0.1

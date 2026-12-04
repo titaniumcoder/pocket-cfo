@@ -28,6 +28,8 @@ var draftNumberPattern = regexp.MustCompile(`^INV-[0-9]{10}$`)
 
 var errNotADraft = errors.New("not a draft")
 
+const deployingProblem = "Nothing was saved: the data pipeline is still working on the latest changes, and editing opens again once they are deployed. This page refreshes itself until then."
+
 const staleDraftProblem = "The draft changed in the data repo since you opened it, so nothing was saved. This is the current version; make the change again."
 
 const maxInstruction = 2000
@@ -53,6 +55,8 @@ type draftPageView struct {
 
 	Clients []timesheet.Client
 	Client  int
+
+	Deploying int
 }
 
 type draftNotice struct {
@@ -157,6 +161,7 @@ func (s *server) renderDraftPage(w http.ResponseWriter, r *http.Request, sess au
 		OpenBefore:  earlierDraftsOnDisk(number),
 	}
 	view.Client = inv.Recipient.Number
+	view.Deploying = s.undeployedCommits(ctx)
 	if view.Writes {
 		if view.Clients, err = s.timesheetClients(); err != nil {
 			serverError(w, r, "reading the clients", err)
@@ -208,6 +213,10 @@ func (s *server) openDraftForWrite(ctx context.Context, w http.ResponseWriter, r
 		serverError(w, r, "reading "+number, err)
 		return draftWrite{}, false
 	}
+	if s.undeployedCommits(ctx) > 0 {
+		s.renderDraftPage(w, r, sess, draftNotice{problem: deployingProblem, instruction: r.FormValue("instruction")}, http.StatusConflict)
+		return draftWrite{}, false
+	}
 	if r.FormValue("sha") != sha {
 		s.renderDraftPage(w, r, sess, draftNotice{problem: staleDraftProblem, instruction: r.FormValue("instruction")}, http.StatusConflict)
 		return draftWrite{}, false
@@ -232,6 +241,7 @@ func (s *server) commitDraftEdit(ctx context.Context, w http.ResponseWriter, r *
 		serverError(w, r, "saving "+d.number, err)
 		return false
 	}
+	s.forgetWhatIsDeployed()
 	return true
 }
 
@@ -357,6 +367,7 @@ func (s *server) handleDraftDelete(w http.ResponseWriter, r *http.Request) {
 		serverError(w, r, "deleting "+d.number, err)
 		return
 	}
+	s.forgetWhatIsDeployed()
 	redirectWithInvoiceNotice(w, r, "deleted", d.number)
 }
 

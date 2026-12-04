@@ -46,6 +46,12 @@ func (s *server) undeployedCommits(ctx context.Context) int {
 	return count
 }
 
+func (s *server) forgetWhatIsDeployed() {
+	s.undeployed.mu.Lock()
+	defer s.undeployed.mu.Unlock()
+	s.undeployed.at = time.Time{}
+}
+
 const (
 	movedIssued  = "issued"
 	movedDeleted = "deleted"

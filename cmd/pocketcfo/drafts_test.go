@@ -447,3 +447,61 @@ func TestChoosingAnotherClientRebuildsTheDraftUnderItsNumberAndSettlesTheProposa
 		t.Errorf("message %q", githubPuts[0].Message)
 	}
 }
+
+func withUndeployedCommits(t *testing.T, s *server, count int) {
+	t.Helper()
+	before := buildinfo.Data
+	t.Cleanup(func() { buildinfo.Data = before; githubAhead = 0 })
+	buildinfo.Data.Commit = "deployedsha"
+	githubAhead = count
+	s.undeployed = undeployedCache{}
+}
+
+func TestADraftPageLocksWhileTheDataRepoIsAheadOfTheDeployment(t *testing.T) {
+	s, _ := draftsServer(t, "draft")
+	s.llm, _ = sequenceParserStub(t, travelAdded)
+	withUndeployedCommits(t, s, 2)
+	body := uploadsRequest(t, s, http.MethodGet, "/invoicing/drafts/INV-0000000003", "admin", nil, "").Body.String()
+	for _, want := range []string{"data-draft-deploying", "has 2 commits the app has not deployed yet", `<textarea name="instruction" class="ts-input" rows="2" maxlength="2000" required disabled`, `<button type="submit" class="btn btn-primary" disabled>Save`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the locked page lacks %q", want)
+		}
+	}
+	for _, gone := range []string{`name="hours-0" value="136.00" class="ts-input ts-number">`, "?issue=1#issue", "?delete=1#delete"} {
+		if strings.Contains(body, gone) {
+			t.Errorf("the locked page still offers %q", gone)
+		}
+	}
+}
+
+func TestAWriteWhileTheDataRepoIsAheadOfTheDeploymentIsRefusedAndKeepsTheInstruction(t *testing.T) {
+	s, _ := draftsServer(t, "draft")
+	var prompts *[]string
+	s.llm, prompts = sequenceParserStub(t, travelAdded)
+	withUndeployedCommits(t, s, 1)
+	w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003/ask", "admin", askForm("basesha", "add travel costs"), formType)
+	if w.Code != http.StatusConflict || !strings.Contains(w.Body.String(), "still working on the latest changes") || !strings.Contains(w.Body.String(), "add travel costs") {
+		t.Errorf("POST ask = %d %s", w.Code, w.Body)
+	}
+	if save := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003", "admin", draftForm("basesha", "140"), formType); save.Code != http.StatusConflict {
+		t.Errorf("POST save = %d", save.Code)
+	}
+	if len(*prompts) != 0 || len(githubPuts) != 0 {
+		t.Errorf("a locked draft reached the model (%d) or the repo (%d)", len(*prompts), len(githubPuts))
+	}
+}
+
+func TestTheDraftPageLocksRightAfterItsOwnCommit(t *testing.T) {
+	s, _ := draftsServer(t, "draft")
+	withUndeployedCommits(t, s, 0)
+	if body := uploadsRequest(t, s, http.MethodGet, "/invoicing/drafts/INV-0000000003", "admin", nil, "").Body.String(); strings.Contains(body, "data-draft-deploying") {
+		t.Fatal("the page is locked while the deployment is current")
+	}
+	if w := uploadsRequest(t, s, http.MethodPost, "/invoicing/drafts/INV-0000000003", "admin", draftForm("basesha", "140"), formType); w.Code != http.StatusSeeOther {
+		t.Fatalf("POST save = %d %s", w.Code, w.Body)
+	}
+	githubAhead = 1
+	if body := uploadsRequest(t, s, http.MethodGet, "/invoicing/drafts/INV-0000000003?saved=1", "admin", nil, "").Body.String(); !strings.Contains(body, "data-draft-deploying") {
+		t.Error("the page after saving is not locked: the cached deployment state outlived the commit")
+	}
+}

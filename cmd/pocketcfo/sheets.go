@@ -247,6 +247,9 @@ func (s *server) commitNewDraft(ctx context.Context, store api.Store, inv *invoi
 	if err != nil {
 		return fmt.Errorf("the draft would not validate: %v", err)
 	}
-	_, err = store.Put(ctx, draftPath(inv.Number), raw, "", fmt.Sprintf("invoices: draft %s %s", inv.Number, origin))
-	return err
+	if _, err = store.Put(ctx, draftPath(inv.Number), raw, "", fmt.Sprintf("invoices: draft %s %s", inv.Number, origin)); err != nil {
+		return err
+	}
+	s.forgetWhatIsDeployed()
+	return nil
 }

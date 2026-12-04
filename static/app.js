@@ -147,3 +147,10 @@ document.addEventListener('change', function (e) {
   var el = e.target;
   if (el.matches && el.matches('select[data-autosubmit]') && el.form) el.form.requestSubmit();
 });
+
+// A draft page locked while the data pipeline catches up reloads itself until
+// the deploy is live: only a fresh page knows the draft is editable again.
+document.addEventListener('DOMContentLoaded', function () {
+  if (!document.querySelector('[data-draft-deploying]')) return;
+  setTimeout(function () { location.reload(); }, 15000);
+});

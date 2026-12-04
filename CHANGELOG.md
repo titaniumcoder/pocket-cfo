@@ -8,6 +8,14 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+### Changed
+
+- The draft page locks while the data repo has commits the app has not deployed yet:
+  the chat, Save, Issue, the Client dropdown and Delete are disabled, a note says the
+  data pipeline is still working, and the page reloads itself until the deploy is live.
+  Before, anything written in that window met a draft the pipeline had changed again,
+  and was refused and lost.
+
 ## [7.0.2] - 2026-12-04
 
 ### Removed

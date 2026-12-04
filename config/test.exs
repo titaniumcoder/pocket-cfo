@@ -43,7 +43,7 @@ config :phoenix,
 # OAuth in tests: GitHub's endpoints are answered by Req.Test stubs.
 config :pocket_cfo_v2, :oauth_providers,
   github: [
-    strategy: Assent.Strategy.Github,
+    strategy: PocketCfoV2Web.OAuth.Github,
     client_id: "test-client-id",
     client_secret: "test-client-secret",
     allowed_logins: ["octocat"],

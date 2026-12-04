@@ -340,6 +340,19 @@ defmodule PocketCfoV2.AccountsTest do
       assert user.confirmed_at
     end
 
+    test "links by a secondary verified email when the primary has no account" do
+      existing = user_fixture()
+
+      {:ok, user} =
+        Accounts.upsert_user_from_identity(
+          "github",
+          github_attrs(verified_emails: ["someone-else@example.com", existing.email])
+        )
+
+      assert user.id == existing.id
+      assert [%UserIdentity{}] = Accounts.list_user_identities(existing)
+    end
+
     test "does not link or create by an unverified email" do
       existing = user_fixture()
 

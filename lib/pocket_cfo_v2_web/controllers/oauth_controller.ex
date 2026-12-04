@@ -6,7 +6,7 @@ defmodule PocketCfoV2Web.OAuthController do
   keyed by name:
 
       github: [
-        strategy: Assent.Strategy.Github,
+        strategy: PocketCfoV2Web.OAuth.Github,
         client_id: "...",
         client_secret: "...",
         # `:any`, or the list of provider logins allowed to sign in
@@ -103,6 +103,7 @@ defmodule PocketCfoV2Web.OAuthController do
       login: info["preferred_username"],
       email: info["email"],
       email_verified: info["email_verified"] == true,
+      verified_emails: info["verified_emails"] || [],
       name: info["name"],
       avatar_url: info["picture"]
     }

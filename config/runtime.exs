@@ -34,7 +34,7 @@ end
 if config_env() != :test do
   config :pocket_cfo_v2, :oauth_providers,
     github: [
-      strategy: Assent.Strategy.Github,
+      strategy: PocketCfoV2Web.OAuth.Github,
       client_id: System.get_env("GITHUB_OAUTH_CLIENT_ID"),
       client_secret: System.get_env("GITHUB_OAUTH_CLIENT_SECRET"),
       allowed_logins: env_list.("GITHUB_ALLOWED_LOGINS")
@@ -102,7 +102,8 @@ if config_env() == :prod do
       You can generate one by calling: mix phx.gen.secret
       """
 
-  for name <- ~w(GITHUB_OAUTH_CLIENT_ID GITHUB_OAUTH_CLIENT_SECRET AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY) do
+  for name <-
+        ~w(GITHUB_OAUTH_CLIENT_ID GITHUB_OAUTH_CLIENT_SECRET AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY) do
     System.get_env(name) || raise "environment variable #{name} is missing."
   end
 

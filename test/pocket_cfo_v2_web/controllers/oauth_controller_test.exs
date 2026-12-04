@@ -9,6 +9,7 @@ defmodule PocketCfoV2Web.OAuthControllerTest do
   # `allowed_logins` is ["octocat"] in config/test.exs.
   defp stub_github(login, email, opts \\ []) do
     verified = Keyword.get(opts, :verified, true)
+    extra_emails = Keyword.get(opts, :extra_emails, [])
 
     Req.Test.stub(PocketCfoV2Web.OAuthStub, fn conn ->
       case conn.request_path do
@@ -25,7 +26,10 @@ defmodule PocketCfoV2Web.OAuthControllerTest do
           })
 
         "/user/emails" ->
-          Req.Test.json(conn, [%{"email" => email, "primary" => true, "verified" => verified}])
+          Req.Test.json(
+            conn,
+            [%{"email" => email, "primary" => true, "verified" => verified} | extra_emails]
+          )
       end
     end)
   end
@@ -99,6 +103,40 @@ defmodule PocketCfoV2Web.OAuthControllerTest do
 
       assert redirected_to(conn) == ~p"/"
       assert [%{login: "octocat"}] = Accounts.list_user_identities(existing)
+    end
+
+    test "links to an existing user by a secondary verified GitHub email", %{conn: conn} do
+      existing = user_fixture()
+
+      stub_github("octocat", "primary@example.com",
+        extra_emails: [
+          %{"email" => existing.email, "primary" => false, "verified" => true}
+        ]
+      )
+
+      {conn, state} = start_flow(conn)
+      conn = get(conn, ~p"/auth/github/callback?code=abc&state=#{state}")
+
+      assert redirected_to(conn) == ~p"/"
+      assert [%{login: "octocat"}] = Accounts.list_user_identities(existing)
+      refute Accounts.get_user_by_email("primary@example.com")
+    end
+
+    test "ignores unverified secondary emails", %{conn: conn} do
+      existing = user_fixture()
+
+      stub_github("octocat", "primary2@example.com",
+        extra_emails: [
+          %{"email" => existing.email, "primary" => false, "verified" => false}
+        ]
+      )
+
+      {conn, state} = start_flow(conn)
+      conn = get(conn, ~p"/auth/github/callback?code=abc&state=#{state}")
+
+      assert redirected_to(conn) == ~p"/"
+      assert Accounts.list_user_identities(existing) == []
+      assert Accounts.get_user_by_email("primary2@example.com")
     end
 
     test "refuses a new account without a verified email", %{conn: conn} do

@@ -125,14 +125,16 @@ defmodule PocketCfoV2.Accounts do
     * `:login` - the handle, e.g. the GitHub username
     * `:email` - the primary email, used only when `:email_verified` is true
     * `:email_verified` - whether the provider verified that email
+    * `:verified_emails` - all addresses the provider verified (optional)
     * `:name`, `:avatar_url` - profile fields
 
   Lookup order:
 
     1. an identity with this provider and uid: that user;
-    2. otherwise a user with the same (verified) email: the identity is
-       linked to it, so magic-link and GitHub logins share one account;
-    3. otherwise a new, already confirmed user with that email.
+    2. otherwise a user whose email is one of the verified addresses
+       (primary first): the identity is linked to it, so magic-link and
+       GitHub logins share one account;
+    3. otherwise a new, already confirmed user with the verified primary email.
 
   Returns `{:ok, user}`, or `{:error, :no_verified_email}` when a new
   account would be needed but the provider gave no verified email.
@@ -143,6 +145,7 @@ defmodule PocketCfoV2.Accounts do
     identity_attrs = %{provider: provider, provider_uid: uid, login: attrs[:login]}
     profile = Map.take(attrs, [:name, :avatar_url])
     email = if attrs[:email_verified], do: attrs[:email]
+    candidates = Enum.uniq(Enum.reject([email | attrs[:verified_emails] || []], &is_nil/1))
 
     Repo.transact(fn ->
       identity =
@@ -150,7 +153,7 @@ defmodule PocketCfoV2.Accounts do
         |> Repo.get_by(provider: provider, provider_uid: uid)
         |> Repo.preload(:user)
 
-      with {:ok, user} <- find_or_create_identity_user(identity, email),
+      with {:ok, user} <- find_or_create_identity_user(identity, email, candidates),
            {:ok, _identity} <- put_identity(identity, user, identity_attrs),
            {:ok, user} <- user |> User.profile_changeset(profile) |> Repo.update() do
         {:ok, user}
@@ -165,23 +168,23 @@ defmodule PocketCfoV2.Accounts do
     Repo.all(from i in UserIdentity, where: i.user_id == ^user_id, order_by: i.provider)
   end
 
-  defp find_or_create_identity_user(%UserIdentity{user: user}, _email), do: {:ok, user}
-  defp find_or_create_identity_user(nil, nil), do: {:error, :no_verified_email}
+  defp find_or_create_identity_user(%UserIdentity{user: user}, _email, _candidates),
+    do: {:ok, user}
 
-  defp find_or_create_identity_user(nil, email) do
-    case get_user_by_email(email) do
-      %User{confirmed_at: nil} = user ->
-        user |> User.confirm_changeset() |> Repo.update()
-
-      %User{} = user ->
-        {:ok, user}
-
-      nil ->
-        %User{}
-        |> User.email_changeset(%{email: email})
-        |> User.confirm_changeset()
-        |> Repo.insert()
+  defp find_or_create_identity_user(nil, email, candidates) do
+    case Enum.find_value(candidates, &get_user_by_email/1) do
+      %User{confirmed_at: nil} = user -> user |> User.confirm_changeset() |> Repo.update()
+      %User{} = user -> {:ok, user}
+      nil when is_binary(email) -> create_confirmed_user(email)
+      nil -> {:error, :no_verified_email}
     end
+  end
+
+  defp create_confirmed_user(email) do
+    %User{}
+    |> User.email_changeset(%{email: email})
+    |> User.confirm_changeset()
+    |> Repo.insert()
   end
 
   defp put_identity(nil, user, attrs) do

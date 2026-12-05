@@ -79,7 +79,7 @@ graph TD
 
 | # | Card | Status | Needs | What it covers |
 |---|---|---|---|---|
-| 1 | Client form | backlog | — | create and edit one client with v1 §4.2 fields; app-assigned number; contact email unique per company; validation; tenancy test |
+| 1 | Client form | in review (#71) | — | create and edit one client with v1 §4.2 fields; app-assigned number; contact email unique per company; validation; tenancy test |
 | 2 | Client list | backlog | 1 | the company's clients in a table, each opening its page; empty state; tenancy test |
 | 3 | Archive and delete | backlog | 2 | archive, restore, delete; archived ones behind a filter; any client can be deleted until real invoices exist |
 | 4 | Client detail page | backlog | 2 | opened from the list: the record and the empty "Invoices" card; needs only the list, so QA can test it alone |
@@ -136,3 +136,4 @@ One line per change, newest last.
 - 2026-12-05 · plan · owner's answers: client-only session until an own account is linked; no token link
 - 2026-12-05 · plan · owner's review: detail page needs only the list; portal off until invited, invitation and revoke in the client form and list
 - 2026-12-05 · plan · one pull request per card, squash-merged (rules in README.md)
+- 2026-12-05 · card 1 · Client form in review as PR #71

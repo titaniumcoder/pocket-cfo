@@ -1,9 +1,9 @@
 # Client form
 
-- **Status**: in progress
+- **Status**: in review
 - **Part**: `docs/plans/clients.md` (card 1)
 - **Card**: crd_01M9358QMBW6SRQV7VVVTM1ZZF
-- **Pull request**: (once opened)
+- **Pull request**: titaniumcoder/pocket-cfo#71
 - **Needs**: none
 
 ## Goal
@@ -48,7 +48,7 @@ into one commit on `v2`.
   scope-first functions; tests for validation, numbering and tenancy.
 - [x] 3. `ClientLive.Form` for new and edit, routes, country and language lists;
   LiveView tests including another company's client giving "not found".
-- [ ] 4. Polish after a manual run in the browser; screenshots for the review.
+- [x] 4. Manual run in the browser and screenshots for the review; pull request opened.
 
 ## Done when
 
@@ -82,3 +82,4 @@ One line per commit, newest last.
 - 2026-12-05 · subtask 1 · plan written from the part plan and v1 §4.2 and §7
 - 2026-12-05 · subtask 2 · clients table, schema, context with company numbering and per-company unique contact email; 15 context tests incl. tenancy
 - 2026-12-05 · subtask 3 · ClientLive.Form at /clients/new and /clients/:id/edit in the authenticated live_session; 8 LiveView tests incl. another company's client not found
+- 2026-12-05 · subtask 4 · ran create, missing fields, duplicate email and edit by hand: nothing to change; screenshots sent with the review; PR #71 opened

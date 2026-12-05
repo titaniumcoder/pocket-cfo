@@ -1,6 +1,7 @@
 # CI for the v2 rewrite (Phoenix). Runs only for the v2 branch: pushes to v2
 # and pull requests into v2. The v1 workflows live on main and stay there.
-# Deploys are still done by hand with `fly deploy`.
+# The test job runs for both; the deploy job only for pushes to v2 (never for
+# pull requests), after the tests pass. Needs the FLY_API_TOKEN secret.
 name: CI (v2)
 
 on:
@@ -11,7 +12,8 @@ on:
 
 concurrency:
   group: ci-v2-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Cancel superseded PR runs, but never a run on v2 that may be deploying.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -57,3 +59,18 @@ jobs:
       - name: No unused deps in mix.lock
         run: mix deps.unlock --check-unused
       - run: mix test
+
+  deploy:
+    name: Deploy to Fly
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/v2'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: fly-deploy-v2
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - run: flyctl deploy --remote-only -a pocket-cfo-v2
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}

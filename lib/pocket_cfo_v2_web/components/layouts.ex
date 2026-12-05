@@ -144,12 +144,12 @@ defmodule PocketCfoV2Web.Layouts do
   def marketing(assigns) do
     ~H"""
     <header class="sticky top-0 z-40 border-b border-hairline/70 bg-canvas/75 backdrop-blur">
-      <div class="mx-auto flex h-16 max-w-[1240px] items-center gap-4 px-5">
+      <div class="mx-auto flex h-16 max-w-[1240px] items-center gap-2 whitespace-nowrap px-4 sm:gap-4 sm:px-5">
         <.link href={~p"/"} class="flex items-center gap-2 font-bold tracking-tight text-ink">
           <span class="grid size-7 place-items-center rounded-lg bg-primary text-xs text-on-primary">
             CFO
           </span>
-          <span>Pocket CFO</span>
+          <span class="hidden sm:inline">Pocket CFO</span>
           <span
             :if={dev_routes?()}
             id="env-badge"
@@ -173,7 +173,8 @@ defmodule PocketCfoV2Web.Layouts do
             <.button id="marketing-sign-in" href={~p"/users/log-in"} variant="ghost">
               Sign in
             </.button>
-            <.register_soon id="marketing-register" />
+            <%!-- On phones the hero shows Register already. --%>
+            <span class="hidden sm:block"><.register_soon id="marketing-register" /></span>
           <% end %>
         </nav>
       </div>

@@ -36,7 +36,7 @@ Each subtask is one commit on the card's branch; the pull request is squash-merg
 into one commit on `v2`.
 
 - [x] 1. This plan.
-- [ ] 2. The detail page: header with Edit, address, contact, invoicing and the empty
+- [x] 2. The detail page: header with Edit, address, contact, invoicing and the empty
   Invoices card; LiveView tests including another company's client not found.
 - [ ] 3. Manual run in the browser, screenshots, pull request and guided review.
 
@@ -63,3 +63,4 @@ into one commit on `v2`.
 One line per commit, newest last.
 
 - 2026-12-05 · subtask 1 · plan written from the part plan and card 1's placeholder
+- 2026-12-05 · subtask 2 · ClientLive.Show shows address, contact, invoicing and an empty Invoices card with Edit; 7 LiveView tests incl. tenancy; card 1's plan marked done

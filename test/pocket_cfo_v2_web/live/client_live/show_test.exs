@@ -15,10 +15,68 @@ defmodule PocketCfoV2Web.ClientLive.ShowTest do
   describe "signed in" do
     setup :register_and_log_in_user
 
-    test "shows the company's own client", %{conn: conn, scope: scope} do
-      client = client_fixture(scope, %{legal_name: "Globex Ltd"})
+    test "shows everything the company keeps about the client", %{conn: conn, scope: scope} do
+      client =
+        client_fixture(scope, %{
+          legal_name: "Globex AG",
+          address_line2: "Building C",
+          country_code: "CH",
+          language: "fr",
+          payment_terms_days: 21,
+          billing_email: "ap@globex.example",
+          tax_id: "CHE-123.456.789",
+          vat_id: "CHE123456789MWST",
+          print_second_language: false
+        })
+
       {:ok, lv, _html} = live(conn, ~p"/clients/#{client}")
-      assert has_element?(lv, "#client-name", "Globex Ltd")
+
+      assert has_element?(lv, "#client-name", "Globex AG")
+      assert has_element?(lv, "#client-address", "Building C")
+      assert has_element?(lv, "#client-country", "Switzerland")
+      assert has_element?(lv, "#client-email", client.email)
+      assert has_element?(lv, "#client-billing-email", "ap@globex.example")
+      assert has_element?(lv, "#client-language", "French")
+      assert has_element?(lv, "#client-second-language", "not printed")
+      assert has_element?(lv, "#client-payment-terms", "21 days")
+      assert has_element?(lv, "#client-tax-id", "CHE-123.456.789")
+      assert has_element?(lv, "#client-vat-id", "CHE123456789MWST")
+    end
+
+    test "shows empty optional fields as such", %{conn: conn, scope: scope} do
+      client = client_fixture(scope, %{payment_terms_days: 0})
+      {:ok, lv, _html} = live(conn, ~p"/clients/#{client}")
+
+      assert has_element?(lv, "#client-billing-email", "same as contact email")
+      assert has_element?(lv, "#client-tax-id", "none")
+      assert has_element?(lv, "#client-vat-id", "none")
+      assert has_element?(lv, "#client-payment-terms", "due on receipt")
+      assert has_element?(lv, "#client-second-language", "printed when the company has one")
+    end
+
+    test "has an empty Invoices card", %{conn: conn, scope: scope} do
+      {:ok, lv, _html} = live(conn, ~p"/clients/#{client_fixture(scope)}")
+
+      assert has_element?(lv, "#client-invoices h2", "Invoices")
+      refute has_element?(lv, "#client-invoices li")
+      refute has_element?(lv, "#client-invoices table")
+    end
+
+    test "Edit opens the form, and saving comes back here", %{conn: conn, scope: scope} do
+      client = client_fixture(scope)
+      {:ok, lv, _html} = live(conn, ~p"/clients/#{client}")
+
+      {:ok, form, _html} =
+        lv |> element("#edit-client") |> render_click() |> follow_redirect(conn)
+
+      {:ok, show, _html} =
+        form
+        |> form("#client-form", client: %{legal_name: "Renamed AG"})
+        |> render_submit()
+        |> follow_redirect(conn, ~p"/clients/#{client}")
+
+      assert has_element?(show, "#client-name", "Renamed AG")
+      assert has_element?(show, "#flash-info", "Changes saved.")
     end
 
     test "another company's client is not found", %{conn: conn} do

@@ -153,3 +153,4 @@ One line per change, newest last.
 - 2026-12-05 · card 4 · Client detail page in review as PR #72
 - 2026-12-05 · card 4 · review: placeholder client list at /clients and navigation; card 2 replaces the list
 - 2026-12-05 · card 4 · second review: contact first, collapsible address and tax ids, own-language wording; note for CFG-1/REF-1 recorded
+- 2026-12-05 · card 4 · third review: details sidebar on the client page

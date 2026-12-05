@@ -37,7 +37,7 @@ defmodule PocketCfoV2Web.ClientLive.ShowTest do
       assert has_element?(lv, "#client-email", client.email)
       assert has_element?(lv, "#client-billing-email", "ap@globex.example")
       assert has_element?(lv, "#client-language", "French")
-      assert has_element?(lv, "#client-own-language", "not printed")
+      refute has_element?(lv, "input#client-own-language[checked]")
       assert has_element?(lv, "#client-payment-terms", "21 days")
       assert has_element?(lv, "#client-tax-id", "CHE-123.456.789")
       assert has_element?(lv, "#client-vat-id", "CHE123456789MWST")
@@ -51,21 +51,25 @@ defmodule PocketCfoV2Web.ClientLive.ShowTest do
       assert has_element?(lv, "#client-tax-id", "none")
       assert has_element?(lv, "#client-vat-id", "none")
       assert has_element?(lv, "#client-payment-terms", "due on receipt")
-      assert has_element?(lv, "#client-own-language", "printed additionally")
+      assert has_element?(lv, "input#client-own-language[checked][disabled]")
     end
 
-    test "contact comes first; address and tax ids start closed", %{conn: conn, scope: scope} do
-      {:ok, lv, html} = live(conn, ~p"/clients/#{client_fixture(scope)}")
+    test "the page shows contact and invoices; the rest sits in a closed sidebar", %{
+      conn: conn,
+      scope: scope
+    } do
+      {:ok, lv, _html} = live(conn, ~p"/clients/#{client_fixture(scope)}")
 
-      ids =
-        html
-        |> LazyHTML.from_document()
-        |> LazyHTML.query("#client-contact, #client-invoicing, #client-address, #client-tax-ids")
-        |> LazyHTML.attribute("id")
+      assert has_element?(lv, "#client-contact")
+      assert has_element?(lv, "#client-invoices")
+      assert has_element?(lv, "#client-details.hidden [role=dialog]")
 
-      assert ids == ["client-contact", "client-invoicing", "client-address", "client-tax-ids"]
-      assert has_element?(lv, "details#client-address:not([open])")
-      assert has_element?(lv, "details#client-tax-ids:not([open])")
+      for section <- ~w(client-invoicing client-address client-tax-ids) do
+        assert has_element?(lv, "#client-details-panel ##{section}")
+      end
+
+      assert has_element?(lv, ~s|#open-client-details[aria-controls="client-details"]|)
+      assert has_element?(lv, "#close-client-details")
     end
 
     test "has an empty Invoices card", %{conn: conn, scope: scope} do

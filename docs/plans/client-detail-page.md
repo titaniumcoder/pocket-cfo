@@ -1,6 +1,6 @@
 # Client detail page
 
-- **Status**: in progress (second review)
+- **Status**: in review (third round)
 - **Part**: `docs/plans/clients.md` (card 4)
 - **Card**: crd_01M9358WBYQ1N451NWTC6C5PYR
 - **Pull request**: titaniumcoder/pocket-cfo#72
@@ -16,16 +16,19 @@ place where their invoices will appear.
 
 - **Screen**: `ClientLive.Show` at `/clients/:id` replaces the placeholder from card 1,
   in the existing `live_session :require_authenticated_user` (an owner page).
-- **Content** (order from the owner's review): header with the legal name,
-  "Client <number>" and an Edit button (`/clients/:id/edit`); then
-  - **Contact**, open, two columns: contact email; billing email, or "same as contact
-    email".
-  - **Invoicing**, open, two columns: invoice language, payment terms, and "Our own
-    language: printed additionally / not printed".
-  - **Address**, collapsed by default (city and country shown while closed).
-  - **Tax IDs**, collapsed by default: tax id and VAT id side by side (or "none").
+- **Content** (owner, third review): header with a "Clients" back link, the legal
+  name, "Client <number>", a Details button and an Edit button (`/clients/:id/edit`);
+  then one column with what matters day to day (CRM details join it later):
+  - **Contact**: contact email; billing email, or "same as contact email".
   - **Invoices**: an empty card reading "Invoices" (part rule: no invoice data, not
     even dummy data).
+- **Details sidebar**: Details opens a panel from the right and moves focus into it;
+  the close button, the backdrop and Escape close it and focus returns to Details.
+  It holds
+  - **Invoicing**: invoice language, payment terms, and "Print our own language
+    additionally" as a read-only checkbox.
+  - **Address**.
+  - **Tax IDs**: tax id and VAT id, or "none".
 - **Data**: `Clients.get_client/2`, scope first; another company's client or an
   unknown id is "not found". No new context function.
 - **Navigation** (owner, review): a placeholder client list at `/clients`
@@ -53,7 +56,12 @@ Review feedback (owner, 2026-12-05):
 Second review (owner, 2026-12-05):
 
 - [x] 6. Contact first in two columns; address and tax ids as collapsed cards, tax and VAT id side by side; "our own language" wording on the page and the form.
-- [ ] 7. Back to review.
+- [x] 7. Back to review.
+
+Third review (owner, 2026-12-05):
+
+- [x] 8. Details sidebar for invoicing, address and tax ids; the page keeps contact and invoices in one column; our own language as a read-only checkbox.
+- [ ] 9. Back to review.
 
 ## Done when
 
@@ -66,6 +74,9 @@ Second review (owner, 2026-12-05):
 
 ## Decisions
 
+- 2026-12-05 Invoicing, address and tax ids live in a Details sidebar; the page shows
+  the contact emails and the invoices, and grows towards CRM later. "Our own
+  language" is a checkbox, as on the form. (owner, third review)
 - 2026-12-05 The company is "us": the switch reads "Print our own language
   additionally" on the form and "Our own language" on the page. (owner, second review)
 - 2026-12-05 A placeholder list at `/clients` so links and navigation are real routes;
@@ -87,3 +98,5 @@ One line per commit, newest last.
 - 2026-12-05 · subtask 4 · placeholder ClientLive.Index at /clients, Clients in the top navigation, back link on the client page, Cancel on the form; 6 new tests
 - 2026-12-05 · subtask 5 · back to review with the list placeholder and navigation
 - 2026-12-05 · subtask 6 · contact first, address and tax ids collapsible, own-language wording; order test added
+- 2026-12-05 · subtask 7 · back to review with the new order and wording
+- 2026-12-05 · subtask 8 · invoicing, address and tax ids moved into a Details sidebar (focus in, Escape closes); one column for contact and invoices; own language as a disabled checkbox

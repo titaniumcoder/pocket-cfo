@@ -77,6 +77,10 @@ defmodule PocketCfoV2Web.Router do
       on_mount: [{PocketCfoV2Web.UserAuth, :require_authenticated}] do
       live "/users/settings", UserLive.Settings, :edit
       live "/users/settings/confirm-email/:token", UserLive.Settings, :confirm_email
+
+      # The company's own clients: owner pages, so they need a login.
+      live "/clients/new", ClientLive.Form, :new
+      live "/clients/:id/edit", ClientLive.Form, :edit
     end
   end
 

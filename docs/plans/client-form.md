@@ -1,6 +1,6 @@
 # Client form
 
-- **Status**: in progress (fourth review)
+- **Status**: approved, waiting for the squash-merge
 - **Part**: `docs/plans/clients.md` (card 1)
 - **Card**: crd_01M9358QMBW6SRQV7VVVTM1ZZF
 - **Pull request**: titaniumcoder/pocket-cfo#71
@@ -79,7 +79,7 @@ Third review (owner, 2026-12-05):
 Fourth review (owner, 2026-12-05):
 
 - [x] 17. A placeholder client page at `/clients/:id` (name and number, scoped, not found for another company) so the form links to it with a verified `~p` route.
-- [ ] 18. Back to review.
+- [x] 18. Back to review.
 
 ## Done when
 
@@ -141,3 +141,4 @@ One line per commit, newest last.
 - 2026-12-05 · subtask 15 · saving goes to /clients/<id>; schema comment removed; part plan's second-language line fixed
 - 2026-12-05 · subtask 16 · back to review with the changes since the last review
 - 2026-12-05 · subtask 17 · placeholder ClientLive.Show at /clients/:id with tenancy tests; the form links to it with ~p
+- 2026-12-05 · subtask 18 · fourth review approved by the owner; ready to squash-merge

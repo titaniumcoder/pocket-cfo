@@ -79,7 +79,7 @@ graph TD
 
 | # | Card | Status | Needs | What it covers |
 |---|---|---|---|---|
-| 1 | Client form | in review (#71) | — | create and edit one client with v1 §4.2 fields; app-assigned number; contact email unique per company; validation; tenancy test |
+| 1 | Client form | approved (#71) | — | create and edit one client with v1 §4.2 fields; app-assigned number; contact email unique per company; validation; tenancy test |
 | 2 | Client list | backlog | 1 | the company's clients in a table, each opening its page; empty state; tenancy test |
 | 3 | Archive and delete | backlog | 2 | archive, restore, delete; archived ones behind a filter; any client can be deleted until real invoices exist |
 | 4 | Client detail page | to do | 2 | opened from the list: the record and the empty "Invoices" card; needs only the list, so QA can test it alone |
@@ -144,3 +144,4 @@ One line per change, newest last.
 - 2026-12-05 · card 1 · review feedback taken; address lookup becomes its own card
 - 2026-12-05 · card 1 · second review: the form goes to the client's page after saving; card 4 moved to to do
 - 2026-12-05 · card 1 · a placeholder client page at /clients/:id; card 4 replaces it
+- 2026-12-05 · card 1 · approved; waiting for the squash-merge of #71

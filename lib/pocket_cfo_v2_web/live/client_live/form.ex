@@ -8,6 +8,9 @@ defmodule PocketCfoV2Web.ClientLive.Form do
   alias PocketCfoV2.Clients
   alias PocketCfoV2.Clients.{Client, Countries, Languages}
 
+  # The client list comes with its own card; until then this path has no page.
+  @client_list_path "/clients"
+
   @impl true
   def render(assigns) do
     ~H"""
@@ -145,7 +148,7 @@ defmodule PocketCfoV2Web.ClientLive.Form do
         {:noreply,
          socket
          |> put_flash(:info, "Client #{client.number} created.")
-         |> push_navigate(to: ~p"/clients/#{client}/edit")}
+         |> push_navigate(to: @client_list_path)}
 
       {:error, changeset} ->
         {:noreply, assign_form(socket, changeset)}

@@ -32,21 +32,20 @@ defmodule PocketCfoV2Web.ClientLive.FormTest do
   describe "new client" do
     setup :register_and_log_in_user
 
-    test "creates the client with number 1 and opens it", %{conn: conn, scope: scope} do
+    test "creates the client with number 1 and goes to the client list", %{
+      conn: conn,
+      scope: scope
+    } do
       {:ok, lv, _html} = live(conn, ~p"/clients/new")
 
-      {:ok, edit_lv, _html} =
-        lv
-        |> form("#client-form", client: @valid)
-        |> render_submit()
-        |> follow_redirect(conn)
+      lv |> form("#client-form", client: @valid) |> render_submit()
 
+      flash = assert_redirect(lv, "/clients")
+      assert flash["info"] == "Client 1 created."
       [client] = clients_of(scope)
       assert client.number == 1
       assert client.legal_name == "Globex Ltd"
       assert client.payment_terms_days == 21
-      assert has_element?(edit_lv, "#client-number", "Client 1")
-      assert has_element?(edit_lv, "#flash-info", "Client 1 created.")
     end
 
     test "shows what is missing and saves nothing", %{conn: conn, scope: scope} do

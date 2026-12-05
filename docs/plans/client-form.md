@@ -29,8 +29,9 @@ correct it later.
   fixed list (REF-1 replaces it).
 - **Screens**: one LiveView `ClientLive.Form` for `/clients/new` and
   `/clients/:id/edit`, in the existing `live_session :require_authenticated_user`
-  (an owner page: it needs a login). After saving, it stays on the client's edit page
-  with a notice; the client list (card 2) and detail page (card 4) come later, so
+  (an owner page: it needs a login). After creating, it goes to the client list
+  (`/clients`, which card 2 builds; until then that address has no page); after
+  editing, it stays on the page with a notice; the client list (card 2) and detail page (card 4) come later, so
   there is no link to the form yet: QA opens `/clients/new` directly.
 - **Validation** (v1 §7 "Recipients", made a form): required legal name, line 1,
   postal code, city, country, language, payment terms, contact email; emails are bare
@@ -53,7 +54,7 @@ Review feedback (owner, 2026-12-05):
 
 - [x] 5. Focus the legal name when the form opens.
 - [x] 6. Remove the second-language setting from clients: the company decides it, later.
-- [ ] 7. After creating a client, go to the client list (`/clients`, built in card 2).
+- [x] 7. After creating a client, go to the client list (`/clients`, built in card 2).
 - [ ] 8. Manual run on the review server; back to review.
 
 ## Done when
@@ -92,3 +93,4 @@ One line per commit, newest last.
 - 2026-12-05 · subtask 4 · ran create, missing fields, duplicate email and edit by hand: nothing to change; screenshots sent with the review; PR #71 opened
 - 2026-12-05 · subtask 5 · legal name focused on open; review feedback added as subtasks 5 to 8 (address lookup moved to its own card)
 - 2026-12-05 · subtask 6 · second-language setting removed from the client table, form and tests
+- 2026-12-05 · subtask 7 · creating a client now goes to /clients, the client list's address

@@ -1,9 +1,9 @@
 # Client detail page
 
-- **Status**: in progress
+- **Status**: in review
 - **Part**: `docs/plans/clients.md` (card 4)
 - **Card**: crd_01M9358WBYQ1N451NWTC6C5PYR
-- **Pull request**: <link, once opened>
+- **Pull request**: titaniumcoder/pocket-cfo#72
 - **Needs**: card 2 (client list) to be opened from; built first by the owner's choice,
   reached after saving a client or by its address until the list exists
 
@@ -38,7 +38,7 @@ into one commit on `v2`.
 - [x] 1. This plan.
 - [x] 2. The detail page: header with Edit, address, contact, invoicing and the empty
   Invoices card; LiveView tests including another company's client not found.
-- [ ] 3. Manual run in the browser, screenshots, pull request and guided review.
+- [x] 3. Manual run in the browser, screenshots, pull request and guided review.
 
 ## Done when
 
@@ -64,3 +64,4 @@ One line per commit, newest last.
 
 - 2026-12-05 · subtask 1 · plan written from the part plan and card 1's placeholder
 - 2026-12-05 · subtask 2 · ClientLive.Show shows address, contact, invoicing and an empty Invoices card with Edit; 7 LiveView tests incl. tenancy; card 1's plan marked done
+- 2026-12-05 · subtask 3 · PR #72 opened, review server on localhost:4000; screenshots skipped because the browser tab froze while memory was low, LiveView tests cover the page

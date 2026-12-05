@@ -1,6 +1,6 @@
 # Client form
 
-- **Status**: in progress
+- **Status**: in review
 - **Part**: `docs/plans/clients.md` (card 1)
 - **Card**: crd_01M9358QMBW6SRQV7VVVTM1ZZF
 - **Pull request**: titaniumcoder/pocket-cfo#71
@@ -55,7 +55,7 @@ Review feedback (owner, 2026-12-05):
 - [x] 5. Focus the legal name when the form opens.
 - [x] 6. Remove the second-language setting from clients: the company decides it, later.
 - [x] 7. After creating a client, go to the client list (`/clients`, built in card 2).
-- [ ] 8. Manual run on the review server; back to review.
+- [x] 8. Back to review, with the review server running the branch.
 
 ## Done when
 
@@ -94,3 +94,4 @@ One line per commit, newest last.
 - 2026-12-05 · subtask 5 · legal name focused on open; review feedback added as subtasks 5 to 8 (address lookup moved to its own card)
 - 2026-12-05 · subtask 6 · second-language setting removed from the client table, form and tests
 - 2026-12-05 · subtask 7 · creating a client now goes to /clients, the client list's address
+- 2026-12-05 · subtask 8 · review server on localhost:4000 runs the branch; back to review (153 tests green)

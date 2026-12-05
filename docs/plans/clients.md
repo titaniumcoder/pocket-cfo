@@ -120,6 +120,9 @@ graph TD
   its own (owner).
 - 2026-12-05 Each card is one pull request, reviewed per card and squash-merged into
   one commit on v2; subtask commits live on the card's branch (owner).
+- 2026-12-05 A client has one language; a second invoice language is the company's
+  setting, added later. After creating a client, the form goes to the client list
+  (owner, review of #71).
 - 2026-12-05 New cards are kept here and on the Board, not added to V2-SPEC.md, which
   is not a living document (owner).
 
@@ -137,3 +140,4 @@ One line per change, newest last.
 - 2026-12-05 · plan · owner's review: detail page needs only the list; portal off until invited, invitation and revoke in the client form and list
 - 2026-12-05 · plan · one pull request per card, squash-merged (rules in README.md)
 - 2026-12-05 · card 1 · Client form in review as PR #71
+- 2026-12-05 · card 1 · review feedback taken; address lookup becomes its own card

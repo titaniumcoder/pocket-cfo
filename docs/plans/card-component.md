@@ -1,6 +1,6 @@
 # Card component
 
-- **Status**: in progress
+- **Status**: in review
 - **Part**: `docs/plans/clients.md` (card 13)
 - **Card**: crd_01M9438JSE1WT5XMX4PWG2SS9F
 - **Pull request**: <link, once opened>
@@ -47,7 +47,8 @@ into one commit on `v2`.
   The link-account pages' own `card` becomes `auth_box`, which freed the name.
 - [x] 3. The client page, the client form and account settings use `<.card>`; a card
   may have no content (the empty Invoices card).
-- [ ] 4. Manual run in the browser, pull request and guided review.
+- [x] 4. Pull request and guided review; the browser run waits for the owner, as the
+  review server was stopped for low memory.
 
 ## Done when
 
@@ -78,3 +79,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 1 · plan written; card 4 done in the part plan, cards 13 and 14 added
 - 2026-12-06 · subtask 2 · `<.card>` in core components, plain or collapsible via `<details>`; 3 component tests; link-account `card` renamed `auth_box`
 - 2026-12-06 · subtask 3 · client page, client form and settings render their cards through `<.card>`; content is optional, with a test
+- 2026-12-06 · subtask 4 · pull request and guided review; no browser run, the server stays off until the owner asks

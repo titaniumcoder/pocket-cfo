@@ -1,6 +1,6 @@
 # Client form
 
-- **Status**: in review
+- **Status**: in progress (second review)
 - **Part**: `docs/plans/clients.md` (card 1)
 - **Card**: crd_01M9358QMBW6SRQV7VVVTM1ZZF
 - **Pull request**: titaniumcoder/pocket-cfo#71
@@ -18,10 +18,12 @@ correct it later.
   other companies), `user_id` (NOT NULL, FK, indexed, never cast), `number` (assigned by the app: the
   company's highest number + 1, starting at 1; unique per company), `legal_name`,
   `address_line1`, `address_line2`, `postal_code`, `city`, `country_code`,
-  `language` (`de`, `en`, `fr`, `bg`), `payment_terms_days` (≥ 0, default 30),
+  `language` (`de`, `en`, `fr`, `bg`, `ro`, `pl`; default `en`),
+  `print_second_language` (boolean, default on: invoices also print the company's
+  second language), `payment_terms_days` (≥ 0, default 30),
   `email` (contact address, later the portal login; citext, unique per company),
   `billing_email` (optional, may be shared), `tax_id`, `vat_id` (optional).
-  No second language: that is the company's decision, set later in its own settings. Fields as v1 §4.2, minus what later cards bring (portal access,
+  Which second language is the company's decision, set later in its own settings; a client can only switch it off. Fields as v1 §4.2, minus what later cards bring (portal access,
   invoice mail, Toggl id).
 - **Context `PocketCfoV2.Clients`**: `get_client/2`, `create_client/2`,
   `update_client/3`, `change_client/3`, scope first, filtered in the query.
@@ -60,6 +62,13 @@ Review feedback (owner, 2026-12-05):
 - [x] 9. Client ids are random UUIDs, not a counter shared by every company; new tables default to UUIDs.
 - [x] 10. Back to review.
 
+Second review (owner, 2026-12-05):
+
+- [x] 11. Invoice language defaults to English; a per-client on/off switch for printing the company's second language; tax id trimmed and upper-cased with the VAT id; Romanian and Polish added; the client number's origin noted in the schema.
+- [ ] 12. Contact email uniqueness across companies or per company (asked the owner).
+- [ ] 13. Country list from an official source (asked the owner).
+- [ ] 14. Back to review.
+
 ## Done when
 
 - A client is created at `/clients/new` and gets number 1, the next one number 2;
@@ -79,6 +88,9 @@ Review feedback (owner, 2026-12-05):
 - 2026-12-05 ~~`second_language` stored as one field~~ removed: a client has one
   language; whether invoices get a second language is the company's setting, added
   later. (owner, review)
+- 2026-12-05 A client has a boolean "print second language" (default on) instead of
+  naming its own second language; the company names the language. (owner, second
+  review)
 - 2026-12-05 Payment terms default to 30 days and are capped at 365. (agent; the owner
   can change this in review)
 
@@ -88,7 +100,9 @@ Review feedback (owner, 2026-12-05):
 
 ## Open questions
 
-- none
+- Contact email unique across all companies, or per company as now? (asked 2026-12-05)
+- Which official country list: ISO with English names, Unicode CLDR with names per
+  language, or the typed list until REF-2? (asked 2026-12-05)
 
 ## Progress log
 
@@ -104,3 +118,4 @@ One line per commit, newest last.
 - 2026-12-05 · subtask 8 · review server on localhost:4000 runs the branch; back to review (153 tests green)
 - 2026-12-05 · subtask 9 · clients use random UUIDs as ids; generators default to UUIDs for new tables
 - 2026-12-05 · subtask 10 · back to review with UUID ids (154 tests green)
+- 2026-12-05 · subtask 11 · language defaults to en, print-second-language switch, tax id upper-cased, ro and pl added; second review's open points added as subtasks 12 to 14

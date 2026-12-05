@@ -50,6 +50,18 @@ defmodule PocketCfoV2Web.ClientLive.FormTest do
       assert client.payment_terms_days == 21
     end
 
+    test "starts on English and saves the second-language switch", %{conn: conn, scope: scope} do
+      {:ok, lv, _html} = live(conn, ~p"/clients/new")
+
+      assert has_element?(lv, "#client_language option[value=en][selected]")
+
+      lv
+      |> form("#client-form", client: Map.put(@valid, :print_second_language, "false"))
+      |> render_submit()
+
+      assert [%Client{print_second_language: false}] = clients_of(scope)
+    end
+
     test "shows what is missing and saves nothing", %{conn: conn, scope: scope} do
       {:ok, lv, _html} = live(conn, ~p"/clients/new")
 

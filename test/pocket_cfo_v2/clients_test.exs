@@ -36,17 +36,37 @@ defmodule PocketCfoV2.ClientsTest do
       assert client.payment_terms_days == 30
     end
 
-    test "trims text and upper-cases country and VAT id", %{scope: scope} do
+    test "invoice language defaults to English and the second language prints", %{
+      scope: scope
+    } do
+      attrs = valid_client_attributes() |> Map.drop([:language, :print_second_language])
+      {:ok, client} = Clients.create_client(scope, attrs)
+      assert client.language == "en"
+      assert client.print_second_language
+    end
+
+    test "the second language can be switched off for a client", %{scope: scope} do
+      refute client_fixture(scope, %{print_second_language: false}).print_second_language
+    end
+
+    test "Romanian and Polish are invoice languages", %{scope: scope} do
+      assert client_fixture(scope, %{language: "ro"}).language == "ro"
+      assert client_fixture(scope, %{language: "pl"}).language == "pl"
+    end
+
+    test "trims text and upper-cases country, tax id and VAT id", %{scope: scope} do
       client =
         client_fixture(scope, %{
           legal_name: "  Acme  ",
           country_code: "at",
+          tax_id: " che-123.456.789 ",
           vat_id: " atu12345678 ",
           billing_email: " billing@example.com "
         })
 
       assert client.legal_name == "Acme"
       assert client.country_code == "AT"
+      assert client.tax_id == "CHE-123.456.789"
       assert client.vat_id == "ATU12345678"
       assert client.billing_email == "billing@example.com"
     end
@@ -55,7 +75,7 @@ defmodule PocketCfoV2.ClientsTest do
       {:error, changeset} = Clients.create_client(scope, %{payment_terms_days: nil})
 
       for field <-
-            ~w(legal_name address_line1 postal_code city country_code language payment_terms_days email)a do
+            ~w(legal_name address_line1 postal_code city country_code payment_terms_days email)a do
         assert "can't be blank" in errors_on(changeset)[field], "#{field} should be required"
       end
     end

@@ -96,6 +96,11 @@ defmodule PocketCfoV2Web.ClientLive.Form do
               max="365"
               required
             />
+            <.input
+              field={@form[:print_second_language]}
+              type="checkbox"
+              label="Print the company's second language on invoices"
+            />
           </section>
 
           <div class="flex items-center justify-end gap-3">

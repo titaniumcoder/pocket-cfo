@@ -8,7 +8,9 @@ defmodule PocketCfoV2.Clients.Languages do
     {"de", "German"},
     {"en", "English"},
     {"fr", "French"},
-    {"bg", "Bulgarian"}
+    {"bg", "Bulgarian"},
+    {"ro", "Romanian"},
+    {"pl", "Polish"}
   ]
 
   def all, do: @languages

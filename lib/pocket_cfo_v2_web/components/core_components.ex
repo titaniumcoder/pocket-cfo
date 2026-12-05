@@ -443,6 +443,99 @@ defmodule PocketCfoV2Web.CoreComponents do
   end
 
   @doc """
+  Renders a titled card, the app's standard panel.
+
+  With `collapsible`, the title becomes a toggle that folds the card away; `open`
+  sets whether it starts open. Folding uses the browser's own `<details>`, so it works
+  from the keyboard and before LiveView connects, and the owner's choice survives
+  re-renders.
+
+  `level` is the title's heading level. Sections of a page use the default, 2 (or 3
+  inside another section), with the small uppercase title. Level 1 is for a page that
+  is a single card, such as sign-in: the title is the page heading, large and
+  centered.
+
+  ## Examples
+
+      <.card id="client-contact" title="Contact">...</.card>
+
+      <.card id="client-address" title="Address" collapsible open={false}>
+        <:subtitle>Where invoices are sent</:subtitle>
+        ...
+      </.card>
+
+      <.card title="Sign in" level={1}>...</.card>
+  """
+  attr :id, :string, default: nil
+  attr :title, :string, required: true
+  attr :level, :integer, default: 2, values: [1, 2, 3], doc: "the title's heading level"
+  attr :collapsible, :boolean, default: false
+  attr :open, :boolean, default: true, doc: "whether a collapsible card starts open"
+  attr :class, :any, default: nil, doc: "extra classes for the card itself"
+  attr :rest, :global
+  slot :subtitle, doc: "one line of explanation under the title"
+  slot :inner_block, doc: "the content; a card without it shows only its title"
+
+  def card(%{collapsible: true} = assigns) do
+    ~H"""
+    <details
+      id={@id}
+      open={@open}
+      phx-mounted={JS.ignore_attributes(["open"])}
+      class={["group", card_class(), @class]}
+      {@rest}
+    >
+      <summary class={[
+        "flex cursor-pointer list-none items-center gap-3 rounded-panel p-6 group-open:pb-0",
+        "transition-colors hover:bg-well/50 [&::-webkit-details-marker]:hidden",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      ]}>
+        <.card_heading title={@title} level={@level} subtitle={@subtitle} class="min-w-0 flex-1" />
+        <.icon
+          name="hero-chevron-down-micro"
+          class="size-4 flex-none text-muted transition-transform duration-200 group-open:rotate-180"
+        />
+      </summary>
+      <div :if={@inner_block != []} class="px-6 pt-4 pb-6">{render_slot(@inner_block)}</div>
+    </details>
+    """
+  end
+
+  def card(assigns) do
+    ~H"""
+    <section id={@id} class={[card_class(), "p-6", @class]} {@rest}>
+      <.card_heading title={@title} level={@level} subtitle={@subtitle} />
+      <div :if={@inner_block != []} class={if(@level == 1, do: "mt-6", else: "mt-4")}>
+        {render_slot(@inner_block)}
+      </div>
+    </section>
+    """
+  end
+
+  attr :title, :string, required: true
+  attr :level, :integer, required: true
+  attr :subtitle, :list, required: true
+  attr :class, :any, default: nil
+
+  defp card_heading(assigns) do
+    ~H"""
+    <div class={[@level == 1 && "text-center", @class]}>
+      <.dynamic_tag tag_name={"h#{@level}"} class={card_title_class(@level)}>
+        {@title}
+      </.dynamic_tag>
+      <p :if={@subtitle != []} class="mt-1 text-sm text-muted">{render_slot(@subtitle)}</p>
+    </div>
+    """
+  end
+
+  defp card_class, do: "block rounded-panel border border-hairline bg-surface"
+
+  defp card_title_class(1), do: "text-[1.625rem] font-bold leading-8 tracking-tight text-ink"
+
+  defp card_title_class(_level),
+    do: "text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-muted"
+
+  @doc """
   Renders a table with generic styling.
 
   ## Examples

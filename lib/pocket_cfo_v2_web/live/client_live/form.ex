@@ -22,8 +22,7 @@ defmodule PocketCfoV2Web.ClientLive.Form do
         </.header>
 
         <.form for={@form} id="client-form" phx-change="validate" phx-submit="save" class="space-y-7">
-          <section class="rounded-panel border border-hairline bg-surface p-6">
-            <h2 class={section_title()}>Company</h2>
+          <.card title="Company">
             <.input
               field={@form[:legal_name]}
               label="Legal name"
@@ -34,10 +33,9 @@ defmodule PocketCfoV2Web.ClientLive.Form do
               <.input field={@form[:tax_id]} label="Tax ID" placeholder="optional" />
               <.input field={@form[:vat_id]} label="VAT ID" placeholder="optional" />
             </div>
-          </section>
+          </.card>
 
-          <section class="rounded-panel border border-hairline bg-surface p-6">
-            <h2 class={section_title()}>Contact</h2>
+          <.card title="Contact">
             <.input
               field={@form[:email]}
               type="email"
@@ -55,10 +53,9 @@ defmodule PocketCfoV2Web.ClientLive.Form do
               spellcheck="false"
               placeholder="optional, invoices go to the contact email without it"
             />
-          </section>
+          </.card>
 
-          <section class="rounded-panel border border-hairline bg-surface p-6">
-            <h2 class={section_title()}>Address</h2>
+          <.card title="Address">
             <.input field={@form[:address_line1]} label="Street and number" required />
             <.input field={@form[:address_line2]} label="Address line 2" placeholder="optional" />
             <div class="grid gap-x-4 sm:grid-cols-[10rem_1fr]">
@@ -73,10 +70,9 @@ defmodule PocketCfoV2Web.ClientLive.Form do
               options={country_options()}
               required
             />
-          </section>
+          </.card>
 
-          <section class="rounded-panel border border-hairline bg-surface p-6">
-            <h2 class={section_title()}>Invoicing</h2>
+          <.card title="Invoicing">
             <.input
               field={@form[:language]}
               type="select"
@@ -98,7 +94,7 @@ defmodule PocketCfoV2Web.ClientLive.Form do
               type="checkbox"
               label="Print our own language additionally"
             />
-          </section>
+          </.card>
 
           <div class="flex items-center justify-end gap-3">
             <.button id="cancel-client" variant="ghost" navigate={@back_path}>Cancel</.button>
@@ -185,9 +181,6 @@ defmodule PocketCfoV2Web.ClientLive.Form do
   defp client_path(client), do: ~p"/clients/#{client}"
 
   defp assign_form(socket, changeset), do: assign(socket, :form, to_form(changeset))
-
-  defp section_title,
-    do: "mb-4 text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-muted"
 
   defp country_options, do: Enum.map(Countries.all(), fn {code, name} -> {name, code} end)
   defp language_options, do: Enum.map(Languages.all(), fn {code, name} -> {name, code} end)

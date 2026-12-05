@@ -38,9 +38,8 @@ defmodule PocketCfoV2Web.ClientLive.Show do
           </:actions>
         </.header>
 
-        <section id="client-contact" class={panel()}>
-          <h2 class={panel_title()}>Contact</h2>
-          <dl class="mt-3 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+        <.card id="client-contact" title="Contact">
+          <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
             <div>
               <dt class="text-muted">Contact email</dt>
               <dd id="client-email" class="mt-0.5 truncate">
@@ -60,11 +59,9 @@ defmodule PocketCfoV2Web.ClientLive.Show do
               </dd>
             </div>
           </dl>
-        </section>
+        </.card>
 
-        <section id="client-invoices" class={panel()}>
-          <h2 class={panel_title()}>Invoices</h2>
-        </section>
+        <.card id="client-invoices" title="Invoices" />
       </div>
 
       <div id="client-details" class="relative z-50 hidden">
@@ -210,8 +207,6 @@ defmodule PocketCfoV2Web.ClientLive.Show do
 
   defp back_link,
     do: "-mb-4 inline-flex items-center gap-1 text-sm text-muted transition hover:text-ink"
-
-  defp panel, do: "rounded-panel border border-hairline bg-surface p-6"
 
   defp panel_title,
     do: "text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-muted"

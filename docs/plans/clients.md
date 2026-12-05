@@ -51,6 +51,8 @@ graph TD
   O["10 · Invoices from others page"]
   U["11 · Unlink own account"]
   RV["12 · Revoke portal access"]
+  CC["13 · Card component"]
+  SC["14 · Sidebar component"]
   T["Tax regime per client (blocked)"]
   R3["Tax regimes and note templates (REF-3), not in this part"]
   M["Client invoice mail (much later)"]
@@ -82,7 +84,7 @@ graph TD
 | 1 | Client form | done (#71) | — | create and edit one client with v1 §4.2 fields; app-assigned number; contact email unique per company; validation; tenancy test |
 | 2 | Client list | backlog | 1 | the company's clients in a table, each opening its page; empty state; tenancy test |
 | 3 | Archive and delete | backlog | 2 | archive, restore, delete; archived ones behind a filter; any client can be deleted until real invoices exist |
-| 4 | Client detail page | approved (#72) | 2 | opened from the list: the record and the empty "Invoices" card; needs only the list, so QA can test it alone |
+| 4 | Client detail page | done (#72) | 2 | opened from the list: the record and the empty "Invoices" card; needs only the list, so QA can test it alone |
 | 5 | Clients dashboard panel | backlog | 1 | client count, recently changed clients, New client, the empty "Invoices" card |
 | 6 | Portal invitation | backlog | 1, 2 | portal off by default; from the client form and the client list the owner sends an invitation (mail with a magic link), which turns it on; inviting again turns it back on |
 | 7 | Client login by magic link | backlog | 6 | an invited client asks for a new magic link with their contact email; it opens a client-only session for that client's portal; not invited or revoked: no link |
@@ -91,6 +93,8 @@ graph TD
 | 10 | Invoices from others page | backlog | 9 | an account linked to several clients sees every company that bills it, each with the empty "Invoices" card |
 | 11 | Unlink own account | backlog | 9 | the client unlinks their account from a company's portal; access through it ends at once |
 | 12 | Revoke portal access | backlog | 6 | from the client form and the client list the owner turns a portal off; sessions and linked accounts lose access at once; back on only by inviting again |
+| 13 | Card component | approved (#73) | — | one `<.card>` for every titled card, optionally collapsible; the client page, client form and settings use it |
+| 14 | Sidebar component | to do | — | one sidebar opened from a trigger (focus in, Escape, backdrop and close button close it); the client Details sidebar uses it |
 | — | Tax regime per client | blocked | 4, REF-3 | v1 §6 resolver shown on the client page |
 | — | Client invoice mail | much later | 4 | per-client subject, body, Cc |
 
@@ -155,3 +159,7 @@ One line per change, newest last.
 - 2026-12-05 · card 4 · second review: contact first, collapsible address and tax ids, own-language wording; note for CFG-1/REF-1 recorded
 - 2026-12-05 · card 4 · third review: details sidebar on the client page
 - 2026-12-05 · card 4 · approved; waiting for the squash-merge of #72
+- 2026-12-06 · card 4 · squash-merged as 5309189
+- 2026-12-06 · cards 13, 14 · Card component and Sidebar component added (owner); card 13 started
+- 2026-12-06 · card 13 · Card component in review
+- 2026-12-06 · card 13 · approved; waiting for the squash-merge of #73

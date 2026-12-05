@@ -1,6 +1,6 @@
 # Client detail page
 
-- **Status**: approved, waiting for the squash-merge
+- **Status**: done (squash-merged as 5309189)
 - **Part**: `docs/plans/clients.md` (card 4)
 - **Card**: crd_01M9358WBYQ1N451NWTC6C5PYR
 - **Pull request**: titaniumcoder/pocket-cfo#72

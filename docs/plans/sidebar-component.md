@@ -1,6 +1,6 @@
 # Sidebar component
 
-- **Status**: in progress
+- **Status**: in review
 - **Part**: `docs/plans/clients.md` (card 14)
 - **Card**: crd_01M9438N4XGYPDTSYV3BEG3C5F
 - **Pull request**: <link, once opened>
@@ -49,7 +49,8 @@ into one commit on `v2`.
 - [x] 1. This plan; card 13 marked done in the part plan.
 - [x] 2. `<.sidebar>` with `show_sidebar/2` and `hide_sidebar/2`; component tests.
 - [x] 3. The client page's Details sidebar uses it.
-- [ ] 4. Pull request and guided review.
+- [x] 4. Pull request and guided review; no browser run, the review server stays off
+  until the owner asks.
 
 ## Done when
 
@@ -76,3 +77,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 1 · plan written; card 13 done in the part plan
 - 2026-12-06 · subtask 2 · `<.sidebar>`, `show_sidebar/2` and `hide_sidebar/2` in core components (focus wrap, push and pop focus, Escape on the panel); 4 component tests
 - 2026-12-06 · subtask 3 · client Details sidebar on `<.sidebar>`; `open_details` and `close_details` removed; the close button is `#client-details-close`
+- 2026-12-06 · subtask 4 · pull request and guided review

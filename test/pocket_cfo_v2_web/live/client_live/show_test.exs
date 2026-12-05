@@ -69,7 +69,7 @@ defmodule PocketCfoV2Web.ClientLive.ShowTest do
       end
 
       assert has_element?(lv, ~s|#open-client-details[aria-controls="client-details"]|)
-      assert has_element?(lv, "#close-client-details")
+      assert has_element?(lv, "#client-details-close")
     end
 
     test "has an empty Invoices card", %{conn: conn, scope: scope} do

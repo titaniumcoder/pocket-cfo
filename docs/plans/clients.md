@@ -79,12 +79,12 @@ graph TD
 | 3 | Archive and delete | backlog | 2 | archive, restore, delete; archived ones behind a filter; any client can be deleted until real invoices exist |
 | 4 | Client detail page | backlog | 1 | the record, Edit, the empty "Invoices" card; later panels land here |
 | 5 | Clients dashboard panel | backlog | 1 | client count, recently changed clients, New client, the empty "Invoices" card |
-| 6 | Client login by magic link | backlog | 1 | a client asks for a magic link with the contact email the owner entered and lands on their portal; no invite step |
+| 6 | Client login by magic link | backlog | 1 | a client asks for a magic link with the contact email the owner entered; it opens a client-only session for that client's portal; no invite step |
 | 7 | Client portal page | backlog | 6 | the client's own page at one company: the details the owner keeps about them, read only, and the empty "Invoices" card |
 | 8 | Link own account in portal | backlog | 7 | from the portal the client links their own account, confirmed by mailed link, never automatic |
 | 9 | Invoices from others page | backlog | 8 | an account linked to several clients sees every company that bills it, each with the empty "Invoices" card |
 | 10 | Unlink a client login | backlog | 8 | the client unlinks, or the owner revokes; access ends at once |
-| 11 | Portal access on/off | backlog | 7 | the owner turns a client's portal on or off |
+| 11 | Portal access on/off | backlog | 7 | the owner turns a client's portal on or off; off ends sign-in and linked access at once; no token link |
 | — | Tax regime per client | blocked | 4, REF-3 | v1 §6 resolver shown on the client page |
 | — | Client invoice mail | much later | 4 | per-client subject, body, Cc |
 
@@ -104,15 +104,16 @@ graph TD
 - 2026-12-05 The client's invoice mail is much later (owner).
 - 2026-12-05 Tasks stay small: the client form and the client list are two cards
   (owner).
+- 2026-12-05 A magic-link sign-in is a client-only session that reaches only that
+  client's portal, until the person links an own account (owner).
+- 2026-12-05 No token link for the portal: the magic link is enough, and the owner only
+  turns a client's portal on or off (owner).
 - 2026-12-05 New cards are kept here and on the Board, not added to V2-SPEC.md, which
   is not a living document (owner).
 
 ## Open questions
 
-- Is a magic-link sign-in its own client session (reaching only that client's portal)
-  until the person links an own account? — asked in the Inbox: "v2 clients backlog"
-- Does portal access need a link that works without signing in, or is the magic link
-  enough? — asked in the Inbox: "v2 clients backlog"
+- none
 
 ## Progress log
 
@@ -120,3 +121,4 @@ One line per change, newest last.
 
 - 2026-12-05 · plan · backlog of nine cards and the graph written from the Inbox thread
 - 2026-12-05 · plan · owner's review: form and list split, magic-link sign-in replaces the invite, portal page and linking an own account added, tax regime blocked, invoice mail much later
+- 2026-12-05 · plan · owner's answers: client-only session until an own account is linked; no token link

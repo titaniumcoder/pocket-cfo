@@ -1,6 +1,6 @@
 # Client form
 
-- **Status**: in progress
+- **Status**: in review
 - **Part**: `docs/plans/clients.md` (card 1)
 - **Card**: crd_01M9358QMBW6SRQV7VVVTM1ZZF
 - **Pull request**: titaniumcoder/pocket-cfo#71
@@ -58,7 +58,7 @@ Review feedback (owner, 2026-12-05):
 - [x] 7. After creating a client, go to the client list (`/clients`, built in card 2).
 - [x] 8. Back to review, with the review server running the branch.
 - [x] 9. Client ids are random UUIDs, not a counter shared by every company; new tables default to UUIDs.
-- [ ] 10. Back to review.
+- [x] 10. Back to review.
 
 ## Done when
 
@@ -103,3 +103,4 @@ One line per commit, newest last.
 - 2026-12-05 · subtask 7 · creating a client now goes to /clients, the client list's address
 - 2026-12-05 · subtask 8 · review server on localhost:4000 runs the branch; back to review (153 tests green)
 - 2026-12-05 · subtask 9 · clients use random UUIDs as ids; generators default to UUIDs for new tables
+- 2026-12-05 · subtask 10 · back to review with UUID ids (154 tests green)

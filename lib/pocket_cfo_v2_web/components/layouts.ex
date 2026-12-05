@@ -245,7 +245,12 @@ defmodule PocketCfoV2Web.Layouts do
 
   def flash_group(assigns) do
     ~H"""
-    <div id={@id} aria-live="polite">
+    <%!-- A column of toasts below the header, so they never cover its menu. --%>
+    <div
+      id={@id}
+      aria-live="polite"
+      class="pointer-events-none fixed inset-x-4 top-[4.5rem] z-50 flex flex-col items-center gap-2 sm:left-auto sm:right-4 sm:items-end"
+    >
       <.flash kind={:info} flash={@flash} />
       <.flash kind={:error} flash={@flash} />
 

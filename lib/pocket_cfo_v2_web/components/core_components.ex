@@ -33,7 +33,13 @@ defmodule PocketCfoV2Web.CoreComponents do
   alias Phoenix.LiveView.JS
 
   @doc """
-  Renders flash notices.
+  Renders flash notices as toasts.
+
+  Toasts live in the column of `Layouts.flash_group/1`, so several stack below
+  each other and the rest move up when one closes. Info toasts close on their
+  own after `:autodismiss` milliseconds; a bar along the bottom fills up until
+  then. Clicking an info toast keeps it open (the bar goes away); the close
+  button still closes it. Errors stay until closed.
 
   ## Examples
 
@@ -51,28 +57,42 @@ defmodule PocketCfoV2Web.CoreComponents do
   attr :flash, :map, default: %{}, doc: "the map of flash messages to display"
   attr :title, :string, default: nil
   attr :kind, :atom, values: [:info, :error], doc: "used for styling and flash lookup"
+
+  attr :autodismiss, :integer,
+    default: 6000,
+    doc: "milliseconds before an info toast closes on its own; errors never do"
+
   attr :rest, :global, doc: "the arbitrary HTML attributes to add to the flash container"
 
   slot :inner_block, doc: "the optional inner block that renders the flash message"
 
   def flash(assigns) do
-    assigns = assign_new(assigns, :id, fn -> "flash-#{assigns.kind}" end)
+    assigns =
+      assigns
+      |> assign_new(:id, fn -> "flash-#{assigns.kind}" end)
+      |> assign(:auto?, assigns.kind == :info)
+
+    assigns = assign(assigns, :dismiss, dismiss_flash(assigns.id, assigns.kind))
 
     ~H"""
     <div
       :if={msg = render_slot(@inner_block) || Phoenix.Flash.get(@flash, @kind)}
       id={@id}
-      phx-click={JS.push("lv:clear-flash", value: %{key: @kind}) |> hide("##{@id}")}
       role="alert"
-      class="fixed top-4 right-4 left-4 sm:left-auto z-50 flex justify-center sm:justify-end"
-      {@rest}
-    >
-      <div class={[
-        "flex items-start gap-3 w-full sm:w-96 rounded-panel border border-hairline bg-surface",
-        "px-4 py-3 text-sm text-ink shadow-lg shadow-black/5 border-l-4 animate-flash-in",
+      phx-hook=".Toast"
+      data-msg={Phoenix.Flash.get(@flash, @kind)}
+      data-autodismiss={@auto? && "true"}
+      data-dismiss={@dismiss}
+      style={@auto? && "--toast-ms: #{@autodismiss}ms"}
+      class={[
+        "pointer-events-auto relative w-full overflow-hidden rounded-panel border border-hairline",
+        "border-l-4 bg-surface text-sm text-ink shadow-lg shadow-black/5 animate-flash-in sm:w-96",
         @kind == :info && "border-l-primary",
         @kind == :error && "border-l-danger"
-      ]}>
+      ]}
+      {@rest}
+    >
+      <div class="flex items-start gap-3 px-4 py-3">
         <.icon
           :if={@kind == :info}
           name="hero-information-circle"
@@ -88,12 +108,76 @@ defmodule PocketCfoV2Web.CoreComponents do
           <p>{msg}</p>
         </div>
         <div class="flex-1" />
-        <button type="button" class="group self-start cursor-pointer" aria-label={gettext("close")}>
+        <button
+          type="button"
+          data-toast-close
+          phx-click={@dismiss}
+          class="group -m-1 self-start cursor-pointer rounded-full p-1 transition hover:bg-well"
+          aria-label={gettext("close")}
+        >
           <.icon name="hero-x-mark" class="size-5 opacity-40 group-hover:opacity-70" />
         </button>
       </div>
+      <div
+        :if={@auto?}
+        data-toast-track
+        aria-hidden="true"
+        class="absolute inset-x-0 bottom-0 h-0.5 bg-primary/15"
+      >
+        <div data-toast-bar class="h-full origin-left bg-primary/70 animate-toast-bar" />
+      </div>
     </div>
+    <script :type={Phoenix.LiveView.ColocatedHook} name=".Toast">
+      // Info toasts close themselves when the bar has filled (animationend),
+      // unless the person clicked the toast, which keeps it open.
+      export default {
+        mounted() {
+          this.el.addEventListener("click", e => {
+            if (!e.target.closest("[data-toast-close]")) this.pin()
+          })
+          this.start()
+        },
+        updated() {
+          if (this.pinned) this.hideTrack()
+          else if (this.el.dataset.msg !== this.msg) this.start()
+        },
+        start() {
+          this.msg = this.el.dataset.msg
+          const bar = this.el.querySelector("[data-toast-bar]")
+          if (!bar || !this.el.dataset.autodismiss) return
+          bar.style.animation = "none"
+          void bar.offsetWidth
+          bar.style.animation = ""
+          bar.onanimationend = () => {
+            if (!this.pinned) this.js().exec(this.el.dataset.dismiss)
+          }
+        },
+        pin() {
+          if (!this.el.dataset.autodismiss || this.pinned) return
+          this.pinned = true
+          this.hideTrack()
+        },
+        hideTrack() {
+          const track = this.el.querySelector("[data-toast-track]")
+          if (track) track.hidden = true
+        }
+      }
+    </script>
     """
+  end
+
+  # Clears the flash on the server (LiveView) and collapses the toast, so the
+  # toasts below slide up into its place.
+  defp dismiss_flash(id, kind) do
+    "lv:clear-flash"
+    |> JS.push(value: %{key: kind})
+    |> JS.hide(
+      to: "##{id}",
+      time: 200,
+      transition:
+        {"transition-all ease-in duration-200", "opacity-100 max-h-40",
+         "opacity-0 max-h-0 -mb-2 border-y-0"}
+    )
   end
 
   @doc """

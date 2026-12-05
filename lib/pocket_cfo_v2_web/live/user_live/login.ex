@@ -89,7 +89,7 @@ defmodule PocketCfoV2Web.UserLive.Login do
 
     form = to_form(%{"email" => email}, as: "user", id: "login_form_magic")
 
-    {:ok, assign(socket, form: form)}
+    {:ok, assign(socket, page_title: "Log in", form: form)}
   end
 
   @impl true

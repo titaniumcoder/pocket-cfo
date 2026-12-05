@@ -14,6 +14,10 @@ defmodule PocketCfoV2Web.IdentityLinkController do
 
   @pending_key :pending_identity
 
+  plug :put_page_title
+
+  defp put_page_title(conn, _opts), do: assign(conn, :page_title, "Link account")
+
   # GET /auth/link: offer to send the confirmation mail.
   def show(conn, _params) do
     case pending(conn) do

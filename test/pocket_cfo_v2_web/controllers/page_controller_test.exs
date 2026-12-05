@@ -9,6 +9,14 @@ defmodule PocketCfoV2Web.PageControllerTest do
     html |> LazyHTML.from_document() |> LazyHTML.query(selector) |> Enum.any?()
   end
 
+  defp title(html) do
+    html
+    |> LazyHTML.from_document()
+    |> LazyHTML.query("title")
+    |> LazyHTML.text()
+    |> String.trim()
+  end
+
   describe "GET / (marketing page)" do
     test "is public and offers sign in, with register greyed out", %{conn: conn} do
       html = conn |> get(~p"/") |> html_response(200)
@@ -18,6 +26,7 @@ defmodule PocketCfoV2Web.PageControllerTest do
       assert has?(html, ~s(#marketing-register[aria-disabled="true"]))
       refute has?(html, "#marketing-register[href]")
       refute has?(html, "#marketing-dashboard")
+      assert title(html) == "Pocket CFO"
     end
 
     test "offers the dashboard instead when logged in", %{conn: conn} do
@@ -38,6 +47,7 @@ defmodule PocketCfoV2Web.PageControllerTest do
     test "shows the dashboard", %{conn: conn} do
       html = conn |> log_in_user(user_fixture()) |> get(~p"/dashboard") |> html_response(200)
       assert has?(html, "#dashboard")
+      assert title(html) == "Pocket CFO"
     end
 
     test "shows only the logged-in user's data", %{conn: conn} do

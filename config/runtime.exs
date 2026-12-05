@@ -133,6 +133,16 @@ if config_env() == :prod do
 
   config :pocket_cfo_v2, PocketCfoV2Web.Endpoint,
     url: [host: host, port: 443, scheme: "https"],
+    # LiveView sockets are accepted from the canonical host and, on Fly, from
+    # the app's own <app>.fly.dev address.
+    check_origin:
+      Enum.reject(
+        [
+          "//#{host}",
+          System.get_env("FLY_APP_NAME") && "//#{System.get_env("FLY_APP_NAME")}.fly.dev"
+        ],
+        &is_nil/1
+      ),
     http: [
       # Enable IPv6 and bind on all interfaces.
       # Set it to  {0, 0, 0, 0, 0, 0, 0, 1} for local network only access.

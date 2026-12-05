@@ -12,7 +12,9 @@ kill_signal = 'SIGTERM'
   release_command = '/app/bin/migrate'
 
 [env]
-  PHX_HOST = 'pocket-cfo-v2.fly.dev'
+  # Canonical host: links in mails and the GitHub OAuth callback use it.
+  # pocket-cfo-v2.fly.dev keeps working (see check_origin in runtime.exs).
+  PHX_HOST = 'pocket-cfo.titaniumcoder.com'
   PORT = '8080'
   # Secrets (fly secrets): DATABASE_URL (Neon, TLS), SECRET_KEY_BASE,
   # AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, OPENAI_API_KEY,

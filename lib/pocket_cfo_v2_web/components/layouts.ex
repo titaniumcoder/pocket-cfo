@@ -41,9 +41,7 @@ defmodule PocketCfoV2Web.Layouts do
           navigate={if(@current_scope, do: ~p"/dashboard", else: ~p"/")}
           class="flex items-center gap-2 font-bold tracking-tight text-ink"
         >
-          <span class="grid size-7 place-items-center rounded-lg bg-primary text-on-primary text-xs">
-            CFO
-          </span>
+          <.logo_mark id="app-logo" class="size-7" />
           <span class="hidden md:inline">Pocket CFO</span>
           <span
             :if={dev_routes?()}
@@ -146,9 +144,7 @@ defmodule PocketCfoV2Web.Layouts do
     <header class="sticky top-0 z-40 border-b border-hairline/70 bg-canvas/75 backdrop-blur">
       <div class="mx-auto flex h-16 max-w-[1240px] items-center gap-2 whitespace-nowrap px-4 sm:gap-4 sm:px-5">
         <.link href={~p"/"} class="flex items-center gap-2 font-bold tracking-tight text-ink">
-          <span class="grid size-7 place-items-center rounded-lg bg-primary text-xs text-on-primary">
-            CFO
-          </span>
+          <.logo_mark id="marketing-logo" class="size-7" />
           <span class="hidden sm:inline">Pocket CFO</span>
           <span
             :if={dev_routes?()}
@@ -220,6 +216,40 @@ defmodule PocketCfoV2Web.Layouts do
         Soon
       </span>
     </span>
+    """
+  end
+
+  @doc """
+  The Pocket CFO mark: a stitched wallet with what's in the bank (grey) beside
+  what's set aside (red) and what's yours today (green). One set of colours
+  for light and dark mode; `priv/static/images/logo.svg` is the same drawing.
+  """
+  attr :id, :string, default: nil
+  attr :class, :any, default: nil
+
+  def logo_mark(assigns) do
+    ~H"""
+    <svg id={@id} class={@class} viewBox="0 14 200 172" aria-hidden="true">
+      <rect x="14" y="40" width="172" height="124" rx="20" fill="#2a6fdb" />
+      <rect
+        x="26"
+        y="52"
+        width="148"
+        height="100"
+        rx="12"
+        stroke="#ffffff"
+        stroke-width="5"
+        stroke-dasharray="9 7"
+        stroke-linecap="round"
+        fill="none"
+        opacity=".75"
+      />
+      <path d="M128 82 H186 V122 H128 a20 20 0 0 1 0 -40 Z" fill="#174ea6" />
+      <circle cx="140" cy="102" r="9" fill="#ffffff" />
+      <rect x="40" y="70" width="26" height="74" rx="5" fill="#3f4652" />
+      <path d="M76 75 a5 5 0 0 1 5 -5 h16 a5 5 0 0 1 5 5 V96 H76 Z" fill="#d8706a" />
+      <path d="M76 99 H102 V139 a5 5 0 0 1 -5 5 h-16 a5 5 0 0 1 -5 -5 Z" fill="#2c9a52" />
+    </svg>
     """
   end
 

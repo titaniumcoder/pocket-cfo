@@ -1,6 +1,6 @@
 # Client form
 
-- **Status**: in progress (second review)
+- **Status**: in progress (third review)
 - **Part**: `docs/plans/clients.md` (card 1)
 - **Card**: crd_01M9358QMBW6SRQV7VVVTM1ZZF
 - **Pull request**: titaniumcoder/pocket-cfo#71
@@ -34,9 +34,9 @@ correct it later.
   fixed list (REF-1 replaces it).
 - **Screens**: one LiveView `ClientLive.Form` for `/clients/new` and
   `/clients/:id/edit`, in the existing `live_session :require_authenticated_user`
-  (an owner page: it needs a login). After creating, it goes to the client list
-  (`/clients`, which card 2 builds; until then that address has no page); after
-  editing, it stays on the page with a notice; the client list (card 2) and detail page (card 4) come later, so
+  (an owner page: it needs a login). After creating or editing, it goes to the
+  client's page (`/clients/<id>`, which card 4 builds; until then that address has no
+  page); the client list (card 2) and detail page (card 4) come later, so
   there is no link to the form yet: QA opens `/clients/new` directly.
 - **Validation** (v1 §7 "Recipients", made a form): required legal name, line 1,
   postal code, city, country, language, payment terms, contact email; emails are bare
@@ -69,7 +69,12 @@ Second review (owner, 2026-12-05):
 - [x] 11. Invoice language defaults to English; a per-client on/off switch for printing the company's second language; tax id trimmed and upper-cased with the VAT id; Romanian and Polish added; the client number's origin noted in the schema.
 - [x] 12. Contact email uniqueness: the owner kept it per company, case-insensitive; no code change.
 - [x] 13. Every country from Unicode CLDR (`ex_cldr_territories`), names per invoice language; choosing a country preselects its invoice language (its most-spoken official language we support, else English).
-- [ ] 14. Back to review.
+- [x] 14. Back to review.
+
+Third review (owner, 2026-12-05):
+
+- [x] 15. After creating or editing, go to the client's page (`/clients/<id>`, card 4, no page yet); the schema comment on the second-language switch removed; the part plan's second-language line corrected.
+- [ ] 16. Back to review.
 
 ## Done when
 
@@ -98,6 +103,8 @@ Second review (owner, 2026-12-05):
 - 2026-12-05 Countries from Unicode CLDR with names per invoice language; a country
   preselects its most-spoken official language among ours, else English (Belgium →
   French, Switzerland → German). (owner, second review)
+- 2026-12-05 After creating or editing, the form goes to the client's page, not the
+  list; the client detail page card moves to to do. (owner, third review)
 - 2026-12-05 Payment terms default to 30 days and are capped at 365. (agent; the owner
   can change this in review)
 
@@ -125,3 +132,5 @@ One line per commit, newest last.
 - 2026-12-05 · subtask 10 · back to review with UUID ids (154 tests green)
 - 2026-12-05 · subtask 11 · language defaults to en, print-second-language switch, tax id upper-cased, ro and pl added; second review's open points added as subtasks 12 to 14
 - 2026-12-05 · subtasks 12–13 · email uniqueness kept per company (owner, no code change); countries from CLDR with names per language and a preselected invoice language
+- 2026-12-05 · subtask 14 · back to review as a guided review of the whole PR
+- 2026-12-05 · subtask 15 · saving goes to /clients/<id>; schema comment removed; part plan's second-language line fixed

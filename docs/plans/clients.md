@@ -82,7 +82,7 @@ graph TD
 | 1 | Client form | in review (#71) | — | create and edit one client with v1 §4.2 fields; app-assigned number; contact email unique per company; validation; tenancy test |
 | 2 | Client list | backlog | 1 | the company's clients in a table, each opening its page; empty state; tenancy test |
 | 3 | Archive and delete | backlog | 2 | archive, restore, delete; archived ones behind a filter; any client can be deleted until real invoices exist |
-| 4 | Client detail page | backlog | 2 | opened from the list: the record and the empty "Invoices" card; needs only the list, so QA can test it alone |
+| 4 | Client detail page | to do | 2 | opened from the list: the record and the empty "Invoices" card; needs only the list, so QA can test it alone |
 | 5 | Clients dashboard panel | backlog | 1 | client count, recently changed clients, New client, the empty "Invoices" card |
 | 6 | Portal invitation | backlog | 1, 2 | portal off by default; from the client form and the client list the owner sends an invitation (mail with a magic link), which turns it on; inviting again turns it back on |
 | 7 | Client login by magic link | backlog | 6 | an invited client asks for a new magic link with their contact email; it opens a client-only session for that client's portal; not invited or revoked: no link |
@@ -120,9 +120,10 @@ graph TD
   its own (owner).
 - 2026-12-05 Each card is one pull request, reviewed per card and squash-merged into
   one commit on v2; subtask commits live on the card's branch (owner).
-- 2026-12-05 A client has one language; a second invoice language is the company's
-  setting, added later. After creating a client, the form goes to the client list
-  (owner, review of #71).
+- 2026-12-05 A client has one language and an on/off switch for printing the company's
+  second language; the company names that language later. After creating or editing a
+  client, the form goes to the client's page, `/clients/<id>` (card 4) (owner, reviews
+  of #71).
 - 2026-12-05 New cards are kept here and on the Board, not added to V2-SPEC.md, which
   is not a living document (owner).
 
@@ -141,3 +142,4 @@ One line per change, newest last.
 - 2026-12-05 · plan · one pull request per card, squash-merged (rules in README.md)
 - 2026-12-05 · card 1 · Client form in review as PR #71
 - 2026-12-05 · card 1 · review feedback taken; address lookup becomes its own card
+- 2026-12-05 · card 1 · second review: the form goes to the client's page after saving; card 4 moved to to do

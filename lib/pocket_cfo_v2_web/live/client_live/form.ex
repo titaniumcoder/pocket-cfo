@@ -8,9 +8,6 @@ defmodule PocketCfoV2Web.ClientLive.Form do
   alias PocketCfoV2.Clients
   alias PocketCfoV2.Clients.{Client, Countries, Languages}
 
-  # The client list comes with its own card; until then this path has no page.
-  @client_list_path "/clients"
-
   @impl true
   def render(assigns) do
     ~H"""
@@ -154,7 +151,7 @@ defmodule PocketCfoV2Web.ClientLive.Form do
         {:noreply,
          socket
          |> put_flash(:info, "Client #{client.number} created.")
-         |> push_navigate(to: @client_list_path)}
+         |> push_navigate(to: client_path(client))}
 
       {:error, changeset} ->
         {:noreply, assign_form(socket, changeset)}
@@ -167,8 +164,7 @@ defmodule PocketCfoV2Web.ClientLive.Form do
         {:noreply,
          socket
          |> put_flash(:info, "Changes saved.")
-         |> assign(client: client, heading: client.legal_name, page_title: client.legal_name)
-         |> assign_form(Clients.change_client(socket.assigns.current_scope, client))}
+         |> push_navigate(to: client_path(client))}
 
       {:error, %Ecto.Changeset{} = changeset} ->
         {:noreply, assign_form(socket, changeset)}
@@ -182,6 +178,10 @@ defmodule PocketCfoV2Web.ClientLive.Form do
   end
 
   defp preselect_language(params, _target), do: params
+
+  # The client page comes with its own card; until then this address has no page, so it
+  # is a plain string rather than a verified ~p route.
+  defp client_path(client), do: "/clients/#{client.id}"
 
   defp assign_form(socket, changeset), do: assign(socket, :form, to_form(changeset))
 

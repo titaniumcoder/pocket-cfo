@@ -39,7 +39,6 @@ defmodule PocketCfoV2.Clients.Client do
     field :city, :string
     field :country_code, :string
     field :language, :string, default: "en"
-    # Whether invoices also print the company's second language (none set: nothing to print).
     field :print_second_language, :boolean, default: true
     field :payment_terms_days, :integer, default: 30
     field :email, :string

@@ -82,7 +82,7 @@ graph TD
 | 1 | Client form | done (#71) | — | create and edit one client with v1 §4.2 fields; app-assigned number; contact email unique per company; validation; tenancy test |
 | 2 | Client list | backlog | 1 | the company's clients in a table, each opening its page; empty state; tenancy test |
 | 3 | Archive and delete | backlog | 2 | archive, restore, delete; archived ones behind a filter; any client can be deleted until real invoices exist |
-| 4 | Client detail page | in review (#72) | 2 | opened from the list: the record and the empty "Invoices" card; needs only the list, so QA can test it alone |
+| 4 | Client detail page | approved (#72) | 2 | opened from the list: the record and the empty "Invoices" card; needs only the list, so QA can test it alone |
 | 5 | Clients dashboard panel | backlog | 1 | client count, recently changed clients, New client, the empty "Invoices" card |
 | 6 | Portal invitation | backlog | 1, 2 | portal off by default; from the client form and the client list the owner sends an invitation (mail with a magic link), which turns it on; inviting again turns it back on |
 | 7 | Client login by magic link | backlog | 6 | an invited client asks for a new magic link with their contact email; it opens a client-only session for that client's portal; not invited or revoked: no link |
@@ -154,3 +154,4 @@ One line per change, newest last.
 - 2026-12-05 · card 4 · review: placeholder client list at /clients and navigation; card 2 replaces the list
 - 2026-12-05 · card 4 · second review: contact first, collapsible address and tax ids, own-language wording; note for CFG-1/REF-1 recorded
 - 2026-12-05 · card 4 · third review: details sidebar on the client page
+- 2026-12-05 · card 4 · approved; waiting for the squash-merge of #72

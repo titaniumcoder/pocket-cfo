@@ -1,6 +1,6 @@
 # Client detail page
 
-- **Status**: in review (third round)
+- **Status**: approved, waiting for the squash-merge
 - **Part**: `docs/plans/clients.md` (card 4)
 - **Card**: crd_01M9358WBYQ1N451NWTC6C5PYR
 - **Pull request**: titaniumcoder/pocket-cfo#72
@@ -64,7 +64,7 @@ Third review (owner, 2026-12-05):
 - [x] 8. Details sidebar for invoicing, address and tax ids; the page keeps contact and invoices in one column; our own language as a read-only checkbox.
 - [x] 9. The two contact emails side by side again (owner, in the thread).
 - [x] 10. On the new and edit form, the Contact card comes before Address (owner, in the thread).
-- [ ] 11. Back to review.
+- [x] 11. Back to review: full review approved.
 
 ## Done when
 
@@ -105,3 +105,4 @@ One line per commit, newest last.
 - 2026-12-05 · subtask 8 · invoicing, address and tax ids moved into a Details sidebar (focus in, Escape closes); one column for contact and invoices; own language as a disabled checkbox
 - 2026-12-05 · subtask 9 · contact and billing email side by side on wider screens; only those two
 - 2026-12-05 · subtask 10 · client form: Contact card moved above Address
+- 2026-12-05 · subtask 11 · full review approved by the owner; squash-merge next

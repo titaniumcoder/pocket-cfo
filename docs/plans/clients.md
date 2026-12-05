@@ -118,6 +118,8 @@ graph TD
   client form and the client list (owner).
 - 2026-12-05 The client detail page needs only the client list, so QA can test it on
   its own (owner).
+- 2026-12-05 Each card is one pull request, reviewed per card and squash-merged into
+  one commit on v2; subtask commits live on the card's branch (owner).
 - 2026-12-05 New cards are kept here and on the Board, not added to V2-SPEC.md, which
   is not a living document (owner).
 
@@ -133,3 +135,4 @@ One line per change, newest last.
 - 2026-12-05 · plan · owner's review: form and list split, magic-link sign-in replaces the invite, portal page and linking an own account added, tax regime blocked, invoice mail much later
 - 2026-12-05 · plan · owner's answers: client-only session until an own account is linked; no token link
 - 2026-12-05 · plan · owner's review: detail page needs only the list; portal off until invited, invitation and revoke in the client form and list
+- 2026-12-05 · plan · one pull request per card, squash-merged (rules in README.md)

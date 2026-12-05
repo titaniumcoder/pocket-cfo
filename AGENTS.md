@@ -7,11 +7,13 @@ This is a web application written using the Phoenix web framework.
 
 ### Plans: trackable, updated with every commit
 
-Work follows `docs/V2-SPEC.md` (what to build) and a plan per feature in `docs/plans/`
+Work follows the Board (one card per piece of work) and a plan per card in `docs/plans/`
 (how, and how far). The full rules are in `docs/plans/README.md`; in short:
 
-- Write the plan from `docs/plans/TEMPLATE.md` before coding a feature.
-- **Each subtask is one commit, and each commit is one subtask.**
+- Write the plan from `docs/plans/TEMPLATE.md` before coding a card.
+- **One pull request per card**, squash-merged by the owner: one commit per card on
+  `v2`. The pull request title is a Conventional Commit. Agents never merge.
+- **On the card's branch, each subtask is one commit, and each commit is one subtask.**
 - **Every commit updates its plan in the same commit**: tick the subtask, add a
   one-sentence summary to the progress log, update the status. Keep the feature's Board
   card in step.

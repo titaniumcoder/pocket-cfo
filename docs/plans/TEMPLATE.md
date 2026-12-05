@@ -1,13 +1,14 @@
-# <ID> · <Feature title>
+# <Card title>
 
 - **Status**: planned
-- **Spec**: `docs/V2-SPEC.md` → <ID>
+- **Part**: `docs/plans/<part>.md` (or none)
 - **Card**: crd_…
-- **Needs**: <feature ids, or none>
+- **Pull request**: <link, once opened>
+- **Needs**: <cards, or none>
 
 ## Goal
 
-<One sentence from the spec, from the owner's point of view.>
+<One sentence from the owner's point of view.>
 
 ## Approach
 
@@ -16,7 +17,8 @@ object before code exists.>
 
 ## Subtasks
 
-Each subtask is one commit.
+Each subtask is one commit on the card's branch; the pull request is squash-merged
+into one commit on `v2`.
 
 - [ ] 1. <smallest useful step, e.g. "schema and migration for invoices with tenancy test">
 - [ ] 2. <…>
@@ -24,7 +26,7 @@ Each subtask is one commit.
 
 ## Done when
 
-<The spec's "Done when", made concrete as tests.>
+<What proves the card works, made concrete as tests.>
 
 ## Decisions
 

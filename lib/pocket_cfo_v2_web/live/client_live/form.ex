@@ -37,24 +37,6 @@ defmodule PocketCfoV2Web.ClientLive.Form do
           </section>
 
           <section class="rounded-panel border border-hairline bg-surface p-6">
-            <h2 class={section_title()}>Address</h2>
-            <.input field={@form[:address_line1]} label="Street and number" required />
-            <.input field={@form[:address_line2]} label="Address line 2" placeholder="optional" />
-            <div class="grid gap-x-4 sm:grid-cols-[10rem_1fr]">
-              <.input field={@form[:postal_code]} label="Postal code" required />
-              <.input field={@form[:city]} label="City" required />
-            </div>
-            <.input
-              field={@form[:country_code]}
-              type="select"
-              label="Country"
-              prompt="Choose a country"
-              options={country_options()}
-              required
-            />
-          </section>
-
-          <section class="rounded-panel border border-hairline bg-surface p-6">
             <h2 class={section_title()}>Contact</h2>
             <.input
               field={@form[:email]}
@@ -72,6 +54,24 @@ defmodule PocketCfoV2Web.ClientLive.Form do
               label="Billing email"
               spellcheck="false"
               placeholder="optional, invoices go to the contact email without it"
+            />
+          </section>
+
+          <section class="rounded-panel border border-hairline bg-surface p-6">
+            <h2 class={section_title()}>Address</h2>
+            <.input field={@form[:address_line1]} label="Street and number" required />
+            <.input field={@form[:address_line2]} label="Address line 2" placeholder="optional" />
+            <div class="grid gap-x-4 sm:grid-cols-[10rem_1fr]">
+              <.input field={@form[:postal_code]} label="Postal code" required />
+              <.input field={@form[:city]} label="City" required />
+            </div>
+            <.input
+              field={@form[:country_code]}
+              type="select"
+              label="Country"
+              prompt="Choose a country"
+              options={country_options()}
+              required
             />
           </section>
 

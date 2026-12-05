@@ -22,7 +22,7 @@ config :pocket_cfo_v2, :scopes,
 
 config :pocket_cfo_v2,
   ecto_repos: [PocketCfoV2.Repo],
-  generators: [timestamp_type: :utc_datetime]
+  generators: [timestamp_type: :utc_datetime, binary_id: true]
 
 # Configure the endpoint
 config :pocket_cfo_v2, PocketCfoV2Web.Endpoint,
@@ -78,6 +78,9 @@ config :logger, :default_formatter,
 
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
+
+# Country names and languages per country (Unicode CLDR)
+config :ex_cldr, default_backend: PocketCfoV2.Cldr
 
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.

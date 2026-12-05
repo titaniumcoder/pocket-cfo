@@ -1,0 +1,178 @@
+defmodule PocketCfoV2.ClientsTest do
+  use PocketCfoV2.DataCase, async: true
+
+  import PocketCfoV2.AccountsFixtures
+  import PocketCfoV2.ClientsFixtures
+
+  alias PocketCfoV2.Accounts.Scope
+  alias PocketCfoV2.Clients
+  alias PocketCfoV2.Clients.Client
+
+  setup do
+    %{scope: Scope.for_user(user_fixture()), other: Scope.for_user(user_fixture())}
+  end
+
+  describe "create_client/2" do
+    test "numbers a company's clients from 1, per company", %{scope: scope, other: other} do
+      assert client_fixture(scope).number == 1
+      assert client_fixture(scope).number == 2
+      assert client_fixture(other).number == 1
+    end
+
+    test "sets the company from the scope, never from the attributes", %{
+      scope: scope,
+      other: other
+    } do
+      client = client_fixture(scope, %{user_id: other.user.id, number: 99})
+      assert client.user_id == scope.user.id
+      assert client.number == 1
+    end
+
+    test "payment terms default to 30 days when not given", %{
+      scope: scope
+    } do
+      attrs = valid_client_attributes() |> Map.delete(:payment_terms_days)
+      {:ok, client} = Clients.create_client(scope, attrs)
+      assert client.payment_terms_days == 30
+    end
+
+    test "invoice language defaults to English and the second language prints", %{
+      scope: scope
+    } do
+      attrs = valid_client_attributes() |> Map.drop([:language, :print_second_language])
+      {:ok, client} = Clients.create_client(scope, attrs)
+      assert client.language == "en"
+      assert client.print_second_language
+    end
+
+    test "the second language can be switched off for a client", %{scope: scope} do
+      refute client_fixture(scope, %{print_second_language: false}).print_second_language
+    end
+
+    test "Romanian and Polish are invoice languages", %{scope: scope} do
+      assert client_fixture(scope, %{language: "ro"}).language == "ro"
+      assert client_fixture(scope, %{language: "pl"}).language == "pl"
+    end
+
+    test "trims text and upper-cases country, tax id and VAT id", %{scope: scope} do
+      client =
+        client_fixture(scope, %{
+          legal_name: "  Acme  ",
+          country_code: "at",
+          tax_id: " che-123.456.789 ",
+          vat_id: " atu12345678 ",
+          billing_email: " billing@example.com "
+        })
+
+      assert client.legal_name == "Acme"
+      assert client.country_code == "AT"
+      assert client.tax_id == "CHE-123.456.789"
+      assert client.vat_id == "ATU12345678"
+      assert client.billing_email == "billing@example.com"
+    end
+
+    test "requires the fields an invoice needs", %{scope: scope} do
+      {:error, changeset} = Clients.create_client(scope, %{payment_terms_days: nil})
+
+      for field <-
+            ~w(legal_name address_line1 postal_code city country_code payment_terms_days email)a do
+        assert "can't be blank" in errors_on(changeset)[field], "#{field} should be required"
+      end
+    end
+
+    test "refuses unknown countries and languages", %{scope: scope} do
+      {:error, changeset} =
+        Clients.create_client(
+          scope,
+          valid_client_attributes(%{country_code: "XX", language: "it"})
+        )
+
+      assert errors_on(changeset)[:country_code]
+      assert errors_on(changeset)[:language]
+    end
+
+    test "payment terms are 0 to 365 days", %{scope: scope} do
+      assert {:ok, _} =
+               Clients.create_client(scope, valid_client_attributes(%{payment_terms_days: 0}))
+
+      for days <- [-1, 366] do
+        {:error, changeset} =
+          Clients.create_client(scope, valid_client_attributes(%{payment_terms_days: days}))
+
+        assert errors_on(changeset)[:payment_terms_days]
+      end
+    end
+
+    test "emails must be one bare address", %{scope: scope} do
+      for bad <- ["not-an-email", "a@b.com, c@d.com", "a b@c.com"] do
+        {:error, changeset} =
+          Clients.create_client(scope, valid_client_attributes(%{email: bad, billing_email: bad}))
+
+        assert errors_on(changeset)[:email], "#{bad} accepted as email"
+        assert errors_on(changeset)[:billing_email], "#{bad} accepted as billing email"
+      end
+    end
+
+    test "the contact email is unique per company, ignoring case", %{scope: scope, other: other} do
+      client_fixture(scope, %{email: "Anna@Example.com"})
+
+      {:error, changeset} =
+        Clients.create_client(scope, valid_client_attributes(%{email: "anna@example.com"}))
+
+      assert "another client already uses this email" in errors_on(changeset)[:email]
+      assert %Client{} = client_fixture(other, %{email: "anna@example.com"})
+    end
+
+    test "the billing email may be shared", %{scope: scope} do
+      client_fixture(scope, %{billing_email: "ap@example.com"})
+      assert %Client{} = client_fixture(scope, %{billing_email: "ap@example.com"})
+    end
+  end
+
+  describe "update_client/3" do
+    test "changes fields but never the number", %{scope: scope} do
+      client = client_fixture(scope)
+
+      {:ok, updated} =
+        Clients.update_client(scope, client, %{legal_name: "Renamed AG", number: 42})
+
+      assert updated.legal_name == "Renamed AG"
+      assert updated.number == client.number
+    end
+
+    test "keeps its own contact email without a uniqueness error", %{scope: scope} do
+      client = client_fixture(scope)
+      assert {:ok, _} = Clients.update_client(scope, client, %{email: client.email})
+    end
+  end
+
+  describe "tenancy" do
+    test "another company cannot read a client", %{scope: scope, other: other} do
+      client = client_fixture(scope)
+      assert Clients.get_client(scope, client.id).id == client.id
+      assert Clients.get_client(other, client.id) == nil
+    end
+
+    test "another company cannot change a client", %{scope: scope, other: other} do
+      client = client_fixture(scope)
+
+      assert {:error, :not_found} =
+               Clients.update_client(other, client, %{legal_name: "Hijacked"})
+
+      assert Clients.get_client(scope, client.id).legal_name == client.legal_name
+    end
+
+    test "an id that is not a UUID, or an old-style number, is not found", %{scope: scope} do
+      client_fixture(scope)
+      assert Clients.get_client(scope, "1") == nil
+      assert Clients.get_client(scope, "1; drop table clients") == nil
+      assert Clients.get_client(scope, "abc") == nil
+      assert Clients.get_client(scope, Ecto.UUID.generate()) == nil
+    end
+
+    test "ids are UUIDs, so they say nothing about how many clients exist", %{scope: scope} do
+      client = client_fixture(scope)
+      assert {:ok, _} = Ecto.UUID.cast(client.id)
+    end
+  end
+end

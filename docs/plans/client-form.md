@@ -1,6 +1,6 @@
 # Client form
 
-- **Status**: in review
+- **Status**: in progress
 - **Part**: `docs/plans/clients.md` (card 1)
 - **Card**: crd_01M9358QMBW6SRQV7VVVTM1ZZF
 - **Pull request**: titaniumcoder/pocket-cfo#71
@@ -50,6 +50,13 @@ into one commit on `v2`.
   LiveView tests including another company's client giving "not found".
 - [x] 4. Manual run in the browser and screenshots for the review; pull request opened.
 
+Review feedback (owner, 2026-12-05):
+
+- [x] 5. Focus the legal name when the form opens.
+- [ ] 6. Remove the second-language setting from clients: the company decides it, later.
+- [ ] 7. After creating a client, go to the client list (`/clients`, built in card 2).
+- [ ] 8. Manual run on the review server; back to review.
+
 ## Done when
 
 - A client is created at `/clients/new` and gets number 1, the next one number 2;
@@ -83,3 +90,4 @@ One line per commit, newest last.
 - 2026-12-05 · subtask 2 · clients table, schema, context with company numbering and per-company unique contact email; 15 context tests incl. tenancy
 - 2026-12-05 · subtask 3 · ClientLive.Form at /clients/new and /clients/:id/edit in the authenticated live_session; 8 LiveView tests incl. another company's client not found
 - 2026-12-05 · subtask 4 · ran create, missing fields, duplicate email and edit by hand: nothing to change; screenshots sent with the review; PR #71 opened
+- 2026-12-05 · subtask 5 · legal name focused on open; review feedback added as subtasks 5 to 8 (address lookup moved to its own card)

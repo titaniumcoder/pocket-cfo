@@ -73,6 +73,11 @@ defmodule PocketCfoV2Web.ClientLive.FormTest do
       assert length(clients_of(scope)) == 1
     end
 
+    test "the legal name is focused when the form opens", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, ~p"/clients/new")
+      assert has_element?(lv, "#client_legal_name[phx-mounted*='focus']")
+    end
+
     test "validates while typing", %{conn: conn} do
       {:ok, lv, _html} = live(conn, ~p"/clients/new")
 

@@ -24,7 +24,12 @@ defmodule PocketCfoV2Web.ClientLive.Form do
         <.form for={@form} id="client-form" phx-change="validate" phx-submit="save" class="space-y-7">
           <section class="rounded-panel border border-hairline bg-surface p-6">
             <h2 class={section_title()}>Company</h2>
-            <.input field={@form[:legal_name]} label="Legal name" required />
+            <.input
+              field={@form[:legal_name]}
+              label="Legal name"
+              required
+              phx-mounted={JS.focus()}
+            />
             <div class="grid gap-x-4 sm:grid-cols-2">
               <.input field={@form[:tax_id]} label="Tax ID" placeholder="optional" />
               <.input field={@form[:vat_id]} label="VAT ID" placeholder="optional" />

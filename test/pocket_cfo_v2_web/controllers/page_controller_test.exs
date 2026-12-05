@@ -22,7 +22,8 @@ defmodule PocketCfoV2Web.PageControllerTest do
       html = conn |> get(~p"/") |> html_response(200)
 
       assert has?(html, "#hero")
-      assert has?(html, "#free-cash-preview")
+      assert has?(html, "#yours-today-preview")
+      assert has?(html, "#still-to-come-preview")
       assert has?(html, ~s(#marketing-sign-in[href="/users/log-in"]))
       assert has?(html, ~s(#marketing-register[aria-disabled="true"]))
       refute has?(html, "#marketing-register[href]")

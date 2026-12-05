@@ -11,12 +11,13 @@
           <span class="size-1.5 rounded-full bg-good" /> For one-person companies
         </p>
         <h1 class="mt-6 text-4xl font-bold leading-[1.1] tracking-tight text-ink sm:text-5xl">
-          Know what's really<br class="hidden sm:block" /> yours to spend.
+          Spend what you have.<br class="hidden sm:block" /> Plan what's coming.
         </h1>
         <p class="mt-5 max-w-xl text-lg leading-relaxed text-muted">
-          Your bank balance isn't your money yet. Pocket CFO sets aside income tax,
-          social contributions and the costs still due this month, and shows you what's
-          left: your free cash, clean and current.
+          Tax, social contributions and fixed costs fall due on their own schedule, and
+          your bank balance shows none of it. Pocket CFO keeps track for you: what's yours
+          today, and what's still to come from open invoices and expected work. You focus
+          on earning; a slow quarter never catches you short.
         </p>
         <div class="mt-8 flex flex-wrap items-center gap-3">
           <%= if @current_scope do %>
@@ -35,11 +36,11 @@
       <%!-- Product preview (sample figures) --%>
       <div class="relative animate-rise [animation-delay:120ms]">
         <div
-          id="free-cash-preview"
+          id="yours-today-preview"
           class="rounded-panel border border-hairline bg-surface p-6 shadow-[0_24px_60px_-30px_rgb(0_0_0/0.25)]"
         >
           <div class="flex items-baseline justify-between">
-            <h2 class="text-[1.0625rem] font-bold">Free cash · December</h2>
+            <h2 class="text-[1.0625rem] font-bold">Yours today · December</h2>
             <span class="text-xs text-muted">Sample figures</span>
           </div>
           <dl class="mt-5 space-y-1 text-sm tabular-nums">
@@ -57,12 +58,23 @@
             </div>
           </dl>
           <div class="mt-4 rounded-field bg-good-soft px-4 py-3 text-good">
-            <p class="text-xs font-semibold uppercase tracking-[0.06em]">Free cash</p>
+            <p class="text-xs font-semibold uppercase tracking-[0.06em]">Yours today</p>
             <p class="mt-0.5 text-3xl font-bold tabular-nums">29 000,00 €</p>
           </div>
-          <div class="mt-4 flex justify-between border-t border-hairline pt-3 text-sm tabular-nums text-muted">
-            <span>On its way: 2 open invoices</span>
-            <span>+12 400,00</span>
+          <div id="still-to-come-preview" class="mt-4 border-t border-hairline pt-3">
+            <p class="text-xs font-semibold uppercase tracking-[0.06em] text-muted">
+              Still to come · this year
+            </p>
+            <dl class="mt-1.5 space-y-1 text-sm tabular-nums text-muted">
+              <div class="flex justify-between gap-4">
+                <dt>2 open invoices</dt>
+                <dd>+12 400,00</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt>Expected from planned work</dt>
+                <dd>+46 800,00</dd>
+              </div>
+            </dl>
           </div>
         </div>
 
@@ -74,7 +86,7 @@
             </span>
           </div>
           <p class="mt-1 text-xs text-muted">
-            Payment landed; tax set aside, free cash updated.
+            Payment landed: tax set aside, the rest is yours today.
           </p>
         </div>
       </div>
@@ -88,17 +100,17 @@
         What it does
       </p>
       <h2 class="mt-2 max-w-2xl text-3xl font-bold tracking-tight">
-        Everything feeds one number.
+        Everything feeds one clear picture.
       </h2>
 
       <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <article
           :for={
             {icon, title, body} <- [
-              {"hero-banknotes", "Free cash",
-               "Bank balance minus tax and social contributions set aside and the costs still due this month. Plus a forecast of the months ahead."},
+              {"hero-banknotes", "Yours today",
+               "Bank balance minus tax and social contributions set aside and the costs still due this month. Beneath it, what's still to come this year."},
               {"hero-document-text", "Invoicing",
-               "Clients, drafts and issued invoices with correct tax notes and PDFs in the client's language. Paid invoices flow straight into free cash."},
+               "Clients, drafts and issued invoices with correct tax notes and PDFs in the client's language. Paid invoices flow straight into what's yours today."},
               {"hero-inbox-arrow-down", "Intake",
                "A client's timesheet arrives by mail and becomes a draft invoice. Bank statements are read for you and wait for your review."},
               {"hero-sparkles", "Assistant access",
@@ -135,7 +147,7 @@
             {"2", "A draft is waiting",
              "Rates, dates, tax and totals come from code. Wording can be suggested, never the money."},
             {"3", "You review and send",
-             "Nothing reaches a client without your click. When the payment lands, your free cash moves with it."}
+             "Nothing reaches a client without your click. When the payment lands, it moves from still to come to yours today."}
           ]
         }
         class="relative rounded-panel border border-hairline bg-surface p-6"
@@ -196,7 +208,9 @@
         class="pointer-events-none absolute -right-24 -top-24 size-80 rounded-full bg-primary/30 blur-3xl"
       />
       <div class="relative max-w-xl">
-        <h2 class="text-3xl font-bold tracking-tight">Always know what's yours to spend.</h2>
+        <h2 class="text-3xl font-bold tracking-tight">
+          Know what's yours today, and what's still to come.
+        </h2>
         <p class="mt-3 opacity-70">
           Pocket CFO is opening step by step. Sign in if you have an account; registration follows soon.
         </p>

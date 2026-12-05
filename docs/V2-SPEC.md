@@ -697,18 +697,23 @@ reasons. The only page that shows bank descriptions.
 **Done when**: LiveView test; readers without the right see no bank detail (area 13).
 **Needs**: SPD-6. **v1**: §14.4 "The spending page".
 
-### SPD-8 · Free cash
-**Goal**: the owner sees at a glance how much money is really theirs to spend. This is
-the product's headline figure (the start page sells it).
-**Behaviour**: free cash = company bank balance in force − income tax and social
+### SPD-8 · Yours today and still to come
+**Goal**: the owner sees at a glance what money is theirs today, and what is still to
+come this year: spend what you have, plan what's coming. These are the product's
+headline figures (the start page sells them). The name "free cash" is dropped
+(decided 2026-12-05): it reads as if the owner could not count, while the point is
+that the system is complicated.
+**Behaviour**: *yours today* = company bank balance in force − income tax and social
 contributions set aside (owed for months already earned, not yet paid) − planned
-company costs still due until month end. VAT is not subtracted. Issued invoices not
-yet paid show beneath it as "on its way", never added in. Each part is shown, so the
-owner can follow the sum; it is the first thing on `/dashboard`.
-**Done when**: a pure function computes it from balances, the cascade and the budget,
-tested with a fixed "today" (mid-month, month end, no balance reading yet); LiveView
-test of the dashboard card; a second tenant's figures never mix in.
-**Needs**: SPD-1, BUD-1, BUD-7, PAY-3. **Decide**: from which month taxes count as "set
+company costs still due until month end. VAT is not subtracted. Beneath it, *still to
+come* lists, until year end, issued invoices not yet paid and the expected income of
+work not invoiced yet (BUD-6); it is never added into *yours today*. Each part is
+shown, so the owner can follow the sums; both are the first thing on `/dashboard`.
+**Done when**: pure functions compute both from balances, the cascade, the budget and
+the estimates, tested with a fixed "today" (mid-month, month end, year end, no balance
+reading yet); LiveView test of the dashboard card; a second tenant's figures never
+mix in.
+**Needs**: SPD-1, BUD-1, BUD-6, BUD-7, PAY-3. **Decide**: from which month taxes count as "set
 aside" (paid-through date per tax, or a fixed lag); whether private accounts ever
 count.
 
@@ -818,7 +823,7 @@ Ordered so that each step gives the owner something usable.
    INV-10, HRS-6; HRS-7 last (on probation).
 8. **Forecast**: CFG-3, REF-4, BUD-1, BUD-2, BUD-3, BUD-4, BUD-5, BUD-6, BUD-7, BUD-8,
    BUD-9.
-9. **Spending**: SPD-1, SPD-8 (the headline figure, as early as its needs allow), SPD-2, SPD-3, SPD-4, SPD-5, SPD-6, SPD-7, MIG-4.
+9. **Spending**: SPD-1, SPD-8 (the headline figures, as early as its needs allow), SPD-2, SPD-3, SPD-4, SPD-5, SPD-6, SPD-7, MIG-4.
 10. **Sharing and the assistant**: REC-2, AST-1, AST-2, AST-3, REC-3.
 11. **Open to others**: ACC-4.
 

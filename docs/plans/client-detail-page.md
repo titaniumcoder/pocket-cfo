@@ -1,0 +1,65 @@
+# Client detail page
+
+- **Status**: in progress
+- **Part**: `docs/plans/clients.md` (card 4)
+- **Card**: crd_01M9358WBYQ1N451NWTC6C5PYR
+- **Pull request**: <link, once opened>
+- **Needs**: card 2 (client list) to be opened from; built first by the owner's choice,
+  reached after saving a client or by its address until the list exists
+
+## Goal
+
+The owner opens one client and sees everything the app keeps about them, with the
+place where their invoices will appear.
+
+## Approach
+
+- **Screen**: `ClientLive.Show` at `/clients/:id` replaces the placeholder from card 1,
+  in the existing `live_session :require_authenticated_user` (an owner page).
+- **Content**: header with the legal name, "Client <number>" and an Edit button
+  (`/clients/:id/edit`); then panels in the form's style:
+  - **Address**: lines 1 and 2, postal code and city, country name (English, from
+    `Countries`).
+  - **Contact**: contact email; billing email, or "same as contact email".
+  - **Invoicing**: invoice language name, payment terms in days, whether the
+    company's second language prints, tax id and VAT id (or "none").
+  - **Invoices**: an empty card reading "Invoices" (part rule: no invoice data, not
+    even dummy data).
+- **Data**: `Clients.get_client/2`, scope first; another company's client or an
+  unknown id is "not found". No new context function.
+- **Not here**: a link back to the list (card 2 adds it), portal status and invite
+  (cards 6 and 12), archive and delete (card 3).
+
+## Subtasks
+
+Each subtask is one commit on the card's branch; the pull request is squash-merged
+into one commit on `v2`.
+
+- [x] 1. This plan.
+- [ ] 2. The detail page: header with Edit, address, contact, invoicing and the empty
+  Invoices card; LiveView tests including another company's client not found.
+- [ ] 3. Manual run in the browser, screenshots, pull request and guided review.
+
+## Done when
+
+- `/clients/<id>` shows every field the form keeps, with country and language by
+  name and empty optional fields shown as such.
+- The Edit button opens the form; saving there comes back to this page with a notice.
+- The Invoices card is present and empty.
+- Another company's client, an unknown id and a non-UUID id are "not found".
+- `mix precommit` is green.
+
+## Decisions
+
+- 2026-12-05 Built before the client list, at the owner's request; reached after
+  saving a client or by address until card 2 exists. (owner)
+
+## Open questions
+
+- none
+
+## Progress log
+
+One line per commit, newest last.
+
+- 2026-12-05 · subtask 1 · plan written from the part plan and card 1's placeholder

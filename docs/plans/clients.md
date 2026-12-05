@@ -13,16 +13,18 @@ Cards are kept small: one screen or one rule each.
 
 ## Goal
 
-The owner keeps their clients in the app. A client signs in with a magic link to the
-email the owner keeps for them, sees their own portal, and can link their own account
+The owner keeps their clients in the app. The owner invites a client to their portal;
+an invited client signs in with a magic link to the email the owner keeps for them,
+sees their own portal, and can link their own account
 so that one login reaches every company that invoices them. Invoices, and everything
 else outside clients, are only placeholders for now.
 
 ## Scope
 
 - **In**: the client form, the list, archiving, a page per client, a clients panel on
-  the dashboard, client sign-in by magic link, the client portal, linking an own
-  account, the invoices-from-others page, unlinking, portal access on or off.
+  the dashboard, portal invitations, client sign-in by magic link, the client
+  portal, linking an own account, the invoices-from-others page, unlinking, revoking
+  portal access.
 - **Placeholder**: wherever invoices will go, an empty card reading "Invoices". There
   is no invoice data, not even dummy data.
 - **Blocked**: the tax regime per client needs tax regimes and their note templates
@@ -42,26 +44,29 @@ graph TD
   AR["3 · Archive and delete"]
   D["4 · Client detail page"]
   DB["5 · Clients dashboard panel"]
-  ML["6 · Client login by magic link"]
-  PP["7 · Client portal page"]
-  LA["8 · Link own account in portal"]
-  O["9 · Invoices from others page"]
-  U["10 · Unlink a client login"]
-  PA["11 · Portal access on/off"]
+  PI["6 · Portal invitation"]
+  ML["7 · Client login by magic link"]
+  PP["8 · Client portal page"]
+  LA["9 · Link own account in portal"]
+  O["10 · Invoices from others page"]
+  U["11 · Unlink own account"]
+  RV["12 · Revoke portal access"]
   T["Tax regime per client (blocked)"]
   R3["Tax regimes and note templates (REF-3), not in this part"]
   M["Client invoice mail (much later)"]
 
   F --> L
   L --> AR
-  F --> D
+  L --> D
   F --> DB
-  F --> ML
+  F --> PI
+  L --> PI
+  PI --> ML
   ML --> PP
   PP --> LA
   LA --> O
   LA --> U
-  PP --> PA
+  PI --> RV
   D -.-> T
   R3 -.-> T
   D -.-> M
@@ -77,14 +82,15 @@ graph TD
 | 1 | Client form | backlog | — | create and edit one client with v1 §4.2 fields; app-assigned number; contact email unique per company; validation; tenancy test |
 | 2 | Client list | backlog | 1 | the company's clients in a table, each opening its page; empty state; tenancy test |
 | 3 | Archive and delete | backlog | 2 | archive, restore, delete; archived ones behind a filter; any client can be deleted until real invoices exist |
-| 4 | Client detail page | backlog | 1 | the record, Edit, the empty "Invoices" card; later panels land here |
+| 4 | Client detail page | backlog | 2 | opened from the list: the record and the empty "Invoices" card; needs only the list, so QA can test it alone |
 | 5 | Clients dashboard panel | backlog | 1 | client count, recently changed clients, New client, the empty "Invoices" card |
-| 6 | Client login by magic link | backlog | 1 | a client asks for a magic link with the contact email the owner entered; it opens a client-only session for that client's portal; no invite step |
-| 7 | Client portal page | backlog | 6 | the client's own page at one company: the details the owner keeps about them, read only, and the empty "Invoices" card |
-| 8 | Link own account in portal | backlog | 7 | from the portal the client links their own account, confirmed by mailed link, never automatic |
-| 9 | Invoices from others page | backlog | 8 | an account linked to several clients sees every company that bills it, each with the empty "Invoices" card |
-| 10 | Unlink a client login | backlog | 8 | the client unlinks, or the owner revokes; access ends at once |
-| 11 | Portal access on/off | backlog | 7 | the owner turns a client's portal on or off; off ends sign-in and linked access at once; no token link |
+| 6 | Portal invitation | backlog | 1, 2 | portal off by default; from the client form and the client list the owner sends an invitation (mail with a magic link), which turns it on; inviting again turns it back on |
+| 7 | Client login by magic link | backlog | 6 | an invited client asks for a new magic link with their contact email; it opens a client-only session for that client's portal; not invited or revoked: no link |
+| 8 | Client portal page | backlog | 7 | the client's own page at one company: the details the owner keeps about them, read only, and the empty "Invoices" card |
+| 9 | Link own account in portal | backlog | 8 | from the portal the client links their own account, confirmed by mailed link, never automatic |
+| 10 | Invoices from others page | backlog | 9 | an account linked to several clients sees every company that bills it, each with the empty "Invoices" card |
+| 11 | Unlink own account | backlog | 9 | the client unlinks their account from a company's portal; access through it ends at once |
+| 12 | Revoke portal access | backlog | 6 | from the client form and the client list the owner turns a portal off; sessions and linked accounts lose access at once; back on only by inviting again |
 | — | Tax regime per client | blocked | 4, REF-3 | v1 §6 resolver shown on the client page |
 | — | Client invoice mail | much later | 4 | per-client subject, body, Cc |
 
@@ -94,7 +100,7 @@ graph TD
   sees, on the same login, the companies that invoice them. This differs from
   V2-SPEC POR-2, which recommended a separate client login (owner).
 - 2026-12-05 A client signs in with a magic link to the contact email the owner
-  entered; there is no invite step (owner).
+  entered (owner).
 - 2026-12-05 Linking an own account happens in the portal and is confirmed by the
   person through a mailed link, never automatic (owner).
 - 2026-12-05 Invoices are an empty card reading "Invoices" everywhere in this part; no
@@ -106,8 +112,12 @@ graph TD
   (owner).
 - 2026-12-05 A magic-link sign-in is a client-only session that reaches only that
   client's portal, until the person links an own account (owner).
-- 2026-12-05 No token link for the portal: the magic link is enough, and the owner only
-  turns a client's portal on or off (owner).
+- 2026-12-05 No token link for the portal: the magic link is enough (owner).
+- 2026-12-05 A client's portal is off until the owner sends an invitation; revoking
+  turns it off, and inviting again is the only way back on. Both controls sit in the
+  client form and the client list (owner).
+- 2026-12-05 The client detail page needs only the client list, so QA can test it on
+  its own (owner).
 - 2026-12-05 New cards are kept here and on the Board, not added to V2-SPEC.md, which
   is not a living document (owner).
 
@@ -122,3 +132,4 @@ One line per change, newest last.
 - 2026-12-05 · plan · backlog of nine cards and the graph written from the Inbox thread
 - 2026-12-05 · plan · owner's review: form and list split, magic-link sign-in replaces the invite, portal page and linking an own account added, tax regime blocked, invoice mail much later
 - 2026-12-05 · plan · owner's answers: client-only session until an own account is linked; no token link
+- 2026-12-05 · plan · owner's review: detail page needs only the list; portal off until invited, invitation and revoke in the client form and list

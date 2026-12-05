@@ -466,7 +466,7 @@ defmodule PocketCfoV2Web.CoreComponents do
   attr :class, :any, default: nil, doc: "extra classes for the card itself"
   attr :rest, :global
   slot :subtitle, doc: "one line of explanation under the title"
-  slot :inner_block, required: true
+  slot :inner_block, doc: "the content; a card without it shows only its title"
 
   def card(%{collapsible: true} = assigns) do
     ~H"""
@@ -491,7 +491,7 @@ defmodule PocketCfoV2Web.CoreComponents do
           class="size-4 flex-none text-muted transition-transform duration-200 group-open:rotate-180"
         />
       </summary>
-      <div class="px-6 pt-4 pb-6">{render_slot(@inner_block)}</div>
+      <div :if={@inner_block != []} class="px-6 pt-4 pb-6">{render_slot(@inner_block)}</div>
     </details>
     """
   end
@@ -501,7 +501,7 @@ defmodule PocketCfoV2Web.CoreComponents do
     <section id={@id} class={[card_class(), "p-6", @class]} {@rest}>
       <h2 class={card_title_class()}>{@title}</h2>
       <p :if={@subtitle != []} class="mt-1 text-sm text-muted">{render_slot(@subtitle)}</p>
-      <div class="mt-4">{render_slot(@inner_block)}</div>
+      <div :if={@inner_block != []} class="mt-4">{render_slot(@inner_block)}</div>
     </section>
     """
   end

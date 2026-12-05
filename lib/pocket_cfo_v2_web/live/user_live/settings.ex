@@ -15,10 +15,7 @@ defmodule PocketCfoV2Web.UserLive.Settings do
           <:subtitle>Your sign-in email and the logins connected to it</:subtitle>
         </.header>
 
-        <section class="rounded-panel border border-hairline bg-surface p-6">
-          <h2 class="mb-4 text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-muted">
-            Email
-          </h2>
+        <.card id="email-settings" title="Email">
           <.form
             for={@email_form}
             id="email_form"
@@ -35,17 +32,12 @@ defmodule PocketCfoV2Web.UserLive.Settings do
             />
             <.button variant="primary" phx-disable-with="Changing...">Change email</.button>
           </.form>
-        </section>
+        </.card>
 
-        <section id="connected-logins" class="rounded-panel border border-hairline bg-surface p-6">
-          <h2 class="text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-muted">
-            Connected logins
-          </h2>
-          <p class="mt-1 text-sm text-muted">
-            The email link always works. A connected login is an extra way in.
-          </p>
+        <.card id="connected-logins" title="Connected logins">
+          <:subtitle>The email link always works. A connected login is an extra way in.</:subtitle>
 
-          <ul class="mt-4 divide-y divide-hairline">
+          <ul class="divide-y divide-hairline">
             <li
               :for={identity <- @identities}
               id={"identity-#{identity.id}"}
@@ -71,7 +63,7 @@ defmodule PocketCfoV2Web.UserLive.Settings do
               it is linked after you confirm a mail to this address.
             </li>
           </ul>
-        </section>
+        </.card>
       </div>
     </Layouts.app>
     """

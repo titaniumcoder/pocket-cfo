@@ -26,6 +26,14 @@ defmodule PocketCfoV2Web.CardTest do
     refute present?(html, "details")
   end
 
+  test "a card without content shows only its title" do
+    assigns = %{}
+    html = rendered_to_string(~H|<.card id="invoices" title="Invoices" />|)
+
+    assert present?(html, "section#invoices h2")
+    refute present?(html, "section#invoices div")
+  end
+
   test "a collapsible card starts open by default and keeps the owner's choice" do
     assigns = %{}
 

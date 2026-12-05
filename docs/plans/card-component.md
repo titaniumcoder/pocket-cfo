@@ -45,7 +45,8 @@ into one commit on `v2`.
 - [x] 1. This plan; card 4 marked done in the part plan.
 - [x] 2. `<.card>` with title, subtitle and the collapsible option; component tests.
   The link-account pages' own `card` becomes `auth_box`, which freed the name.
-- [ ] 3. The client page, the client form and account settings use `<.card>`.
+- [x] 3. The client page, the client form and account settings use `<.card>`; a card
+  may have no content (the empty Invoices card).
 - [ ] 4. Manual run in the browser, pull request and guided review.
 
 ## Done when
@@ -76,3 +77,4 @@ One line per commit, newest last.
 
 - 2026-12-06 · subtask 1 · plan written; card 4 done in the part plan, cards 13 and 14 added
 - 2026-12-06 · subtask 2 · `<.card>` in core components, plain or collapsible via `<details>`; 3 component tests; link-account `card` renamed `auth_box`
+- 2026-12-06 · subtask 3 · client page, client form and settings render their cards through `<.card>`; content is optional, with a test

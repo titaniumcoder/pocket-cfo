@@ -19,9 +19,8 @@ correct it later.
   `address_line1`, `address_line2`, `postal_code`, `city`, `country_code`,
   `language` (`de`, `en`, `fr`, `bg`), `payment_terms_days` (≥ 0, default 30),
   `email` (contact address, later the portal login; citext, unique per company),
-  `billing_email` (optional, may be shared), `tax_id`, `vat_id` (optional),
-  `second_language` (`company`, the default, = use the company's choice; `none`; or a
-  language code). Fields as v1 §4.2, minus what later cards bring (portal access,
+  `billing_email` (optional, may be shared), `tax_id`, `vat_id` (optional).
+  No second language: that is the company's decision, set later in its own settings. Fields as v1 §4.2, minus what later cards bring (portal access,
   invoice mail, Toggl id).
 - **Context `PocketCfoV2.Clients`**: `get_client/2`, `create_client/2`,
   `update_client/3`, `change_client/3`, scope first, filtered in the query.
@@ -53,7 +52,7 @@ into one commit on `v2`.
 Review feedback (owner, 2026-12-05):
 
 - [x] 5. Focus the legal name when the form opens.
-- [ ] 6. Remove the second-language setting from clients: the company decides it, later.
+- [x] 6. Remove the second-language setting from clients: the company decides it, later.
 - [ ] 7. After creating a client, go to the client list (`/clients`, built in card 2).
 - [ ] 8. Manual run on the review server; back to review.
 
@@ -73,8 +72,9 @@ Review feedback (owner, 2026-12-05):
 - 2026-12-05 Contact email unique per company, not across companies: the same person
   can be a client of several companies (part decision: one account for both).
   (agent, from the part plan)
-- 2026-12-05 `second_language` stored as one field: `company` (default), `none`, or a
-  language code. (agent)
+- 2026-12-05 ~~`second_language` stored as one field~~ removed: a client has one
+  language; whether invoices get a second language is the company's setting, added
+  later. (owner, review)
 - 2026-12-05 Payment terms default to 30 days and are capped at 365. (agent; the owner
   can change this in review)
 
@@ -91,3 +91,4 @@ One line per commit, newest last.
 - 2026-12-05 · subtask 3 · ClientLive.Form at /clients/new and /clients/:id/edit in the authenticated live_session; 8 LiveView tests incl. another company's client not found
 - 2026-12-05 · subtask 4 · ran create, missing fields, duplicate email and edit by hand: nothing to change; screenshots sent with the review; PR #71 opened
 - 2026-12-05 · subtask 5 · legal name focused on open; review feedback added as subtasks 5 to 8 (address lookup moved to its own card)
+- 2026-12-05 · subtask 6 · second-language setting removed from the client table, form and tests

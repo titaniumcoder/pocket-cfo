@@ -28,13 +28,12 @@ defmodule PocketCfoV2.ClientsTest do
       assert client.number == 1
     end
 
-    test "defaults: 30 days only when not given, second language from the company", %{
+    test "payment terms default to 30 days when not given", %{
       scope: scope
     } do
       attrs = valid_client_attributes() |> Map.delete(:payment_terms_days)
       {:ok, client} = Clients.create_client(scope, attrs)
       assert client.payment_terms_days == 30
-      assert client.second_language == "company"
     end
 
     test "trims text and upper-cases country and VAT id", %{scope: scope} do
@@ -61,16 +60,15 @@ defmodule PocketCfoV2.ClientsTest do
       end
     end
 
-    test "refuses unknown countries, languages and second languages", %{scope: scope} do
+    test "refuses unknown countries and languages", %{scope: scope} do
       {:error, changeset} =
         Clients.create_client(
           scope,
-          valid_client_attributes(%{country_code: "XX", language: "it", second_language: "it"})
+          valid_client_attributes(%{country_code: "XX", language: "it"})
         )
 
       assert errors_on(changeset)[:country_code]
       assert errors_on(changeset)[:language]
-      assert errors_on(changeset)[:second_language]
     end
 
     test "payment terms are 0 to 365 days", %{scope: scope} do

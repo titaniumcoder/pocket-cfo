@@ -19,7 +19,6 @@ defmodule PocketCfoV2Web.ClientLive.FormTest do
     country_code: "GB",
     email: "ap@globex.example",
     language: "en",
-    second_language: "none",
     payment_terms_days: "21"
   }
 
@@ -46,7 +45,6 @@ defmodule PocketCfoV2Web.ClientLive.FormTest do
       assert client.number == 1
       assert client.legal_name == "Globex Ltd"
       assert client.payment_terms_days == 21
-      assert client.second_language == "none"
       assert has_element?(edit_lv, "#client-number", "Client 1")
       assert has_element?(edit_lv, "#flash-info", "Client 1 created.")
     end

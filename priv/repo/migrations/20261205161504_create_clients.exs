@@ -17,7 +17,6 @@ defmodule PocketCfoV2.Repo.Migrations.CreateClients do
       add :billing_email, :string
       add :tax_id, :string
       add :vat_id, :string
-      add :second_language, :string, null: false, default: "company"
 
       timestamps(type: :utc_datetime)
     end

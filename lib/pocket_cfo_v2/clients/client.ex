@@ -5,7 +5,6 @@ defmodule PocketCfoV2.Clients.Client do
   `user_id` (the company) and `number` are set by `PocketCfoV2.Clients`, never cast.
   `email` is the contact address and later the portal login, unique per company;
   `billing_email` is where invoices go and may be shared between clients.
-  `second_language` is `"company"` (use the company's choice), `"none"`, or a language.
   """
   use Ecto.Schema
   import Ecto.Changeset
@@ -23,8 +22,7 @@ defmodule PocketCfoV2.Clients.Client do
     :country_code,
     :language,
     :payment_terms_days,
-    :email,
-    :second_language
+    :email
   ]
   @optional [:address_line2, :billing_email, :tax_id, :vat_id]
 
@@ -42,14 +40,11 @@ defmodule PocketCfoV2.Clients.Client do
     field :billing_email, :string
     field :tax_id, :string
     field :vat_id, :string
-    field :second_language, :string, default: "company"
 
     belongs_to :user, PocketCfoV2.Accounts.User
 
     timestamps(type: :utc_datetime)
   end
-
-  def second_language_choices, do: ["company", "none" | Languages.codes()]
 
   @doc """
   Changeset for the client form. Trims text, upper-cases codes, and validates as
@@ -67,7 +62,6 @@ defmodule PocketCfoV2.Clients.Client do
     |> validate_length(:legal_name, max: 200)
     |> validate_inclusion(:country_code, Countries.codes(), message: "pick a country")
     |> validate_inclusion(:language, Languages.codes(), message: "pick a language")
-    |> validate_inclusion(:second_language, second_language_choices())
     |> validate_number(:payment_terms_days,
       greater_than_or_equal_to: 0,
       less_than_or_equal_to: @max_payment_terms_days

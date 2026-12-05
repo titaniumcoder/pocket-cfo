@@ -77,22 +77,14 @@ defmodule PocketCfoV2Web.ClientLive.Form do
 
           <section class="rounded-panel border border-hairline bg-surface p-6">
             <h2 class={section_title()}>Invoicing</h2>
-            <div class="grid gap-x-4 sm:grid-cols-2">
-              <.input
-                field={@form[:language]}
-                type="select"
-                label="Invoice language"
-                prompt="Choose a language"
-                options={language_options()}
-                required
-              />
-              <.input
-                field={@form[:second_language]}
-                type="select"
-                label="Second language"
-                options={second_language_options()}
-              />
-            </div>
+            <.input
+              field={@form[:language]}
+              type="select"
+              label="Invoice language"
+              prompt="Choose a language"
+              options={language_options()}
+              required
+            />
             <.input
               field={@form[:payment_terms_days]}
               type="number"
@@ -181,8 +173,4 @@ defmodule PocketCfoV2Web.ClientLive.Form do
 
   defp country_options, do: Enum.map(Countries.all(), fn {code, name} -> {name, code} end)
   defp language_options, do: Enum.map(Languages.all(), fn {code, name} -> {name, code} end)
-
-  defp second_language_options do
-    [{"Company's choice", "company"}, {"None", "none"} | language_options()]
-  end
 end

@@ -38,6 +38,22 @@ defmodule PocketCfoV2Web.PageControllerTest do
     end
   end
 
+  describe "Content-Security-Policy" do
+    test "is sent with a per-request nonce that the inline theme script carries", %{conn: conn} do
+      conn = get(conn, ~p"/")
+      [csp] = get_resp_header(conn, "content-security-policy")
+      [_, nonce] = Regex.run(~r/script-src 'self' 'nonce-([^']+)'/, csp)
+
+      assert csp =~ "default-src 'self'"
+      assert csp =~ "object-src 'none'"
+      refute csp =~ "unsafe-eval"
+      assert has?(html_response(conn, 200), ~s(script[nonce="#{nonce}"]))
+
+      [other] = build_conn() |> get(~p"/") |> get_resp_header("content-security-policy")
+      refute other =~ nonce
+    end
+  end
+
   describe "GET /dashboard" do
     test "requires login", %{conn: conn} do
       conn = get(conn, ~p"/dashboard")

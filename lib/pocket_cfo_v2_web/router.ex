@@ -3,6 +3,9 @@ defmodule PocketCfoV2Web.Router do
 
   import PocketCfoV2Web.UserAuth
 
+  # The CSP header comes from PocketCfoV2Web.ContentSecurityPolicy (a nonce per
+  # request), which Sobelow cannot see.
+  # sobelow_skip ["Config.CSP"]
   pipeline :browser do
     plug :accepts, ["html"]
     plug :fetch_session
@@ -10,6 +13,7 @@ defmodule PocketCfoV2Web.Router do
     plug :put_root_layout, html: {PocketCfoV2Web.Layouts, :root}
     plug :protect_from_forgery
     plug :put_secure_browser_headers
+    plug PocketCfoV2Web.ContentSecurityPolicy
     plug :fetch_current_scope_for_user
   end
 
@@ -46,6 +50,7 @@ defmodule PocketCfoV2Web.Router do
 
     live_dashboard "/dashboard",
       metrics: PocketCfoV2Web.Telemetry,
+      csp_nonce_assign_key: :csp_nonce,
       on_mount: [
         {PocketCfoV2Web.UserAuth, :require_authenticated},
         {PocketCfoV2Web.UserAuth, :require_admin}
@@ -54,8 +59,10 @@ defmodule PocketCfoV2Web.Router do
 
   # Swoosh mailbox preview in development
   if Application.compile_env(:pocket_cfo_v2, :dev_routes) do
+    # Not :browser: the mailbox preview has inline scripts and styles without
+    # a CSP nonce.
     scope "/dev" do
-      pipe_through :browser
+      pipe_through [:fetch_session, :protect_from_forgery]
 
       forward "/mailbox", Plug.Swoosh.MailboxPreview
     end

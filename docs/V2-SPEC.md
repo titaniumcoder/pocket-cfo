@@ -66,7 +66,7 @@ How to read a feature:
 | 9 | Client portal | POR-1 … POR-3 | |
 | 10 | Hours | HRS-1 … HRS-7 | |
 | 11 | Budget and forecast | BUD-1 … BUD-9 | |
-| 12 | Spending | SPD-1 … SPD-7 | |
+| 12 | Spending | SPD-1 … SPD-8 | |
 | 13 | Record keeping | REC-1 … REC-3 | |
 | 14 | Finance assistant | AST-1 … AST-3 | |
 | 15 | Moving in from v1 | MIG-1 … MIG-4 | |
@@ -697,6 +697,21 @@ reasons. The only page that shows bank descriptions.
 **Done when**: LiveView test; readers without the right see no bank detail (area 13).
 **Needs**: SPD-6. **v1**: §14.4 "The spending page".
 
+### SPD-8 · Free cash
+**Goal**: the owner sees at a glance how much money is really theirs to spend. This is
+the product's headline figure (the start page sells it).
+**Behaviour**: free cash = company bank balance in force − income tax and social
+contributions set aside (owed for months already earned, not yet paid) − planned
+company costs still due until month end. VAT is not subtracted. Issued invoices not
+yet paid show beneath it as "on its way", never added in. Each part is shown, so the
+owner can follow the sum; it is the first thing on `/dashboard`.
+**Done when**: a pure function computes it from balances, the cascade and the budget,
+tested with a fixed "today" (mid-month, month end, no balance reading yet); LiveView
+test of the dashboard card; a second tenant's figures never mix in.
+**Needs**: SPD-1, BUD-1, BUD-7, PAY-3. **Decide**: from which month taxes count as "set
+aside" (paid-through date per tax, or a fixed lag); whether private accounts ever
+count.
+
 ---
 
 ## 13. Record keeping
@@ -803,7 +818,7 @@ Ordered so that each step gives the owner something usable.
    INV-10, HRS-6; HRS-7 last (on probation).
 8. **Forecast**: CFG-3, REF-4, BUD-1, BUD-2, BUD-3, BUD-4, BUD-5, BUD-6, BUD-7, BUD-8,
    BUD-9.
-9. **Spending**: SPD-1, SPD-2, SPD-3, SPD-4, SPD-5, SPD-6, SPD-7, MIG-4.
+9. **Spending**: SPD-1, SPD-8 (the headline figure, as early as its needs allow), SPD-2, SPD-3, SPD-4, SPD-5, SPD-6, SPD-7, MIG-4.
 10. **Sharing and the assistant**: REC-2, AST-1, AST-2, AST-3, REC-3.
 11. **Open to others**: ACC-4.
 

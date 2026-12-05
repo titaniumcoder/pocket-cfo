@@ -1,6 +1,6 @@
 # Card component
 
-- **Status**: in review (third round)
+- **Status**: approved, waiting for the squash-merge
 - **Part**: `docs/plans/clients.md` (card 13)
 - **Card**: crd_01M9438JSE1WT5XMX4PWG2SS9F
 - **Pull request**: titaniumcoder/pocket-cfo#73
@@ -66,7 +66,7 @@ Second review (owner, 2026-12-06):
 - [x] 7. The title is required again and gets a heading `level` (1, 2 or 3, default 2);
   level 1 is a page heading, large and centered. `auth_card` is gone: the sign-in
   style pages are a narrow centered box holding a `level={1}` card.
-- [ ] 8. Back to review.
+- [x] 8. Back to review: approved.
 
 ## Done when
 
@@ -104,3 +104,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 4 · pull request and guided review; no browser run, the server stays off until the owner asks
 - 2026-12-06 · subtask 5 · `auth_card` on top of `<.card>`, card title optional (with a test); login and dashboard boxes use `<.card>`
 - 2026-12-06 · subtask 7 · card title required again with a heading `level`; `auth_card` removed, sign-in pages use `level={1}` cards; level test replaces the untitled one
+- 2026-12-06 · subtask 8 · approved by the owner; squash-merge next

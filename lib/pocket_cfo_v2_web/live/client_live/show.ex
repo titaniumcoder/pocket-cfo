@@ -40,7 +40,7 @@ defmodule PocketCfoV2Web.ClientLive.Show do
 
         <section id="client-contact" class={panel()}>
           <h2 class={panel_title()}>Contact</h2>
-          <dl class="mt-3 space-y-3 text-sm">
+          <dl class="mt-3 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
             <div>
               <dt class="text-muted">Contact email</dt>
               <dd id="client-email" class="mt-0.5 truncate">

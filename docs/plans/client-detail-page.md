@@ -19,7 +19,8 @@ place where their invoices will appear.
 - **Content** (owner, third review): header with a "Clients" back link, the legal
   name, "Client <number>", a Details button and an Edit button (`/clients/:id/edit`);
   then one column with what matters day to day (CRM details join it later):
-  - **Contact**: contact email; billing email, or "same as contact email".
+  - **Contact**, the two emails side by side: contact email; billing email, or "same
+    as contact email".
   - **Invoices**: an empty card reading "Invoices" (part rule: no invoice data, not
     even dummy data).
 - **Details sidebar**: Details opens a panel from the right and moves focus into it;
@@ -61,7 +62,8 @@ Second review (owner, 2026-12-05):
 Third review (owner, 2026-12-05):
 
 - [x] 8. Details sidebar for invoicing, address and tax ids; the page keeps contact and invoices in one column; our own language as a read-only checkbox.
-- [ ] 9. Back to review.
+- [x] 9. The two contact emails side by side again (owner, in the thread).
+- [ ] 10. Back to review.
 
 ## Done when
 
@@ -100,3 +102,4 @@ One line per commit, newest last.
 - 2026-12-05 · subtask 6 · contact first, address and tax ids collapsible, own-language wording; order test added
 - 2026-12-05 · subtask 7 · back to review with the new order and wording
 - 2026-12-05 · subtask 8 · invoicing, address and tax ids moved into a Details sidebar (focus in, Escape closes); one column for contact and invoices; own language as a disabled checkbox
+- 2026-12-05 · subtask 9 · contact and billing email side by side on wider screens; only those two

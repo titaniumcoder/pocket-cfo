@@ -36,7 +36,7 @@ defmodule PocketCfoV2Web.Layouts do
   def app(assigns) do
     ~H"""
     <header class="border-b border-hairline bg-surface/80 backdrop-blur supports-[backdrop-filter]:bg-surface/70 sticky top-0 z-40">
-      <div class="mx-auto flex h-14 max-w-[1240px] items-center gap-4 px-5">
+      <div class="mx-auto flex h-14 max-w-[1240px] items-center gap-2 whitespace-nowrap px-4 md:gap-4 md:px-5">
         <.link
           navigate={if(@current_scope, do: ~p"/dashboard", else: ~p"/")}
           class="flex items-center gap-2 font-bold tracking-tight text-ink"
@@ -44,7 +44,7 @@ defmodule PocketCfoV2Web.Layouts do
           <span class="grid size-7 place-items-center rounded-lg bg-primary text-on-primary text-xs">
             CFO
           </span>
-          <span>Pocket CFO</span>
+          <span class="hidden md:inline">Pocket CFO</span>
           <span
             :if={dev_routes?()}
             id="env-badge"
@@ -57,22 +57,28 @@ defmodule PocketCfoV2Web.Layouts do
 
         <div class="flex-1" />
 
-        <nav id="tools-nav" class="flex items-center gap-1">
+        <nav id="tools-nav" class="flex items-center gap-0.5 md:gap-1">
           <.link
             :if={dev_routes?()}
             id="nav-mailbox"
             href="/dev/mailbox"
             class={tool_link_class()}
+            aria-label="Mailbox"
+            title="Mailbox"
           >
-            <.icon name="hero-inbox-micro" class="size-4" /> Mailbox
+            <.icon name="hero-inbox-micro" class="size-4" />
+            <span class="hidden md:inline">Mailbox</span>
           </.link>
           <.link
             :if={dev_routes?() || PocketCfoV2Web.UserAuth.admin?(@current_scope)}
             id="nav-dashboard"
             href={~p"/admin/dashboard"}
             class={tool_link_class()}
+            aria-label="Dashboard"
+            title="Dashboard"
           >
-            <.icon name="hero-chart-bar-micro" class="size-4" /> Dashboard
+            <.icon name="hero-chart-bar-micro" class="size-4" />
+            <span class="hidden md:inline">Dashboard</span>
           </.link>
         </nav>
 
@@ -81,7 +87,8 @@ defmodule PocketCfoV2Web.Layouts do
         <div :if={@current_scope} id="user-menu" class="flex items-center gap-1">
           <.link
             navigate={~p"/users/settings"}
-            class="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm text-muted transition hover:bg-well hover:text-ink"
+            aria-label="Settings"
+            class="flex items-center gap-2 rounded-full p-1 text-sm md:pr-3 text-muted transition hover:bg-well hover:text-ink"
           >
             <img
               :if={@current_scope.user.avatar_url}
@@ -90,7 +97,7 @@ defmodule PocketCfoV2Web.Layouts do
               class="size-7 rounded-full"
             />
             <.icon :if={!@current_scope.user.avatar_url} name="hero-user-circle" class="size-7" />
-            <span class="hidden sm:inline">{@current_scope.user.name || @current_scope.user.email}</span>
+            <span class="hidden md:inline">{@current_scope.user.name || @current_scope.user.email}</span>
             <span
               :if={@current_scope.user.admin}
               id="admin-badge"
@@ -105,9 +112,12 @@ defmodule PocketCfoV2Web.Layouts do
             id="log-out"
             href={~p"/users/log-out"}
             method="delete"
-            class="rounded-field px-3 py-1.5 text-sm font-medium text-muted transition hover:bg-well hover:text-ink"
+            aria-label="Log out"
+            title="Log out"
+            class="inline-flex items-center rounded-field p-2 text-sm font-medium text-muted transition hover:bg-well hover:text-ink md:px-3 md:py-1.5"
           >
-            Log out
+            <.icon name="hero-arrow-right-start-on-rectangle" class="size-5 md:hidden" />
+            <span class="hidden md:inline">Log out</span>
           </.link>
         </div>
       </div>
@@ -217,7 +227,7 @@ defmodule PocketCfoV2Web.Layouts do
 
   defp tool_link_class do
     [
-      "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium uppercase",
+      "inline-flex items-center gap-1.5 rounded-full p-2 text-xs font-medium uppercase md:px-3 md:py-1.5",
       "tracking-[0.06em] text-muted transition hover:bg-well hover:text-ink"
     ]
   end

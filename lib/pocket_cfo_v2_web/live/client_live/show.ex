@@ -14,6 +14,9 @@ defmodule PocketCfoV2Web.ClientLive.Show do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
       <div class="mx-auto max-w-2xl space-y-7">
+        <.link id="back-to-clients" navigate={~p"/clients"} class={back_link()}>
+          <.icon name="hero-arrow-left-micro" class="size-4" /> Clients
+        </.link>
         <.header>
           <span id="client-name">{@client.legal_name}</span>
           <:subtitle>Client {@client.number}</:subtitle>
@@ -94,6 +97,9 @@ defmodule PocketCfoV2Web.ClientLive.Show do
 
     {:ok, assign(socket, client: client, page_title: client.legal_name)}
   end
+
+  defp back_link,
+    do: "-mb-4 inline-flex items-center gap-1 text-sm text-muted transition hover:text-ink"
 
   defp panel, do: "rounded-panel border border-hairline bg-surface p-6"
 

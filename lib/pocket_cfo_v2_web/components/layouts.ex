@@ -53,6 +53,13 @@ defmodule PocketCfoV2Web.Layouts do
           </span>
         </.link>
 
+        <nav :if={@current_scope} id="app-nav" class="ml-2 flex items-center gap-0.5 md:ml-4 md:gap-1">
+          <.link id="nav-clients" navigate={~p"/clients"} class={tool_link_class()} title="Clients">
+            <.icon name="hero-users-micro" class="size-4" />
+            <span class="hidden md:inline">Clients</span>
+          </.link>
+        </nav>
+
         <div class="flex-1" />
 
         <nav id="tools-nav" class="flex items-center gap-0.5 md:gap-1">

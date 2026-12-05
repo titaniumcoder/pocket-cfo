@@ -1,6 +1,6 @@
 # Client detail page
 
-- **Status**: in review
+- **Status**: in progress (review feedback)
 - **Part**: `docs/plans/clients.md` (card 4)
 - **Card**: crd_01M9358WBYQ1N451NWTC6C5PYR
 - **Pull request**: titaniumcoder/pocket-cfo#72
@@ -27,7 +27,11 @@ place where their invoices will appear.
     even dummy data).
 - **Data**: `Clients.get_client/2`, scope first; another company's client or an
   unknown id is "not found". No new context function.
-- **Not here**: a link back to the list (card 2 adds it), portal status and invite
+- **Navigation** (owner, review): a placeholder client list at `/clients`
+  (`ClientLive.Index`: heading and New client, card 2 fills it); "Clients" in the top
+  navigation when signed in; a "Clients" link back on this page; Cancel on the form
+  (to the list for a new client, to the client's page when editing).
+- **Not here**: the list's table (card 2), portal status and invite
   (cards 6 and 12), archive and delete (card 3).
 
 ## Subtasks
@@ -40,6 +44,11 @@ into one commit on `v2`.
   Invoices card; LiveView tests including another company's client not found.
 - [x] 3. Manual run in the browser, screenshots, pull request and guided review.
 
+Review feedback (owner, 2026-12-05):
+
+- [x] 4. A placeholder client list at `/clients` with New client, "Clients" in the top navigation, a back link on the client page and Cancel on the form.
+- [ ] 5. Back to review.
+
 ## Done when
 
 - `/clients/<id>` shows every field the form keeps, with country and language by
@@ -51,6 +60,8 @@ into one commit on `v2`.
 
 ## Decisions
 
+- 2026-12-05 A placeholder list at `/clients` so links and navigation are real routes;
+  card 2 replaces it with the table. (owner, review)
 - 2026-12-05 Built before the client list, at the owner's request; reached after
   saving a client or by address until card 2 exists. (owner)
 
@@ -65,3 +76,4 @@ One line per commit, newest last.
 - 2026-12-05 · subtask 1 · plan written from the part plan and card 1's placeholder
 - 2026-12-05 · subtask 2 · ClientLive.Show shows address, contact, invoicing and an empty Invoices card with Edit; 7 LiveView tests incl. tenancy; card 1's plan marked done
 - 2026-12-05 · subtask 3 · PR #72 opened, review server on localhost:4000; screenshots skipped because the browser tab froze while memory was low, LiveView tests cover the page
+- 2026-12-05 · subtask 4 · placeholder ClientLive.Index at /clients, Clients in the top navigation, back link on the client page, Cancel on the form; 6 new tests

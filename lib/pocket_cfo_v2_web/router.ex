@@ -79,6 +79,7 @@ defmodule PocketCfoV2Web.Router do
       live "/users/settings/confirm-email/:token", UserLive.Settings, :confirm_email
 
       # The company's own clients: owner pages, so they need a login.
+      live "/clients", ClientLive.Index, :index
       live "/clients/new", ClientLive.Form, :new
       live "/clients/:id/edit", ClientLive.Form, :edit
       live "/clients/:id", ClientLive.Show, :show

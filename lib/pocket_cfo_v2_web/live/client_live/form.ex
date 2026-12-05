@@ -101,6 +101,7 @@ defmodule PocketCfoV2Web.ClientLive.Form do
           </section>
 
           <div class="flex items-center justify-end gap-3">
+            <.button id="cancel-client" variant="ghost" navigate={@back_path}>Cancel</.button>
             <.button id="save-client" variant="primary" phx-disable-with="Saving...">
               {if @live_action == :new, do: "Create client", else: "Save changes"}
             </.button>
@@ -121,6 +122,7 @@ defmodule PocketCfoV2Web.ClientLive.Form do
 
     socket
     |> assign(page_title: "New client", heading: "New client", client: client)
+    |> assign(back_path: ~p"/clients")
     |> assign_form(Clients.change_client(socket.assigns.current_scope, client))
   end
 
@@ -131,6 +133,7 @@ defmodule PocketCfoV2Web.ClientLive.Form do
 
     socket
     |> assign(page_title: client.legal_name, heading: client.legal_name, client: client)
+    |> assign(back_path: client_path(client))
     |> assign_form(Clients.change_client(socket.assigns.current_scope, client))
   end
 

@@ -147,3 +147,4 @@ One line per change, newest last.
 - 2026-12-05 · card 1 · approved; waiting for the squash-merge of #71
 - 2026-12-05 · card 4 · Client detail page started, before the list (owner); card 1 done
 - 2026-12-05 · card 4 · Client detail page in review as PR #72
+- 2026-12-05 · card 4 · review: placeholder client list at /clients and navigation; card 2 replaces the list

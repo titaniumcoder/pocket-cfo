@@ -79,6 +79,11 @@ defmodule PocketCfoV2Web.ClientLive.ShowTest do
       assert has_element?(show, "#flash-info", "Changes saved.")
     end
 
+    test "links back to the clients", %{conn: conn, scope: scope} do
+      {:ok, lv, _html} = live(conn, ~p"/clients/#{client_fixture(scope)}")
+      assert has_element?(lv, ~s|#back-to-clients[href="/clients"]|)
+    end
+
     test "another company's client is not found", %{conn: conn} do
       client = client_fixture(Scope.for_user(user_fixture()))
       assert_raise Ecto.NoResultsError, fn -> live(conn, ~p"/clients/#{client}") end

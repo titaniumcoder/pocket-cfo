@@ -9,10 +9,12 @@ defmodule PocketCfoV2Web.OAuth.Github do
   """
   use Assent.Strategy.OAuth2.Base
 
+  alias Assent.Strategy.Github, as: AssentGithub
+
   alias Assent.Strategy.OAuth2
 
   @impl true
-  defdelegate default_config(config), to: Assent.Strategy.Github
+  defdelegate default_config(config), to: AssentGithub
 
   @impl true
   def fetch_user(config, access_token) do
@@ -36,7 +38,7 @@ defmodule PocketCfoV2Web.OAuth.Github do
 
   @impl true
   def normalize(config, user) do
-    {:ok, claims} = Assent.Strategy.Github.normalize(config, user)
+    {:ok, claims} = AssentGithub.normalize(config, user)
     {:ok, claims, %{"verified_emails" => user["verified_emails"] || []}}
   end
 end

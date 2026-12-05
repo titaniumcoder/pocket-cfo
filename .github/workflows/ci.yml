@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   test:
-    name: Compile, format, test
+    name: Compile, format, lint, test
     runs-on: ubuntu-latest
     env:
       MIX_ENV: test
@@ -58,6 +58,9 @@ jobs:
       - run: mix format --check-formatted
       - name: No unused deps in mix.lock
         run: mix deps.unlock --check-unused
+      - run: mix credo --strict
+      - name: Sobelow (fails on medium and high confidence, see .sobelow-conf)
+        run: mix sobelow --config
       - run: mix test
 
   deploy:

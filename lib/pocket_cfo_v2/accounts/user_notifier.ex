@@ -1,8 +1,12 @@
 defmodule PocketCfoV2.Accounts.UserNotifier do
+  @moduledoc """
+  The account emails: login links, email-change confirmation and the
+  confirmation for linking an external login.
+  """
   import Swoosh.Email
 
-  alias PocketCfoV2.Mailer
   alias PocketCfoV2.Accounts.User
+  alias PocketCfoV2.Mailer
 
   # Delivers the email using the application mailer.
   defp deliver(recipient, subject, body) do

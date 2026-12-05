@@ -4,6 +4,7 @@ defmodule PocketCfoV2Web.AdminDashboardTest do
   import PocketCfoV2.AccountsFixtures
 
   alias PocketCfoV2.Accounts
+  alias PocketCfoV2.Accounts.User
 
   test "requires login", %{conn: conn} do
     conn = get(conn, ~p"/admin/dashboard")
@@ -39,7 +40,7 @@ defmodule PocketCfoV2Web.AdminDashboardTest do
 
   test "the admin flag cannot be set through a changeset" do
     changeset =
-      PocketCfoV2.Accounts.User.email_changeset(%PocketCfoV2.Accounts.User{}, %{
+      User.email_changeset(%User{}, %{
         "admin" => true,
         "email" => "x@example.com"
       })

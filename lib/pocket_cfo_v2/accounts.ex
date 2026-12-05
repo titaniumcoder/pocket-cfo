@@ -6,7 +6,7 @@ defmodule PocketCfoV2.Accounts do
   import Ecto.Query, warn: false
   alias PocketCfoV2.Repo
 
-  alias PocketCfoV2.Accounts.{Scope, User, UserIdentity, UserToken, UserNotifier}
+  alias PocketCfoV2.Accounts.{Scope, User, UserIdentity, UserNotifier, UserToken}
 
   ## Database getters
 
@@ -160,25 +160,29 @@ defmodule PocketCfoV2.Accounts do
 
     cond do
       identity ->
-        Repo.transact(fn ->
-          with {:ok, _identity} <- put_identity(identity, identity.user, identity_attrs) do
-            identity.user |> User.profile_changeset(profile) |> Repo.update()
-          end
-        end)
+        Repo.transact(fn -> log_in_existing_identity(identity, identity_attrs, profile) end)
 
       user = Enum.find_value(candidates, &get_user_by_email/1) ->
         {:link_required, user}
 
       email ->
-        Repo.transact(fn ->
-          with {:ok, user} <- create_confirmed_user(email),
-               {:ok, _identity} <- put_identity(nil, user, identity_attrs) do
-            user |> User.profile_changeset(profile) |> Repo.update()
-          end
-        end)
+        Repo.transact(fn -> register_from_identity(email, identity_attrs, profile) end)
 
       true ->
         {:error, :no_verified_email}
+    end
+  end
+
+  defp log_in_existing_identity(identity, identity_attrs, profile) do
+    with {:ok, _identity} <- put_identity(identity, identity.user, identity_attrs) do
+      identity.user |> User.profile_changeset(profile) |> Repo.update()
+    end
+  end
+
+  defp register_from_identity(email, identity_attrs, profile) do
+    with {:ok, user} <- create_confirmed_user(email),
+         {:ok, _identity} <- put_identity(nil, user, identity_attrs) do
+      user |> User.profile_changeset(profile) |> Repo.update()
     end
   end
 
@@ -243,29 +247,35 @@ defmodule PocketCfoV2.Accounts do
 
       Repo.transact(fn ->
         Repo.delete!(user_token)
-
-        case Repo.get_by(UserIdentity,
-               provider: identity.provider,
-               provider_uid: identity.provider_uid
-             ) do
-          %UserIdentity{user_id: user_id} when user_id == user.id ->
-            {:ok, user}
-
-          %UserIdentity{} ->
-            {:error, :already_linked}
-
-          nil ->
-            with {:ok, _identity} <- put_identity(nil, user, identity) do
-              if user.confirmed_at,
-                do: {:ok, user},
-                else: user |> User.confirm_changeset() |> Repo.update()
-            end
-        end
+        link_confirmed_identity(user, identity)
       end)
     else
       _ -> {:error, :invalid_token}
     end
   end
+
+  defp link_confirmed_identity(user, identity) do
+    case Repo.get_by(UserIdentity,
+           provider: identity.provider,
+           provider_uid: identity.provider_uid
+         ) do
+      %UserIdentity{user_id: user_id} when user_id == user.id ->
+        {:ok, user}
+
+      %UserIdentity{} ->
+        {:error, :already_linked}
+
+      nil ->
+        with {:ok, _identity} <- put_identity(nil, user, identity) do
+          confirm_unless_confirmed(user)
+        end
+    end
+  end
+
+  defp confirm_unless_confirmed(%User{confirmed_at: nil} = user),
+    do: user |> User.confirm_changeset() |> Repo.update()
+
+  defp confirm_unless_confirmed(user), do: {:ok, user}
 
   defp parse_link_context(context) do
     ["link", provider, uid, login] = String.split(context, ":", parts: 4)

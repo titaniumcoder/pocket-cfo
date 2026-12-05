@@ -1,4 +1,9 @@
 defmodule PocketCfoV2Web.UserAuth do
+  @moduledoc """
+  Session authentication: logging in and out, the remember-me cookie, the
+  plugs that load and require the current scope, and the LiveView `on_mount`
+  hooks that do the same for live sessions.
+  """
   use PocketCfoV2Web, :verified_routes
 
   import Plug.Conn

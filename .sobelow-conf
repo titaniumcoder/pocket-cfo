@@ -1,0 +1,13 @@
+[
+  verbose: false,
+  private: false,
+  skip: true,
+  router: "lib/pocket_cfo_v2_web/router.ex",
+  exit: "medium",
+  format: "txt",
+  out: "",
+  threshold: "low",
+  ignore: [],
+  ignore_files: [],
+  version: false
+]

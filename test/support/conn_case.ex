@@ -17,6 +17,9 @@ defmodule PocketCfoV2Web.ConnCase do
 
   use ExUnit.CaseTemplate
 
+  alias PocketCfoV2.Accounts.Scope
+  alias PocketCfoV2.AccountsFixtures
+
   using do
     quote do
       # The default endpoint for testing
@@ -45,8 +48,8 @@ defmodule PocketCfoV2Web.ConnCase do
   test context.
   """
   def register_and_log_in_user(%{conn: conn} = context) do
-    user = PocketCfoV2.AccountsFixtures.user_fixture()
-    scope = PocketCfoV2.Accounts.Scope.for_user(user)
+    user = AccountsFixtures.user_fixture()
+    scope = Scope.for_user(user)
 
     opts =
       context

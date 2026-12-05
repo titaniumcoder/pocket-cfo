@@ -22,8 +22,9 @@ card away when it holds less important details.
   ```
 
   - `title` (required) renders as the small uppercase heading the app already uses;
-    an optional `:subtitle` slot gives the one line of explanation under it, and an
-    optional `:actions` slot puts buttons on the right of the heading.
+    an optional `:subtitle` slot gives the one line of explanation under it. No
+    heading buttons yet: no page needs them, and a button inside a collapsible
+    heading would also fold the card.
   - `collapsible` (default off) makes the heading a toggle. `open` (default on) is
     the starting state of a collapsible card.
 - **Collapsing** uses the browser's own `<details>` and `<summary>`: keyboard and
@@ -42,8 +43,8 @@ Each subtask is one commit on the card's branch; the pull request is squash-merg
 into one commit on `v2`.
 
 - [x] 1. This plan; card 4 marked done in the part plan.
-- [ ] 2. `<.card>` with title, subtitle, actions, and the collapsible option;
-  component tests.
+- [x] 2. `<.card>` with title, subtitle and the collapsible option; component tests.
+  The link-account pages' own `card` becomes `auth_box`, which freed the name.
 - [ ] 3. The client page, the client form and account settings use `<.card>`.
 - [ ] 4. Manual run in the browser, pull request and guided review.
 
@@ -51,7 +52,7 @@ into one commit on `v2`.
 
 - `<.card>` renders a titled card; with `collapsible` it opens and closes from its
   heading, starting open or closed as asked.
-- Component tests cover the plain card, subtitle and actions, and a collapsible card
+- Component tests cover the plain card with its subtitle, and a collapsible card
   starting open and starting closed.
 - The pages listed above render through `<.card>` and their existing tests still
   pass.
@@ -63,6 +64,7 @@ into one commit on `v2`.
   before LiveView connects and needs no extra script (Claude, for review).
 - 2026-12-06 Card and sidebar are two Board cards, one component each (owner asked
   for both; split by the small-cards rule).
+- 2026-12-06 No `:actions` slot until a page needs one (Claude, for review).
 
 ## Open questions
 
@@ -73,3 +75,4 @@ into one commit on `v2`.
 One line per commit, newest last.
 
 - 2026-12-06 · subtask 1 · plan written; card 4 done in the part plan, cards 13 and 14 added
+- 2026-12-06 · subtask 2 · `<.card>` in core components, plain or collapsible via `<details>`; 3 component tests; link-account `card` renamed `auth_box`

@@ -443,6 +443,75 @@ defmodule PocketCfoV2Web.CoreComponents do
   end
 
   @doc """
+  Renders a titled card, the app's standard panel.
+
+  With `collapsible`, the title becomes a toggle that folds the card away; `open`
+  sets whether it starts open. Folding uses the browser's own `<details>`, so it works
+  from the keyboard and before LiveView connects, and the owner's choice survives
+  re-renders.
+
+  ## Examples
+
+      <.card id="client-contact" title="Contact">...</.card>
+
+      <.card id="client-address" title="Address" collapsible open={false}>
+        <:subtitle>Where invoices are sent</:subtitle>
+        ...
+      </.card>
+  """
+  attr :id, :string, default: nil
+  attr :title, :string, required: true
+  attr :collapsible, :boolean, default: false
+  attr :open, :boolean, default: true, doc: "whether a collapsible card starts open"
+  attr :class, :any, default: nil, doc: "extra classes for the card itself"
+  attr :rest, :global
+  slot :subtitle, doc: "one line of explanation under the title"
+  slot :inner_block, required: true
+
+  def card(%{collapsible: true} = assigns) do
+    ~H"""
+    <details
+      id={@id}
+      open={@open}
+      phx-mounted={JS.ignore_attributes(["open"])}
+      class={["group", card_class(), @class]}
+      {@rest}
+    >
+      <summary class={[
+        "flex cursor-pointer list-none items-center gap-3 rounded-panel p-6 group-open:pb-0",
+        "transition-colors hover:bg-well/50 [&::-webkit-details-marker]:hidden",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      ]}>
+        <div class="min-w-0 flex-1">
+          <h2 class={card_title_class()}>{@title}</h2>
+          <p :if={@subtitle != []} class="mt-1 text-sm text-muted">{render_slot(@subtitle)}</p>
+        </div>
+        <.icon
+          name="hero-chevron-down-micro"
+          class="size-4 flex-none text-muted transition-transform duration-200 group-open:rotate-180"
+        />
+      </summary>
+      <div class="px-6 pt-4 pb-6">{render_slot(@inner_block)}</div>
+    </details>
+    """
+  end
+
+  def card(assigns) do
+    ~H"""
+    <section id={@id} class={[card_class(), "p-6", @class]} {@rest}>
+      <h2 class={card_title_class()}>{@title}</h2>
+      <p :if={@subtitle != []} class="mt-1 text-sm text-muted">{render_slot(@subtitle)}</p>
+      <div class="mt-4">{render_slot(@inner_block)}</div>
+    </section>
+    """
+  end
+
+  defp card_class, do: "block rounded-panel border border-hairline bg-surface"
+
+  defp card_title_class,
+    do: "text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-muted"
+
+  @doc """
   Renders a table with generic styling.
 
   ## Examples

@@ -10,7 +10,7 @@ defmodule PocketCfoV2Web.IdentityLinkHTML do
   attr :title, :string, required: true
   slot :inner_block, required: true
 
-  def card(assigns) do
+  def auth_box(assigns) do
     ~H"""
     <div class="mx-auto mt-6 w-full max-w-[420px] sm:mt-14">
       <div class="rounded-panel border border-hairline bg-surface p-6 sm:p-8">

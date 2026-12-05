@@ -1,5 +1,5 @@
 <Layouts.app flash={@flash} current_scope={@current_scope}>
-  <.card title={"Link #{provider_name(@identity.provider)}?"}>
+  <.auth_box title={"Link #{provider_name(@identity.provider)}?"}>
     <p class="text-center text-sm text-muted">
       Link the {provider_name(@identity.provider)} account
       <span :if={@identity.login} class="font-semibold text-ink">{@identity.login}</span>
@@ -30,5 +30,5 @@
         Cancel, don't link
       </button>
     </.form>
-  </.card>
+  </.auth_box>
 </Layouts.app>

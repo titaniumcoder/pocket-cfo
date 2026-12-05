@@ -1,5 +1,5 @@
 <Layouts.app flash={@flash} current_scope={@current_scope}>
-  <.card title="Not linked">
+  <.auth_box title="Not linked">
     <div id="identity-link-cancelled" class="space-y-4 text-sm text-muted">
       <p class="text-center">
         Your {provider_name(@identity.provider)} login
@@ -36,5 +36,5 @@
         Go to sign in
       </.button>
     </div>
-  </.card>
+  </.auth_box>
 </Layouts.app>

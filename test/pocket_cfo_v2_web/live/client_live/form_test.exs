@@ -62,6 +62,22 @@ defmodule PocketCfoV2Web.ClientLive.FormTest do
       assert [%Client{print_second_language: false}] = clients_of(scope)
     end
 
+    test "choosing a country preselects its invoice language", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, ~p"/clients/new")
+
+      lv
+      |> form("#client-form", client: %{country_code: "CH"})
+      |> render_change(%{"_target" => ["client", "country_code"]})
+
+      assert has_element?(lv, "#client_language option[value=de][selected]")
+
+      lv
+      |> form("#client-form", client: %{country_code: "JP"})
+      |> render_change(%{"_target" => ["client", "country_code"]})
+
+      assert has_element?(lv, "#client_language option[value=en][selected]")
+    end
+
     test "shows what is missing and saves nothing", %{conn: conn, scope: scope} do
       {:ok, lv, _html} = live(conn, ~p"/clients/new")
 

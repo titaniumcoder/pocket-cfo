@@ -138,7 +138,8 @@ defmodule PocketCfoV2Web.ClientLive.Form do
   end
 
   @impl true
-  def handle_event("validate", %{"client" => params}, socket) do
+  def handle_event("validate", %{"client" => params} = event, socket) do
+    params = preselect_language(params, event["_target"])
     changeset = Clients.change_client(socket.assigns.current_scope, socket.assigns.client, params)
     {:noreply, assign_form(socket, Map.put(changeset, :action, :validate))}
   end
@@ -173,6 +174,14 @@ defmodule PocketCfoV2Web.ClientLive.Form do
         {:noreply, assign_form(socket, changeset)}
     end
   end
+
+  # Choosing a country picks its invoice language; the owner can still change it.
+  defp preselect_language(%{"country_code" => code} = params, ["client", "country_code"])
+       when code != "" do
+    Map.put(params, "language", Countries.default_language(code))
+  end
+
+  defp preselect_language(params, _target), do: params
 
   defp assign_form(socket, changeset), do: assign(socket, :form, to_form(changeset))
 

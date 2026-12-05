@@ -1,64 +1,59 @@
 defmodule PocketCfoV2.Clients.Countries do
   @moduledoc """
-  Countries a client can be in, by ISO 3166-1 alpha-2 code with an English name.
-  A fixed list until REF-2 keeps countries (names per language, EU membership) as data.
+  Every country a client can be in, by ISO 3166-1 alpha-2 code, with names from
+  Unicode CLDR in each invoice language. REF-2 adds EU membership and VAT prefixes.
+
+  Each country also has an invoice language the form preselects: its most-spoken
+  official language among `PocketCfoV2.Clients.Languages`, else English.
   """
 
-  @countries [
-    {"AT", "Austria"},
-    {"AU", "Australia"},
-    {"BE", "Belgium"},
-    {"BG", "Bulgaria"},
-    {"CA", "Canada"},
-    {"CH", "Switzerland"},
-    {"CY", "Cyprus"},
-    {"CZ", "Czechia"},
-    {"DE", "Germany"},
-    {"DK", "Denmark"},
-    {"EE", "Estonia"},
-    {"ES", "Spain"},
-    {"FI", "Finland"},
-    {"FR", "France"},
-    {"GB", "United Kingdom"},
-    {"GR", "Greece"},
-    {"HR", "Croatia"},
-    {"HU", "Hungary"},
-    {"IE", "Ireland"},
-    {"IL", "Israel"},
-    {"IN", "India"},
-    {"IS", "Iceland"},
-    {"IT", "Italy"},
-    {"JP", "Japan"},
-    {"LI", "Liechtenstein"},
-    {"LT", "Lithuania"},
-    {"LU", "Luxembourg"},
-    {"LV", "Latvia"},
-    {"MK", "North Macedonia"},
-    {"MT", "Malta"},
-    {"NL", "Netherlands"},
-    {"NO", "Norway"},
-    {"NZ", "New Zealand"},
-    {"PL", "Poland"},
-    {"PT", "Portugal"},
-    {"RO", "Romania"},
-    {"RS", "Serbia"},
-    {"SE", "Sweden"},
-    {"SG", "Singapore"},
-    {"SI", "Slovenia"},
-    {"SK", "Slovakia"},
-    {"TR", "Türkiye"},
-    {"UA", "Ukraine"},
-    {"AE", "United Arab Emirates"},
-    {"US", "United States"}
-  ]
+  alias PocketCfoV2.Cldr.Territory
+  alias PocketCfoV2.Clients.Languages
 
-  def all, do: Enum.sort_by(@countries, &elem(&1, 1))
-  def codes, do: Enum.map(@countries, &elem(&1, 0))
+  @fallback_language "en"
+  @official ["official", "de_facto_official"]
 
-  def name(code) do
-    case List.keyfind(@countries, code, 0) do
-      {_, name} -> name
-      nil -> code
+  @codes Territory.country_codes(as: :binary)
+
+  @default_languages Map.new(@codes, fn code ->
+                       {:ok, info} = Territory.info(code)
+
+                       language =
+                         info.language_population
+                         |> Enum.filter(fn {_, data} -> data[:official_status] in @official end)
+                         |> Enum.sort_by(fn {_, data} -> data[:population_percent] end, :desc)
+                         |> Enum.map(fn {lang, _} -> lang end)
+                         |> Enum.find(@fallback_language, &(&1 in Languages.codes()))
+
+                       {code, language}
+                     end)
+
+  @doc "All ISO codes."
+  def codes, do: @codes
+
+  @doc "`{code, name}` for every country, sorted by name in `locale` (an invoice language)."
+  def all(locale \\ "en") do
+    @codes
+    |> Enum.map(&{&1, name(&1, locale)})
+    |> Enum.sort_by(fn {_, name} -> sort_key(name) end)
+  end
+
+  @doc "The country's name in `locale`, or the code itself when unknown."
+  def name(code, locale \\ "en") do
+    case Territory.from_territory_code(code, locale: locale) do
+      {:ok, name} -> name
+      {:error, _} -> code
     end
+  end
+
+  @doc "The invoice language to preselect for a client in this country."
+  def default_language(code), do: Map.get(@default_languages, code, @fallback_language)
+
+  # "Österreich" sorts with the O's, not after Z.
+  defp sort_key(name) do
+    name
+    |> :unicode.characters_to_nfd_binary()
+    |> String.replace(~r/\p{Mn}/u, "")
+    |> String.downcase()
   end
 end

@@ -27,8 +27,10 @@ correct it later.
   invoice mail, Toggl id).
 - **Context `PocketCfoV2.Clients`**: `get_client/2`, `create_client/2`,
   `update_client/3`, `change_client/3`, scope first, filtered in the query.
-- **Stubs** until their parts exist: the country list is a fixed list in code
-  (`PocketCfoV2.Clients.Countries`, REF-2 replaces it); the four invoice languages are a
+- **Countries** come from Unicode CLDR (`PocketCfoV2.Cldr`, `ex_cldr_territories`):
+  every ISO country, names in each invoice language; REF-2 adds EU membership and VAT
+  prefixes. Choosing a country preselects its invoice language.
+- **Stubs** until their parts exist: the four invoice languages are a
   fixed list (REF-1 replaces it).
 - **Screens**: one LiveView `ClientLive.Form` for `/clients/new` and
   `/clients/:id/edit`, in the existing `live_session :require_authenticated_user`
@@ -65,8 +67,8 @@ Review feedback (owner, 2026-12-05):
 Second review (owner, 2026-12-05):
 
 - [x] 11. Invoice language defaults to English; a per-client on/off switch for printing the company's second language; tax id trimmed and upper-cased with the VAT id; Romanian and Polish added; the client number's origin noted in the schema.
-- [ ] 12. Contact email uniqueness across companies or per company (asked the owner).
-- [ ] 13. Country list from an official source (asked the owner).
+- [x] 12. Contact email uniqueness: the owner kept it per company, case-insensitive; no code change.
+- [x] 13. Every country from Unicode CLDR (`ex_cldr_territories`), names per invoice language; choosing a country preselects its invoice language (its most-spoken official language we support, else English).
 - [ ] 14. Back to review.
 
 ## Done when
@@ -91,6 +93,11 @@ Second review (owner, 2026-12-05):
 - 2026-12-05 A client has a boolean "print second language" (default on) instead of
   naming its own second language; the company names the language. (owner, second
   review)
+- 2026-12-05 Contact email stays unique per company, not across companies: a check
+  across companies would tell one company another's clients. (owner, second review)
+- 2026-12-05 Countries from Unicode CLDR with names per invoice language; a country
+  preselects its most-spoken official language among ours, else English (Belgium →
+  French, Switzerland → German). (owner, second review)
 - 2026-12-05 Payment terms default to 30 days and are capped at 365. (agent; the owner
   can change this in review)
 
@@ -100,9 +107,7 @@ Second review (owner, 2026-12-05):
 
 ## Open questions
 
-- Contact email unique across all companies, or per company as now? (asked 2026-12-05)
-- Which official country list: ISO with English names, Unicode CLDR with names per
-  language, or the typed list until REF-2? (asked 2026-12-05)
+- none
 
 ## Progress log
 
@@ -119,3 +124,4 @@ One line per commit, newest last.
 - 2026-12-05 · subtask 9 · clients use random UUIDs as ids; generators default to UUIDs for new tables
 - 2026-12-05 · subtask 10 · back to review with UUID ids (154 tests green)
 - 2026-12-05 · subtask 11 · language defaults to en, print-second-language switch, tax id upper-cased, ro and pl added; second review's open points added as subtasks 12 to 14
+- 2026-12-05 · subtasks 12–13 · email uniqueness kept per company (owner, no code change); countries from CLDR with names per language and a preselected invoice language

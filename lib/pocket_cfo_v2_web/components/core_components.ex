@@ -458,9 +458,12 @@ defmodule PocketCfoV2Web.CoreComponents do
         <:subtitle>Where invoices are sent</:subtitle>
         ...
       </.card>
+
+  Without a title it is just the box, for a page that brings its own heading (the
+  sign-in style pages). A collapsible card needs a title to click.
   """
   attr :id, :string, default: nil
-  attr :title, :string, required: true
+  attr :title, :string, default: nil
   attr :collapsible, :boolean, default: false
   attr :open, :boolean, default: true, doc: "whether a collapsible card starts open"
   attr :class, :any, default: nil, doc: "extra classes for the card itself"
@@ -468,7 +471,7 @@ defmodule PocketCfoV2Web.CoreComponents do
   slot :subtitle, doc: "one line of explanation under the title"
   slot :inner_block, doc: "the content; a card without it shows only its title"
 
-  def card(%{collapsible: true} = assigns) do
+  def card(%{collapsible: true, title: title} = assigns) when is_binary(title) do
     ~H"""
     <details
       id={@id}
@@ -499,9 +502,14 @@ defmodule PocketCfoV2Web.CoreComponents do
   def card(assigns) do
     ~H"""
     <section id={@id} class={[card_class(), "p-6", @class]} {@rest}>
-      <h2 class={card_title_class()}>{@title}</h2>
+      <h2 :if={@title} class={card_title_class()}>{@title}</h2>
       <p :if={@subtitle != []} class="mt-1 text-sm text-muted">{render_slot(@subtitle)}</p>
-      <div :if={@inner_block != []} class="mt-4">{render_slot(@inner_block)}</div>
+      <div
+        :if={@inner_block != []}
+        class={(@title || @subtitle != []) && "mt-4"}
+      >
+        {render_slot(@inner_block)}
+      </div>
     </section>
     """
   end

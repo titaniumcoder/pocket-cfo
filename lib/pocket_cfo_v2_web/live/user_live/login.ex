@@ -8,7 +8,7 @@ defmodule PocketCfoV2Web.UserLive.Login do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
       <div class="mx-auto mt-6 w-full max-w-[420px] sm:mt-14">
-        <div class="rounded-panel border border-hairline bg-surface p-6 sm:p-8">
+        <.card class="sm:p-8">
           <div class="mb-6 text-center">
             <h1 class="text-[1.625rem] font-bold leading-8 tracking-tight">
               {if @current_scope, do: "Confirm it's you", else: "Sign in"}
@@ -75,7 +75,7 @@ defmodule PocketCfoV2Web.UserLive.Login do
               >the dev mailbox</.link>.
             </p>
           </div>
-        </div>
+        </.card>
       </div>
     </Layouts.app>
     """

@@ -1,9 +1,9 @@
 # Card component
 
-- **Status**: in review
+- **Status**: in review (second round)
 - **Part**: `docs/plans/clients.md` (card 13)
 - **Card**: crd_01M9438JSE1WT5XMX4PWG2SS9F
-- **Pull request**: <link, once opened>
+- **Pull request**: titaniumcoder/pocket-cfo#73
 - **Needs**: none
 
 ## Goal
@@ -31,10 +31,11 @@ card away when it holds less important details.
   screen readers work without custom JavaScript, and a chevron turns with the state.
   `JS.ignore_attributes(["open"])` on mount keeps a card the owner opened or closed
   that way when LiveView re-renders the page.
-- **Who moves onto it**: every titled card in the signed-in app today: the client
-  page (Contact, Invoices), the client form (Company, Contact, Address, Invoicing)
-  and account settings (Email, Connected logins). The login and link-account boxes
-  are not titled cards and stay as they are.
+- **Who moves onto it**: every card in the app outside the marketing home page: the
+  client page (Contact, Invoices), the client form (Company, Contact, Address,
+  Invoicing), account settings (Email, Connected logins), the dashboard (Account),
+  and, as a card without a title, the login box and the link-account pages'
+  `auth_card`.
 - **Not here**: the sidebar (its own card, Sidebar component).
 
 ## Subtasks
@@ -49,6 +50,13 @@ into one commit on `v2`.
   may have no content (the empty Invoices card).
 - [x] 4. Pull request and guided review; the browser run waits for the owner, as the
   review server was stopped for low memory.
+
+Review feedback (owner, 2026-12-06):
+
+- [x] 5. `auth_box` becomes `auth_card` and is built on `<.card>`; a card's title is
+  optional, so the sign-in style boxes (link-account pages, login) use the same card,
+  and the dashboard's Account card moves onto it as well.
+- [ ] 6. Back to review.
 
 ## Done when
 
@@ -67,6 +75,8 @@ into one commit on `v2`.
 - 2026-12-06 Card and sidebar are two Board cards, one component each (owner asked
   for both; split by the small-cards rule).
 - 2026-12-06 No `:actions` slot until a page needs one (Claude, for review).
+- 2026-12-06 The sign-in style boxes use `<.card>` too, untitled, with their own large
+  heading; the link-account helper is called `auth_card` (owner, review).
 
 ## Open questions
 
@@ -80,3 +90,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 2 · `<.card>` in core components, plain or collapsible via `<details>`; 3 component tests; link-account `card` renamed `auth_box`
 - 2026-12-06 · subtask 3 · client page, client form and settings render their cards through `<.card>`; content is optional, with a test
 - 2026-12-06 · subtask 4 · pull request and guided review; no browser run, the server stays off until the owner asks
+- 2026-12-06 · subtask 5 · `auth_card` on top of `<.card>`, card title optional (with a test); login and dashboard boxes use `<.card>`

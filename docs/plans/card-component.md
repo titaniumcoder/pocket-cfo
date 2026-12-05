@@ -1,6 +1,6 @@
 # Card component
 
-- **Status**: in review (second round)
+- **Status**: in review (third round)
 - **Part**: `docs/plans/clients.md` (card 13)
 - **Card**: crd_01M9438JSE1WT5XMX4PWG2SS9F
 - **Pull request**: titaniumcoder/pocket-cfo#73
@@ -25,6 +25,9 @@ card away when it holds less important details.
     an optional `:subtitle` slot gives the one line of explanation under it. No
     heading buttons yet: no page needs them, and a button inside a collapsible
     heading would also fold the card.
+  - `level` (1, 2 or 3, default 2) is the title's heading level. 2 and 3 use the
+    small uppercase title; 1 is the page heading of a page that is a single card
+    (sign-in), large and centered.
   - `collapsible` (default off) makes the heading a toggle. `open` (default on) is
     the starting state of a collapsible card.
 - **Collapsing** uses the browser's own `<details>` and `<summary>`: keyboard and
@@ -34,8 +37,8 @@ card away when it holds less important details.
 - **Who moves onto it**: every card in the app outside the marketing home page: the
   client page (Contact, Invoices), the client form (Company, Contact, Address,
   Invoicing), account settings (Email, Connected logins), the dashboard (Account),
-  and, as a card without a title, the login box and the link-account pages'
-  `auth_card`.
+  and, with `level={1}`, the login page and the link-account pages, each a narrow
+  centered box with the card inside.
 - **Not here**: the sidebar (its own card, Sidebar component).
 
 ## Subtasks
@@ -56,7 +59,14 @@ Review feedback (owner, 2026-12-06):
 - [x] 5. `auth_box` becomes `auth_card` and is built on `<.card>`; a card's title is
   optional, so the sign-in style boxes (link-account pages, login) use the same card,
   and the dashboard's Account card moves onto it as well.
-- [ ] 6. Back to review.
+- [x] 6. Back to review.
+
+Second review (owner, 2026-12-06):
+
+- [x] 7. The title is required again and gets a heading `level` (1, 2 or 3, default 2);
+  level 1 is a page heading, large and centered. `auth_card` is gone: the sign-in
+  style pages are a narrow centered box holding a `level={1}` card.
+- [ ] 8. Back to review.
 
 ## Done when
 
@@ -75,8 +85,10 @@ Review feedback (owner, 2026-12-06):
 - 2026-12-06 Card and sidebar are two Board cards, one component each (owner asked
   for both; split by the small-cards rule).
 - 2026-12-06 No `:actions` slot until a page needs one (Claude, for review).
-- 2026-12-06 The sign-in style boxes use `<.card>` too, untitled, with their own large
-  heading; the link-account helper is called `auth_card` (owner, review).
+- 2026-12-06 The sign-in style boxes use `<.card>` too (owner, review).
+- 2026-12-06 Instead of untitled cards, the title takes a heading level; the narrow
+  centered box around a sign-in card is layout, not a card, so there is no
+  `auth_card` (owner, second review).
 
 ## Open questions
 
@@ -91,3 +103,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 3 · client page, client form and settings render their cards through `<.card>`; content is optional, with a test
 - 2026-12-06 · subtask 4 · pull request and guided review; no browser run, the server stays off until the owner asks
 - 2026-12-06 · subtask 5 · `auth_card` on top of `<.card>`, card title optional (with a test); login and dashboard boxes use `<.card>`
+- 2026-12-06 · subtask 7 · card title required again with a heading `level`; `auth_card` removed, sign-in pages use `level={1}` cards; level test replaces the untitled one

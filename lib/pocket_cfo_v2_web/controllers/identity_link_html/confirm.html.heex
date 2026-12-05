@@ -1,34 +1,36 @@
 <Layouts.app flash={@flash} current_scope={@current_scope}>
-  <.auth_card title={"Link #{provider_name(@identity.provider)}?"}>
-    <p class="text-center text-sm text-muted">
-      Link the {provider_name(@identity.provider)} account
-      <span :if={@identity.login} class="font-semibold text-ink">{@identity.login}</span>
-      to <span class="font-semibold text-ink">{@email}</span>? You can then sign in with either.
-    </p>
-    <.form
-      for={%{}}
-      as={:link}
-      action={~p"/auth/link/#{@token}"}
-      id="identity-link-confirm"
-      class="mt-6"
-    >
-      <.button variant="primary" class="w-full" phx-disable-with="Linking...">
-        Link and sign in
-      </.button>
-    </.form>
-    <.form
-      for={%{}}
-      as={:link}
-      action={~p"/auth/link/#{@token}/cancel"}
-      id="identity-link-decline"
-      class="mt-3"
-    >
-      <button
-        type="submit"
-        class="w-full cursor-pointer text-center text-sm text-muted hover:text-ink"
+  <div class="mx-auto mt-6 w-full max-w-[420px] sm:mt-14">
+    <.card title={"Link #{provider_name(@identity.provider)}?"} level={1} class="sm:p-8">
+      <p class="text-center text-sm text-muted">
+        Link the {provider_name(@identity.provider)} account
+        <span :if={@identity.login} class="font-semibold text-ink">{@identity.login}</span>
+        to <span class="font-semibold text-ink">{@email}</span>? You can then sign in with either.
+      </p>
+      <.form
+        for={%{}}
+        as={:link}
+        action={~p"/auth/link/#{@token}"}
+        id="identity-link-confirm"
+        class="mt-6"
       >
-        Cancel, don't link
-      </button>
-    </.form>
-  </.auth_card>
+        <.button variant="primary" class="w-full" phx-disable-with="Linking...">
+          Link and sign in
+        </.button>
+      </.form>
+      <.form
+        for={%{}}
+        as={:link}
+        action={~p"/auth/link/#{@token}/cancel"}
+        id="identity-link-decline"
+        class="mt-3"
+      >
+        <button
+          type="submit"
+          class="w-full cursor-pointer text-center text-sm text-muted hover:text-ink"
+        >
+          Cancel, don't link
+        </button>
+      </.form>
+    </.card>
+  </div>
 </Layouts.app>

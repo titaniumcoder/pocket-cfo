@@ -1,8 +1,10 @@
 <Layouts.app flash={@flash} current_scope={@current_scope}>
-  <.auth_card title="Check your inbox">
-    <p id="identity-link-sent" class="text-center text-sm text-muted">
-      We sent a link to <span class="font-semibold text-ink">{@email}</span>.
-      Open it within 30 minutes to link {provider_name(@identity.provider)} to your account.
-    </p>
-  </.auth_card>
+  <div class="mx-auto mt-6 w-full max-w-[420px] sm:mt-14">
+    <.card title="Check your inbox" level={1} class="sm:p-8">
+      <p id="identity-link-sent" class="text-center text-sm text-muted">
+        We sent a link to <span class="font-semibold text-ink">{@email}</span>.
+        Open it within 30 minutes to link {provider_name(@identity.provider)} to your account.
+      </p>
+    </.card>
+  </div>
 </Layouts.app>

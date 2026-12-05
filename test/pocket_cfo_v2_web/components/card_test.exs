@@ -31,18 +31,23 @@ defmodule PocketCfoV2Web.CardTest do
     html = rendered_to_string(~H|<.card id="invoices" title="Invoices" />|)
 
     assert present?(html, "section#invoices h2")
-    refute present?(html, "section#invoices div")
+    refute present?(html, "section#invoices > div + div")
   end
 
-  test "a card without a title is just the box around its content" do
+  test "the title's heading level is 2 by default and can be set" do
     assigns = %{}
-    html = rendered_to_string(~H|<.card id="box">
-  <h1 id="own">Sign in</h1>
-</.card>|)
 
-    assert present?(html, "section#box #own")
-    refute present?(html, "section#box h2")
-    refute present?(html, "section#box div.mt-4")
+    html =
+      rendered_to_string(~H"""
+      <.card id="section" title="Section">Content</.card>
+      <.card id="inner" title="Inner" level={3}>Content</.card>
+      <.card id="page" title="Sign in" level={1}>Content</.card>
+      """)
+
+    assert present?(html, "section#section h2")
+    assert present?(html, "section#inner h3")
+    assert present?(html, "section#page .text-center > h1")
+    refute present?(html, "section#page h2")
   end
 
   test "a collapsible card starts open by default and keeps the owner's choice" do

@@ -450,6 +450,11 @@ defmodule PocketCfoV2Web.CoreComponents do
   from the keyboard and before LiveView connects, and the owner's choice survives
   re-renders.
 
+  `level` is the title's heading level. Sections of a page use the default, 2 (or 3
+  inside another section), with the small uppercase title. Level 1 is for a page that
+  is a single card, such as sign-in: the title is the page heading, large and
+  centered.
+
   ## Examples
 
       <.card id="client-contact" title="Contact">...</.card>
@@ -459,11 +464,11 @@ defmodule PocketCfoV2Web.CoreComponents do
         ...
       </.card>
 
-  Without a title it is just the box, for a page that brings its own heading (the
-  sign-in style pages). A collapsible card needs a title to click.
+      <.card title="Sign in" level={1}>...</.card>
   """
   attr :id, :string, default: nil
-  attr :title, :string, default: nil
+  attr :title, :string, required: true
+  attr :level, :integer, default: 2, values: [1, 2, 3], doc: "the title's heading level"
   attr :collapsible, :boolean, default: false
   attr :open, :boolean, default: true, doc: "whether a collapsible card starts open"
   attr :class, :any, default: nil, doc: "extra classes for the card itself"
@@ -471,7 +476,7 @@ defmodule PocketCfoV2Web.CoreComponents do
   slot :subtitle, doc: "one line of explanation under the title"
   slot :inner_block, doc: "the content; a card without it shows only its title"
 
-  def card(%{collapsible: true, title: title} = assigns) when is_binary(title) do
+  def card(%{collapsible: true} = assigns) do
     ~H"""
     <details
       id={@id}
@@ -485,10 +490,7 @@ defmodule PocketCfoV2Web.CoreComponents do
         "transition-colors hover:bg-well/50 [&::-webkit-details-marker]:hidden",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       ]}>
-        <div class="min-w-0 flex-1">
-          <h2 class={card_title_class()}>{@title}</h2>
-          <p :if={@subtitle != []} class="mt-1 text-sm text-muted">{render_slot(@subtitle)}</p>
-        </div>
+        <.card_heading title={@title} level={@level} subtitle={@subtitle} class="min-w-0 flex-1" />
         <.icon
           name="hero-chevron-down-micro"
           class="size-4 flex-none text-muted transition-transform duration-200 group-open:rotate-180"
@@ -502,21 +504,35 @@ defmodule PocketCfoV2Web.CoreComponents do
   def card(assigns) do
     ~H"""
     <section id={@id} class={[card_class(), "p-6", @class]} {@rest}>
-      <h2 :if={@title} class={card_title_class()}>{@title}</h2>
-      <p :if={@subtitle != []} class="mt-1 text-sm text-muted">{render_slot(@subtitle)}</p>
-      <div
-        :if={@inner_block != []}
-        class={(@title || @subtitle != []) && "mt-4"}
-      >
+      <.card_heading title={@title} level={@level} subtitle={@subtitle} />
+      <div :if={@inner_block != []} class={if(@level == 1, do: "mt-6", else: "mt-4")}>
         {render_slot(@inner_block)}
       </div>
     </section>
     """
   end
 
+  attr :title, :string, required: true
+  attr :level, :integer, required: true
+  attr :subtitle, :list, required: true
+  attr :class, :any, default: nil
+
+  defp card_heading(assigns) do
+    ~H"""
+    <div class={[@level == 1 && "text-center", @class]}>
+      <.dynamic_tag tag_name={"h#{@level}"} class={card_title_class(@level)}>
+        {@title}
+      </.dynamic_tag>
+      <p :if={@subtitle != []} class="mt-1 text-sm text-muted">{render_slot(@subtitle)}</p>
+    </div>
+    """
+  end
+
   defp card_class, do: "block rounded-panel border border-hairline bg-surface"
 
-  defp card_title_class,
+  defp card_title_class(1), do: "text-[1.625rem] font-bold leading-8 tracking-tight text-ink"
+
+  defp card_title_class(_level),
     do: "text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-muted"
 
   @doc """

@@ -8,19 +8,18 @@ defmodule PocketCfoV2Web.UserLive.Login do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
       <div class="mx-auto mt-6 w-full max-w-[420px] sm:mt-14">
-        <.card class="sm:p-8">
-          <div class="mb-6 text-center">
-            <h1 class="text-[1.625rem] font-bold leading-8 tracking-tight">
-              {if @current_scope, do: "Confirm it's you", else: "Sign in"}
-            </h1>
-            <p class="mt-1 text-sm text-muted">
-              <%= if @current_scope do %>
-                Sign in again to change sensitive account settings.
-              <% else %>
-                Your books, invoices and hours, in one quiet place.
-              <% end %>
-            </p>
-          </div>
+        <.card
+          title={if @current_scope, do: "Confirm it's you", else: "Sign in"}
+          level={1}
+          class="sm:p-8"
+        >
+          <:subtitle>
+            <%= if @current_scope do %>
+              Sign in again to change sensitive account settings.
+            <% else %>
+              Your books, invoices and hours, in one quiet place.
+            <% end %>
+          </:subtitle>
 
           <.button
             id="github-login"

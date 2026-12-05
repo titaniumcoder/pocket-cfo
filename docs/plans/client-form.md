@@ -1,0 +1,82 @@
+# Client form
+
+- **Status**: in progress
+- **Part**: `docs/plans/clients.md` (card 1)
+- **Card**: crd_01M9358QMBW6SRQV7VVVTM1ZZF
+- **Pull request**: (once opened)
+- **Needs**: none
+
+## Goal
+
+The owner enters a client once, with everything an invoice needs about them, and can
+correct it later.
+
+## Approach
+
+- **Table `clients`**, one row per client of a company (tenant = user):
+  `user_id` (NOT NULL, FK, indexed, never cast), `number` (assigned by the app: the
+  company's highest number + 1, starting at 1; unique per company), `legal_name`,
+  `address_line1`, `address_line2`, `postal_code`, `city`, `country_code`,
+  `language` (`de`, `en`, `fr`, `bg`), `payment_terms_days` (≥ 0, default 30),
+  `email` (contact address, later the portal login; citext, unique per company),
+  `billing_email` (optional, may be shared), `tax_id`, `vat_id` (optional),
+  `second_language` (`company`, the default, = use the company's choice; `none`; or a
+  language code). Fields as v1 §4.2, minus what later cards bring (portal access,
+  invoice mail, Toggl id).
+- **Context `PocketCfoV2.Clients`**: `get_client/2`, `create_client/2`,
+  `update_client/3`, `change_client/3`, scope first, filtered in the query.
+- **Stubs** until their parts exist: the country list is a fixed list in code
+  (`PocketCfoV2.Clients.Countries`, REF-2 replaces it); the four invoice languages are a
+  fixed list (REF-1 replaces it).
+- **Screens**: one LiveView `ClientLive.Form` for `/clients/new` and
+  `/clients/:id/edit`, in the existing `live_session :require_authenticated_user`
+  (an owner page: it needs a login). After saving, it stays on the client's edit page
+  with a notice; the client list (card 2) and detail page (card 4) come later, so
+  there is no link to the form yet: QA opens `/clients/new` directly.
+- **Validation** (v1 §7 "Recipients", made a form): required legal name, line 1,
+  postal code, city, country, language, payment terms, contact email; emails are bare
+  addresses; the contact email is unique per company, case-insensitive; payment terms
+  0–365 days; country and languages from the lists.
+
+## Subtasks
+
+Each subtask is one commit on the card's branch; the pull request is squash-merged
+into one commit on `v2`.
+
+- [x] 1. This plan.
+- [ ] 2. `clients` table, `Client` schema and changeset, `Clients` context with
+  scope-first functions; tests for validation, numbering and tenancy.
+- [ ] 3. `ClientLive.Form` for new and edit, routes, country and language lists;
+  LiveView tests including another company's client giving "not found".
+- [ ] 4. Polish after a manual run in the browser; screenshots for the review.
+
+## Done when
+
+- A client is created at `/clients/new` and gets number 1, the next one number 2;
+  numbers are per company.
+- Editing changes the fields but never the number.
+- Every required field missing, a bad email, a duplicate contact email (any case) or
+  negative payment terms is shown on the form and nothing is saved.
+- Another company's client gives "not found" for reading and for editing, in the
+  context and on the page (tenancy tests).
+- `mix precommit` is green.
+
+## Decisions
+
+- 2026-12-05 Contact email unique per company, not across companies: the same person
+  can be a client of several companies (part decision: one account for both).
+  (agent, from the part plan)
+- 2026-12-05 `second_language` stored as one field: `company` (default), `none`, or a
+  language code. (agent)
+- 2026-12-05 Payment terms default to 30 days and are capped at 365. (agent; the owner
+  can change this in review)
+
+## Open questions
+
+- none
+
+## Progress log
+
+One line per commit, newest last.
+
+- 2026-12-05 · subtask 1 · plan written from the part plan and v1 §4.2 and §7

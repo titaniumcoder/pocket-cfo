@@ -26,6 +26,9 @@ defmodule PocketCfoV2.Clients.Client do
   ]
   @optional [:address_line2, :billing_email, :tax_id, :vat_id]
 
+  @primary_key {:id, :binary_id, autogenerate: true}
+  @foreign_key_type :id
+
   schema "clients" do
     field :number, :integer
     field :legal_name, :string

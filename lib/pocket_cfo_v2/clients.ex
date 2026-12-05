@@ -12,12 +12,12 @@ defmodule PocketCfoV2.Clients do
 
   @doc """
   The scope's client with this id, or `nil` (also for another company's client or an
-  id that is not a number).
+  id that is not a UUID).
   """
   def get_client(%Scope{user: %User{id: user_id}}, id) do
-    case Integer.parse(to_string(id)) do
-      {id, ""} -> Repo.get_by(Client, id: id, user_id: user_id)
-      _ -> nil
+    case Ecto.UUID.cast(id) do
+      {:ok, id} -> Repo.get_by(Client, id: id, user_id: user_id)
+      :error -> nil
     end
   end
 

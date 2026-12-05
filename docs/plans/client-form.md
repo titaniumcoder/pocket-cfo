@@ -1,6 +1,6 @@
 # Client form
 
-- **Status**: in review
+- **Status**: in progress
 - **Part**: `docs/plans/clients.md` (card 1)
 - **Card**: crd_01M9358QMBW6SRQV7VVVTM1ZZF
 - **Pull request**: titaniumcoder/pocket-cfo#71
@@ -14,7 +14,8 @@ correct it later.
 ## Approach
 
 - **Table `clients`**, one row per client of a company (tenant = user):
-  `user_id` (NOT NULL, FK, indexed, never cast), `number` (assigned by the app: the
+  `id` (a random UUID, so addresses like `/clients/<id>/edit` reveal nothing about
+  other companies), `user_id` (NOT NULL, FK, indexed, never cast), `number` (assigned by the app: the
   company's highest number + 1, starting at 1; unique per company), `legal_name`,
   `address_line1`, `address_line2`, `postal_code`, `city`, `country_code`,
   `language` (`de`, `en`, `fr`, `bg`), `payment_terms_days` (≥ 0, default 30),
@@ -56,6 +57,8 @@ Review feedback (owner, 2026-12-05):
 - [x] 6. Remove the second-language setting from clients: the company decides it, later.
 - [x] 7. After creating a client, go to the client list (`/clients`, built in card 2).
 - [x] 8. Back to review, with the review server running the branch.
+- [x] 9. Client ids are random UUIDs, not a counter shared by every company; new tables default to UUIDs.
+- [ ] 10. Back to review.
 
 ## Done when
 
@@ -79,6 +82,10 @@ Review feedback (owner, 2026-12-05):
 - 2026-12-05 Payment terms default to 30 days and are capped at 365. (agent; the owner
   can change this in review)
 
+- 2026-12-05 Client ids are random UUIDs (v4) instead of a counting number shared by
+  all companies; the per-company client number stays as the business number. New
+  tables get UUIDs by default (generator setting). (owner, review)
+
 ## Open questions
 
 - none
@@ -95,3 +102,4 @@ One line per commit, newest last.
 - 2026-12-05 · subtask 6 · second-language setting removed from the client table, form and tests
 - 2026-12-05 · subtask 7 · creating a client now goes to /clients, the client list's address
 - 2026-12-05 · subtask 8 · review server on localhost:4000 runs the branch; back to review (153 tests green)
+- 2026-12-05 · subtask 9 · clients use random UUIDs as ids; generators default to UUIDs for new tables

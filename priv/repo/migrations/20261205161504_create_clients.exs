@@ -2,7 +2,8 @@ defmodule PocketCfoV2.Repo.Migrations.CreateClients do
   use Ecto.Migration
 
   def change do
-    create table(:clients) do
+    create table(:clients, primary_key: false) do
+      add :id, :binary_id, primary_key: true
       add :user_id, references(:users, on_delete: :delete_all), null: false
       add :number, :integer, null: false
       add :legal_name, :string, null: false

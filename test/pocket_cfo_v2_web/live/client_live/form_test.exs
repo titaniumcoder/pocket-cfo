@@ -25,7 +25,9 @@ defmodule PocketCfoV2Web.ClientLive.FormTest do
   describe "signed out" do
     test "both pages send you to sign in", %{conn: conn} do
       assert {:error, {:redirect, %{to: "/users/log-in"}}} = live(conn, ~p"/clients/new")
-      assert {:error, {:redirect, %{to: "/users/log-in"}}} = live(conn, ~p"/clients/1/edit")
+
+      assert {:error, {:redirect, %{to: "/users/log-in"}}} =
+               live(conn, ~p"/clients/#{Ecto.UUID.generate()}/edit")
     end
   end
 
@@ -110,7 +112,11 @@ defmodule PocketCfoV2Web.ClientLive.FormTest do
     end
 
     test "an unknown id is not found", %{conn: conn} do
-      assert_raise Ecto.NoResultsError, fn -> live(conn, ~p"/clients/999999/edit") end
+      assert_raise Ecto.NoResultsError, fn ->
+        live(conn, ~p"/clients/#{Ecto.UUID.generate()}/edit")
+      end
+
+      assert_raise Ecto.NoResultsError, fn -> live(conn, ~p"/clients/1/edit") end
       assert_raise Ecto.NoResultsError, fn -> live(conn, ~p"/clients/abc/edit") end
     end
   end

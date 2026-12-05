@@ -142,9 +142,17 @@ defmodule PocketCfoV2.ClientsTest do
       assert Clients.get_client(scope, client.id).legal_name == client.legal_name
     end
 
-    test "an id that is not a number is not found", %{scope: scope} do
+    test "an id that is not a UUID, or an old-style number, is not found", %{scope: scope} do
+      client_fixture(scope)
+      assert Clients.get_client(scope, "1") == nil
       assert Clients.get_client(scope, "1; drop table clients") == nil
       assert Clients.get_client(scope, "abc") == nil
+      assert Clients.get_client(scope, Ecto.UUID.generate()) == nil
+    end
+
+    test "ids are UUIDs, so they say nothing about how many clients exist", %{scope: scope} do
+      client = client_fixture(scope)
+      assert {:ok, _} = Ecto.UUID.cast(client.id)
     end
   end
 end

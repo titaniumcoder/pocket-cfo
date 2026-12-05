@@ -22,7 +22,7 @@ config :pocket_cfo_v2, :scopes,
 
 config :pocket_cfo_v2,
   ecto_repos: [PocketCfoV2.Repo],
-  generators: [timestamp_type: :utc_datetime]
+  generators: [timestamp_type: :utc_datetime, binary_id: true]
 
 # Configure the endpoint
 config :pocket_cfo_v2, PocketCfoV2Web.Endpoint,

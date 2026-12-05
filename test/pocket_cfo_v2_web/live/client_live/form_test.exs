@@ -100,6 +100,11 @@ defmodule PocketCfoV2Web.ClientLive.FormTest do
       assert length(clients_of(scope)) == 1
     end
 
+    test "Cancel goes back to the clients", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, ~p"/clients/new")
+      assert has_element?(lv, ~s|#cancel-client[href="/clients"]|)
+    end
+
     test "the legal name is focused when the form opens", %{conn: conn} do
       {:ok, lv, _html} = live(conn, ~p"/clients/new")
       assert has_element?(lv, "#client_legal_name[phx-mounted*='focus']")
@@ -134,6 +139,12 @@ defmodule PocketCfoV2Web.ClientLive.FormTest do
       updated = Clients.get_client(scope, client.id)
       assert updated.legal_name == "New Name"
       assert updated.number == 2
+    end
+
+    test "Cancel goes back to the client's page", %{conn: conn, scope: scope} do
+      client = client_fixture(scope)
+      {:ok, lv, _html} = live(conn, ~p"/clients/#{client}/edit")
+      assert has_element?(lv, ~s|#cancel-client[href="/clients/#{client.id}"]|)
     end
 
     test "another company's client is not found", %{conn: conn} do

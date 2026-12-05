@@ -1,6 +1,6 @@
 # Client form
 
-- **Status**: approved, waiting for the squash-merge
+- **Status**: done (squash-merged as cbf6f23)
 - **Part**: `docs/plans/clients.md` (card 1)
 - **Card**: crd_01M9358QMBW6SRQV7VVVTM1ZZF
 - **Pull request**: titaniumcoder/pocket-cfo#71
@@ -35,8 +35,7 @@ correct it later.
 - **Screens**: one LiveView `ClientLive.Form` for `/clients/new` and
   `/clients/:id/edit`, in the existing `live_session :require_authenticated_user`
   (an owner page: it needs a login). After creating or editing, it goes to the
-  client's page (`/clients/<id>`: a placeholder `ClientLive.Show` with the name and
-  number, which card 4 replaces); the client list (card 2) and detail page (card 4) come later, so
+  client's page (`/clients/<id>`, card 4); the client list (card 2) and detail page (card 4) come later, so
   there is no link to the form yet: QA opens `/clients/new` directly.
 - **Validation** (v1 §7 "Recipients", made a form): required legal name, line 1,
   postal code, city, country, language, payment terms, contact email; emails are bare

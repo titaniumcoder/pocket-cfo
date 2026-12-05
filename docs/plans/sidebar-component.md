@@ -47,7 +47,7 @@ Each subtask is one commit on the card's branch; the pull request is squash-merg
 into one commit on `v2`.
 
 - [x] 1. This plan; card 13 marked done in the part plan.
-- [ ] 2. `<.sidebar>` with `show_sidebar/2` and `hide_sidebar/2`; component tests.
+- [x] 2. `<.sidebar>` with `show_sidebar/2` and `hide_sidebar/2`; component tests.
 - [ ] 3. The client page's Details sidebar uses it.
 - [ ] 4. Pull request and guided review.
 
@@ -74,3 +74,4 @@ into one commit on `v2`.
 One line per commit, newest last.
 
 - 2026-12-06 · subtask 1 · plan written; card 13 done in the part plan
+- 2026-12-06 · subtask 2 · `<.sidebar>`, `show_sidebar/2` and `hide_sidebar/2` in core components (focus wrap, push and pop focus, Escape on the panel); 4 component tests

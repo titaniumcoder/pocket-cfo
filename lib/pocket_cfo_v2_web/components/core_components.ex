@@ -536,6 +536,63 @@ defmodule PocketCfoV2Web.CoreComponents do
     do: "text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-muted"
 
   @doc """
+  Renders a sidebar that slides in from the right, for details a page keeps out of
+  the way. It starts closed; open it from any element with `show_sidebar/2`.
+
+  While open, focus stays inside it. The close button, a click on the backdrop and
+  Escape close it, and focus goes back to the element that opened it.
+
+  ## Examples
+
+      <.button phx-click={show_sidebar("client-details")} aria-controls="client-details">
+        Details
+      </.button>
+
+      <.sidebar id="client-details" title="Details">...</.sidebar>
+  """
+  attr :id, :string, required: true
+  attr :title, :string, required: true
+  slot :inner_block, required: true
+
+  def sidebar(assigns) do
+    ~H"""
+    <div id={@id} class="relative z-50 hidden">
+      <div
+        id={"#{@id}-backdrop"}
+        class="fixed inset-0 bg-ink/20 backdrop-blur-[1px]"
+        phx-click={hide_sidebar(@id)}
+        aria-hidden="true"
+      />
+      <.focus_wrap
+        id={"#{@id}-panel"}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={"#{@id}-title"}
+        phx-keydown={hide_sidebar(@id)}
+        phx-key="Escape"
+        class="fixed inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-hairline bg-surface shadow-xl"
+      >
+        <div id={"#{@id}-content"} class="flex min-h-0 flex-1 flex-col">
+          <div class="flex items-center justify-between border-b border-hairline px-6 py-4">
+            <h2 id={"#{@id}-title"} class="font-semibold text-ink">{@title}</h2>
+            <button
+              id={"#{@id}-close"}
+              type="button"
+              phx-click={hide_sidebar(@id)}
+              class="rounded-field p-1.5 text-muted transition hover:bg-well hover:text-ink"
+              aria-label={"Close #{String.downcase(@title)}"}
+            >
+              <.icon name="hero-x-mark" class="size-5" />
+            </button>
+          </div>
+          <div class="flex-1 overflow-y-auto px-6 py-6 text-sm">{render_slot(@inner_block)}</div>
+        </div>
+      </.focus_wrap>
+    </div>
+    """
+  end
+
+  @doc """
   Renders a table with generic styling.
 
   ## Examples
@@ -673,6 +730,50 @@ defmodule PocketCfoV2Web.CoreComponents do
         {"transition-all ease-in duration-200", "opacity-100 translate-y-0 sm:scale-100",
          "opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"}
     )
+  end
+
+  @doc """
+  Opens the `<.sidebar>` with the given id: it slides in, the page behind stops
+  scrolling, and focus moves into it. The element focused before is remembered, so
+  `hide_sidebar/2` can give focus back.
+  """
+  def show_sidebar(js \\ %JS{}, id) when is_binary(id) do
+    js
+    |> JS.push_focus()
+    |> JS.show(to: "##{id}")
+    |> JS.show(
+      to: "##{id}-backdrop",
+      transition: {"transition-opacity ease-out duration-200", "opacity-0", "opacity-100"}
+    )
+    |> JS.show(
+      to: "##{id}-panel",
+      time: 200,
+      transition:
+        {"transition-transform ease-out duration-200", "translate-x-full", "translate-x-0"}
+    )
+    |> JS.add_class("overflow-hidden", to: "body")
+    |> JS.focus_first(to: "##{id}-content")
+  end
+
+  @doc """
+  Closes the `<.sidebar>` with the given id and gives focus back to the element that
+  opened it.
+  """
+  def hide_sidebar(js \\ %JS{}, id) when is_binary(id) do
+    js
+    |> JS.hide(
+      to: "##{id}-backdrop",
+      transition: {"transition-opacity ease-in duration-150", "opacity-100", "opacity-0"}
+    )
+    |> JS.hide(
+      to: "##{id}-panel",
+      time: 150,
+      transition:
+        {"transition-transform ease-in duration-150", "translate-x-0", "translate-x-full"}
+    )
+    |> JS.hide(to: "##{id}", transition: {"duration-150", "", ""}, time: 150)
+    |> JS.remove_class("overflow-hidden", to: "body")
+    |> JS.pop_focus()
   end
 
   @doc """

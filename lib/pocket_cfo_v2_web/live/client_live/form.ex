@@ -179,9 +179,7 @@ defmodule PocketCfoV2Web.ClientLive.Form do
 
   defp preselect_language(params, _target), do: params
 
-  # The client page comes with its own card; until then this address has no page, so it
-  # is a plain string rather than a verified ~p route.
-  defp client_path(client), do: "/clients/#{client.id}"
+  defp client_path(client), do: ~p"/clients/#{client}"
 
   defp assign_form(socket, changeset), do: assign(socket, :form, to_form(changeset))
 

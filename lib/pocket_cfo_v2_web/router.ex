@@ -81,6 +81,7 @@ defmodule PocketCfoV2Web.Router do
       # The company's own clients: owner pages, so they need a login.
       live "/clients/new", ClientLive.Form, :new
       live "/clients/:id/edit", ClientLive.Form, :edit
+      live "/clients/:id", ClientLive.Show, :show
     end
   end
 

@@ -1,6 +1,6 @@
 # Client form
 
-- **Status**: in progress (third review)
+- **Status**: in progress (fourth review)
 - **Part**: `docs/plans/clients.md` (card 1)
 - **Card**: crd_01M9358QMBW6SRQV7VVVTM1ZZF
 - **Pull request**: titaniumcoder/pocket-cfo#71
@@ -35,8 +35,8 @@ correct it later.
 - **Screens**: one LiveView `ClientLive.Form` for `/clients/new` and
   `/clients/:id/edit`, in the existing `live_session :require_authenticated_user`
   (an owner page: it needs a login). After creating or editing, it goes to the
-  client's page (`/clients/<id>`, which card 4 builds; until then that address has no
-  page); the client list (card 2) and detail page (card 4) come later, so
+  client's page (`/clients/<id>`: a placeholder `ClientLive.Show` with the name and
+  number, which card 4 replaces); the client list (card 2) and detail page (card 4) come later, so
   there is no link to the form yet: QA opens `/clients/new` directly.
 - **Validation** (v1 §7 "Recipients", made a form): required legal name, line 1,
   postal code, city, country, language, payment terms, contact email; emails are bare
@@ -74,7 +74,12 @@ Second review (owner, 2026-12-05):
 Third review (owner, 2026-12-05):
 
 - [x] 15. After creating or editing, go to the client's page (`/clients/<id>`, card 4, no page yet); the schema comment on the second-language switch removed; the part plan's second-language line corrected.
-- [ ] 16. Back to review.
+- [x] 16. Back to review.
+
+Fourth review (owner, 2026-12-05):
+
+- [x] 17. A placeholder client page at `/clients/:id` (name and number, scoped, not found for another company) so the form links to it with a verified `~p` route.
+- [ ] 18. Back to review.
 
 ## Done when
 
@@ -134,3 +139,5 @@ One line per commit, newest last.
 - 2026-12-05 · subtasks 12–13 · email uniqueness kept per company (owner, no code change); countries from CLDR with names per language and a preselected invoice language
 - 2026-12-05 · subtask 14 · back to review as a guided review of the whole PR
 - 2026-12-05 · subtask 15 · saving goes to /clients/<id>; schema comment removed; part plan's second-language line fixed
+- 2026-12-05 · subtask 16 · back to review with the changes since the last review
+- 2026-12-05 · subtask 17 · placeholder ClientLive.Show at /clients/:id with tenancy tests; the form links to it with ~p

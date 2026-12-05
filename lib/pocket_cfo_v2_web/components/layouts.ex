@@ -247,8 +247,8 @@ defmodule PocketCfoV2Web.Layouts do
       <path d="M128 82 H186 V122 H128 a20 20 0 0 1 0 -40 Z" fill="#174ea6" />
       <circle cx="140" cy="102" r="9" fill="#ffffff" />
       <rect x="40" y="70" width="26" height="74" rx="5" fill="#3f4652" />
-      <path d="M76 75 a5 5 0 0 1 5 -5 h16 a5 5 0 0 1 5 5 V96 H76 Z" fill="#d8706a" />
-      <path d="M76 99 H102 V139 a5 5 0 0 1 -5 5 h-16 a5 5 0 0 1 -5 -5 Z" fill="#2c9a52" />
+      <path d="M76 75 a5 5 0 0 1 5 -5 h16 a5 5 0 0 1 5 5 V96 H76 Z" fill="#e8908a" />
+      <path d="M76 99 H102 V139 a5 5 0 0 1 -5 5 h-16 a5 5 0 0 1 -5 -5 Z" fill="#5cc97f" />
     </svg>
     """
   end

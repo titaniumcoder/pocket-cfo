@@ -27,59 +27,88 @@ defmodule PocketCfoV2Web.ClientLive.Show do
           </:actions>
         </.header>
 
-        <section id="client-address" class={panel()}>
-          <h2 class={panel_title()}>Address</h2>
-          <address class="mt-3 text-sm not-italic leading-6">
-            <div>{@client.address_line1}</div>
-            <div :if={present?(@client.address_line2)}>{@client.address_line2}</div>
-            <div>{@client.postal_code} {@client.city}</div>
-            <div id="client-country">{Countries.name(@client.country_code)}</div>
-          </address>
-        </section>
-
         <section id="client-contact" class={panel()}>
           <h2 class={panel_title()}>Contact</h2>
-          <dl class={details()}>
-            <dt class="text-muted">Contact email</dt>
-            <dd id="client-email">
-              <a href={"mailto:#{@client.email}"} class="hover:underline">{@client.email}</a>
-            </dd>
-            <dt class="text-muted">Billing email</dt>
-            <dd id="client-billing-email">
-              <%= if present?(@client.billing_email) do %>
-                <a href={"mailto:#{@client.billing_email}"} class="hover:underline">
-                  {@client.billing_email}
-                </a>
-              <% else %>
-                <span class="text-muted">same as contact email</span>
-              <% end %>
-            </dd>
+          <dl class={columns()}>
+            <div>
+              <dt class="text-muted">Contact email</dt>
+              <dd id="client-email" class="mt-0.5 truncate">
+                <a href={"mailto:#{@client.email}"} class="hover:underline">{@client.email}</a>
+              </dd>
+            </div>
+            <div>
+              <dt class="text-muted">Billing email</dt>
+              <dd id="client-billing-email" class="mt-0.5 truncate">
+                <%= if present?(@client.billing_email) do %>
+                  <a href={"mailto:#{@client.billing_email}"} class="hover:underline">
+                    {@client.billing_email}
+                  </a>
+                <% else %>
+                  <span class="text-muted">same as contact email</span>
+                <% end %>
+              </dd>
+            </div>
           </dl>
         </section>
 
         <section id="client-invoicing" class={panel()}>
           <h2 class={panel_title()}>Invoicing</h2>
-          <dl class={details()}>
-            <dt class="text-muted">Invoice language</dt>
-            <dd id="client-language">{Languages.name(@client.language)}</dd>
-            <dt class="text-muted">Second language</dt>
-            <dd id="client-second-language">
-              {if @client.print_second_language,
-                do: "printed when the company has one",
-                else: "not printed"}
-            </dd>
-            <dt class="text-muted">Payment terms</dt>
-            <dd id="client-payment-terms">{payment_terms(@client.payment_terms_days)}</dd>
-            <dt class="text-muted">Tax ID</dt>
-            <dd id="client-tax-id" class={!present?(@client.tax_id) && "text-muted"}>
-              {optional(@client.tax_id)}
-            </dd>
-            <dt class="text-muted">VAT ID</dt>
-            <dd id="client-vat-id" class={!present?(@client.vat_id) && "text-muted"}>
-              {optional(@client.vat_id)}
-            </dd>
+          <dl class={columns()}>
+            <div>
+              <dt class="text-muted">Invoice language</dt>
+              <dd id="client-language" class="mt-0.5">{Languages.name(@client.language)}</dd>
+            </div>
+            <div>
+              <dt class="text-muted">Payment terms</dt>
+              <dd id="client-payment-terms" class="mt-0.5">
+                {payment_terms(@client.payment_terms_days)}
+              </dd>
+            </div>
+            <div class="sm:col-span-2">
+              <dt class="text-muted">Our own language</dt>
+              <dd id="client-own-language" class="mt-0.5">
+                {if @client.print_second_language, do: "printed additionally", else: "not printed"}
+              </dd>
+            </div>
           </dl>
         </section>
+
+        <details id="client-address" class={["group", shell()]}>
+          <summary class={summary()}>
+            <span class={panel_title()}>Address</span>
+            <span class="truncate text-sm text-muted group-open:hidden">
+              {@client.city}, {Countries.name(@client.country_code)}
+            </span>
+            <.icon name="hero-chevron-down-micro" class={chevron()} />
+          </summary>
+          <address class="mt-3 px-6 pb-6 text-sm not-italic leading-6">
+            <div>{@client.address_line1}</div>
+            <div :if={present?(@client.address_line2)}>{@client.address_line2}</div>
+            <div>{@client.postal_code} {@client.city}</div>
+            <div id="client-country">{Countries.name(@client.country_code)}</div>
+          </address>
+        </details>
+
+        <details id="client-tax-ids" class={["group", shell()]}>
+          <summary class={summary()}>
+            <span class={panel_title()}>Tax IDs</span>
+            <.icon name="hero-chevron-down-micro" class={chevron()} />
+          </summary>
+          <dl class={[columns(), "px-6 pb-6"]}>
+            <div>
+              <dt class="text-muted">Tax ID</dt>
+              <dd id="client-tax-id" class={["mt-0.5", !present?(@client.tax_id) && "text-muted"]}>
+                {optional(@client.tax_id)}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-muted">VAT ID</dt>
+              <dd id="client-vat-id" class={["mt-0.5", !present?(@client.vat_id) && "text-muted"]}>
+                {optional(@client.vat_id)}
+              </dd>
+            </div>
+          </dl>
+        </details>
 
         <section id="client-invoices" class={panel()}>
           <h2 class={panel_title()}>Invoices</h2>
@@ -101,12 +130,22 @@ defmodule PocketCfoV2Web.ClientLive.Show do
   defp back_link,
     do: "-mb-4 inline-flex items-center gap-1 text-sm text-muted transition hover:text-ink"
 
-  defp panel, do: "rounded-panel border border-hairline bg-surface p-6"
+  defp shell, do: "rounded-panel border border-hairline bg-surface"
+
+  defp panel, do: [shell(), "p-6"]
 
   defp panel_title,
     do: "text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-muted"
 
-  defp details, do: "mt-3 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm"
+  defp columns, do: "mt-3 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2"
+
+  defp summary,
+    do:
+      "flex cursor-pointer list-none items-center gap-3 rounded-panel p-6 group-open:pb-0 " <>
+        "transition hover:bg-well/50 [&::-webkit-details-marker]:hidden"
+
+  defp chevron,
+    do: "ml-auto size-4 flex-none text-muted transition-transform group-open:rotate-180"
 
   defp present?(value), do: value not in [nil, ""]
 

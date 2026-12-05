@@ -96,7 +96,7 @@ defmodule PocketCfoV2Web.ClientLive.Form do
             <.input
               field={@form[:print_second_language]}
               type="checkbox"
-              label="Print the company's second language on invoices"
+              label="Print our own language additionally"
             />
           </section>
 

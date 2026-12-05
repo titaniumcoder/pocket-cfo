@@ -1,6 +1,6 @@
 # Client detail page
 
-- **Status**: in progress (review feedback)
+- **Status**: in progress (second review)
 - **Part**: `docs/plans/clients.md` (card 4)
 - **Card**: crd_01M9358WBYQ1N451NWTC6C5PYR
 - **Pull request**: titaniumcoder/pocket-cfo#72
@@ -16,13 +16,14 @@ place where their invoices will appear.
 
 - **Screen**: `ClientLive.Show` at `/clients/:id` replaces the placeholder from card 1,
   in the existing `live_session :require_authenticated_user` (an owner page).
-- **Content**: header with the legal name, "Client <number>" and an Edit button
-  (`/clients/:id/edit`); then panels in the form's style:
-  - **Address**: lines 1 and 2, postal code and city, country name (English, from
-    `Countries`).
-  - **Contact**: contact email; billing email, or "same as contact email".
-  - **Invoicing**: invoice language name, payment terms in days, whether the
-    company's second language prints, tax id and VAT id (or "none").
+- **Content** (order from the owner's review): header with the legal name,
+  "Client <number>" and an Edit button (`/clients/:id/edit`); then
+  - **Contact**, open, two columns: contact email; billing email, or "same as contact
+    email".
+  - **Invoicing**, open, two columns: invoice language, payment terms, and "Our own
+    language: printed additionally / not printed".
+  - **Address**, collapsed by default (city and country shown while closed).
+  - **Tax IDs**, collapsed by default: tax id and VAT id side by side (or "none").
   - **Invoices**: an empty card reading "Invoices" (part rule: no invoice data, not
     even dummy data).
 - **Data**: `Clients.get_client/2`, scope first; another company's client or an
@@ -47,7 +48,12 @@ into one commit on `v2`.
 Review feedback (owner, 2026-12-05):
 
 - [x] 4. A placeholder client list at `/clients` with New client, "Clients" in the top navigation, a back link on the client page and Cancel on the form.
-- [ ] 5. Back to review.
+- [x] 5. Back to review.
+
+Second review (owner, 2026-12-05):
+
+- [x] 6. Contact first in two columns; address and tax ids as collapsed cards, tax and VAT id side by side; "our own language" wording on the page and the form.
+- [ ] 7. Back to review.
 
 ## Done when
 
@@ -60,6 +66,8 @@ Review feedback (owner, 2026-12-05):
 
 ## Decisions
 
+- 2026-12-05 The company is "us": the switch reads "Print our own language
+  additionally" on the form and "Our own language" on the page. (owner, second review)
 - 2026-12-05 A placeholder list at `/clients` so links and navigation are real routes;
   card 2 replaces it with the table. (owner, review)
 - 2026-12-05 Built before the client list, at the owner's request; reached after
@@ -77,3 +85,5 @@ One line per commit, newest last.
 - 2026-12-05 · subtask 2 · ClientLive.Show shows address, contact, invoicing and an empty Invoices card with Edit; 7 LiveView tests incl. tenancy; card 1's plan marked done
 - 2026-12-05 · subtask 3 · PR #72 opened, review server on localhost:4000; screenshots skipped because the browser tab froze while memory was low, LiveView tests cover the page
 - 2026-12-05 · subtask 4 · placeholder ClientLive.Index at /clients, Clients in the top navigation, back link on the client page, Cancel on the form; 6 new tests
+- 2026-12-05 · subtask 5 · back to review with the list placeholder and navigation
+- 2026-12-05 · subtask 6 · contact first, address and tax ids collapsible, own-language wording; order test added

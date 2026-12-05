@@ -124,6 +124,10 @@ graph TD
   second language; the company names that language later. After creating or editing a
   client, the form goes to the client's page, `/clients/<id>` (card 4) (owner, reviews
   of #71).
+- 2026-12-05 For later, when the company's own language exists (CFG-1, REF-1): if a
+  client's invoice language already is the company's own language, "print our own
+  language additionally" has nothing to add; the effective-language rule must skip it
+  and the form should say so (owner).
 - 2026-12-05 New cards are kept here and on the Board, not added to V2-SPEC.md, which
   is not a living document (owner).
 
@@ -148,3 +152,4 @@ One line per change, newest last.
 - 2026-12-05 · card 4 · Client detail page started, before the list (owner); card 1 done
 - 2026-12-05 · card 4 · Client detail page in review as PR #72
 - 2026-12-05 · card 4 · review: placeholder client list at /clients and navigation; card 2 replaces the list
+- 2026-12-05 · card 4 · second review: contact first, collapsible address and tax ids, own-language wording; note for CFG-1/REF-1 recorded

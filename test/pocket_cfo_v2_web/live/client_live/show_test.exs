@@ -37,7 +37,7 @@ defmodule PocketCfoV2Web.ClientLive.ShowTest do
       assert has_element?(lv, "#client-email", client.email)
       assert has_element?(lv, "#client-billing-email", "ap@globex.example")
       assert has_element?(lv, "#client-language", "French")
-      assert has_element?(lv, "#client-second-language", "not printed")
+      assert has_element?(lv, "#client-own-language", "not printed")
       assert has_element?(lv, "#client-payment-terms", "21 days")
       assert has_element?(lv, "#client-tax-id", "CHE-123.456.789")
       assert has_element?(lv, "#client-vat-id", "CHE123456789MWST")
@@ -51,7 +51,21 @@ defmodule PocketCfoV2Web.ClientLive.ShowTest do
       assert has_element?(lv, "#client-tax-id", "none")
       assert has_element?(lv, "#client-vat-id", "none")
       assert has_element?(lv, "#client-payment-terms", "due on receipt")
-      assert has_element?(lv, "#client-second-language", "printed when the company has one")
+      assert has_element?(lv, "#client-own-language", "printed additionally")
+    end
+
+    test "contact comes first; address and tax ids start closed", %{conn: conn, scope: scope} do
+      {:ok, lv, html} = live(conn, ~p"/clients/#{client_fixture(scope)}")
+
+      ids =
+        html
+        |> LazyHTML.from_document()
+        |> LazyHTML.query("#client-contact, #client-invoicing, #client-address, #client-tax-ids")
+        |> LazyHTML.attribute("id")
+
+      assert ids == ["client-contact", "client-invoicing", "client-address", "client-tax-ids"]
+      assert has_element?(lv, "details#client-address:not([open])")
+      assert has_element?(lv, "details#client-tax-ids:not([open])")
     end
 
     test "has an empty Invoices card", %{conn: conn, scope: scope} do

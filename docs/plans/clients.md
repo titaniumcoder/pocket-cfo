@@ -9,50 +9,64 @@ This is the living plan for the whole clients part. Each card below gets its own
 changes column, this file is updated in the same commit: its status in the table, its
 box in the graph, and a line in the progress log.
 
+Cards are kept small: one screen or one rule each.
+
 ## Goal
 
-The owner keeps their clients in the app. A client can sign in with their own account
-and see every company that invoices them. Invoices, and everything else outside
-clients, are only placeholders for now.
+The owner keeps their clients in the app. A client signs in with a magic link to the
+email the owner keeps for them, sees their own portal, and can link their own account
+so that one login reaches every company that invoices them. Invoices, and everything
+else outside clients, are only placeholders for now.
 
 ## Scope
 
-- **In**: entering clients (v1 §4.2 fields), archiving them, a page per client, the
-  tax regime per client, a clients panel on the dashboard, client logins (invite,
-  invoices-from-others page, unlink), and the portal link.
-- **Placeholder**: wherever invoices will go, a panel reading "Invoices". There is no
-  invoice data, not even dummy data.
-- **Later**: the client's invoice mail (CLI-3), once invoices are sent.
-- **Stubbed inside the cards**: countries and EU membership (REF-2), languages
-  (REF-1) and the company profile (CFG-1), as fixed lists or minimal fields until
-  those parts are built.
+- **In**: the client form, the list, archiving, a page per client, a clients panel on
+  the dashboard, client sign-in by magic link, the client portal, linking an own
+  account, the invoices-from-others page, unlinking, portal access on or off.
+- **Placeholder**: wherever invoices will go, an empty card reading "Invoices". There
+  is no invoice data, not even dummy data.
+- **Blocked**: the tax regime per client needs tax regimes and their note templates
+  (REF-3), which this part does not build. The card stays in the backlog.
+- **Much later**: the client's invoice mail.
+- **Stubbed inside the cards**: countries (REF-2), languages (REF-1) and the company
+  profile (CFG-1), as fixed lists or minimal fields until those parts are built.
 
 ## Graph
 
-An arrow means "needs this first".
+An arrow means "needs this first". Dashed: blocked or much later.
 
 ```mermaid
 graph TD
-  C1["1 · Client list and form (CLI-1)"]
-  AR["2 · Archive and delete"]
-  D["3 · Client detail page"]
-  T["4 · Tax regime per client (CLI-2)"]
+  F["1 · Client form"]
+  L["2 · Client list"]
+  AR["3 · Archive and delete"]
+  D["4 · Client detail page"]
   DB["5 · Clients dashboard panel"]
-  INV["6 · Invite client to log in"]
-  O["7 · Invoices from others page"]
-  U["8 · Unlink a client login"]
-  P["9 · Portal link (CLI-4)"]
-  M["Client invoice mail (CLI-3), later"]
+  ML["6 · Client login by magic link"]
+  PP["7 · Client portal page"]
+  LA["8 · Link own account in portal"]
+  O["9 · Invoices from others page"]
+  U["10 · Unlink a client login"]
+  PA["11 · Portal access on/off"]
+  T["Tax regime per client (blocked)"]
+  R3["Tax regimes and note templates (REF-3), not in this part"]
+  M["Client invoice mail (much later)"]
 
-  C1 --> AR
-  C1 --> D
-  C1 --> DB
-  D --> T
-  D --> INV
-  INV --> O
-  O --> U
-  D --> P
+  F --> L
+  L --> AR
+  F --> D
+  F --> DB
+  F --> ML
+  ML --> PP
+  PP --> LA
+  LA --> O
+  LA --> U
+  PP --> PA
+  D -.-> T
+  R3 -.-> T
   D -.-> M
+  style T stroke-dasharray: 5 5
+  style R3 stroke-dasharray: 5 5
   style M stroke-dasharray: 5 5
 ```
 
@@ -60,37 +74,49 @@ graph TD
 
 | # | Card | Status | Needs | What it covers |
 |---|---|---|---|---|
-| 1 | Client list and form (CLI-1) | backlog | — | create, edit and list clients with v1 §4.2 fields; app-assigned number; contact email unique per company; tenancy test |
-| 2 | Archive and delete | backlog | 1 | archive, restore, delete; archived ones behind a filter; any client can be deleted until real invoices exist |
-| 3 | Client detail page | backlog | 1 | the record, Edit, the "Invoices" panel; the later panels land here |
-| 4 | Tax regime per client (CLI-2) | backlog | 3 | v1 §6 resolver as a pure function, shown with the refusal reason |
-| 5 | Clients dashboard panel | backlog | 1 | client count, recently changed clients, New client, the "Invoices" panel |
-| 6 | Invite client to log in | backlog | 3 | the owner invites a contact email; the person confirms by mailed link; their account (new or existing) is linked to that client |
-| 7 | Invoices from others page | backlog | 6 | a signed-in person sees every company that bills them, each with the "Invoices" panel |
-| 8 | Unlink a client login | backlog | 7 | the client disconnects or the owner revokes; access ends at once |
-| 9 | Portal link (CLI-4) | backlog | 3 | turn a client's link on or off and rotate it; a dummy portal page with the client's name and the "Invoices" panel |
-| — | Client invoice mail (CLI-3) | later | 3 | per-client subject, body, Cc, attach-timesheet |
+| 1 | Client form | backlog | — | create and edit one client with v1 §4.2 fields; app-assigned number; contact email unique per company; validation; tenancy test |
+| 2 | Client list | backlog | 1 | the company's clients in a table, each opening its page; empty state; tenancy test |
+| 3 | Archive and delete | backlog | 2 | archive, restore, delete; archived ones behind a filter; any client can be deleted until real invoices exist |
+| 4 | Client detail page | backlog | 1 | the record, Edit, the empty "Invoices" card; later panels land here |
+| 5 | Clients dashboard panel | backlog | 1 | client count, recently changed clients, New client, the empty "Invoices" card |
+| 6 | Client login by magic link | backlog | 1 | a client asks for a magic link with the contact email the owner entered and lands on their portal; no invite step |
+| 7 | Client portal page | backlog | 6 | the client's own page at one company: the details the owner keeps about them, read only, and the empty "Invoices" card |
+| 8 | Link own account in portal | backlog | 7 | from the portal the client links their own account, confirmed by mailed link, never automatic |
+| 9 | Invoices from others page | backlog | 8 | an account linked to several clients sees every company that bills it, each with the empty "Invoices" card |
+| 10 | Unlink a client login | backlog | 8 | the client unlinks, or the owner revokes; access ends at once |
+| 11 | Portal access on/off | backlog | 7 | the owner turns a client's portal on or off |
+| — | Tax regime per client | blocked | 4, REF-3 | v1 §6 resolver shown on the client page |
+| — | Client invoice mail | much later | 4 | per-client subject, body, Cc |
 
 ## Decisions
 
 - 2026-12-05 One account for owners and clients: a person who runs their own company
   sees, on the same login, the companies that invoice them. This differs from
   V2-SPEC POR-2, which recommended a separate client login (owner).
-- 2026-12-05 Linking a login to a client is always confirmed by the person through a
-  mailed link, never automatic (owner, earlier rule for ACC-2).
-- 2026-12-05 Invoices are a panel reading "Invoices" everywhere in this part; no
+- 2026-12-05 A client signs in with a magic link to the contact email the owner
+  entered; there is no invite step (owner).
+- 2026-12-05 Linking an own account happens in the portal and is confirmed by the
+  person through a mailed link, never automatic (owner).
+- 2026-12-05 Invoices are an empty card reading "Invoices" everywhere in this part; no
   dummy invoice data (owner).
-- 2026-12-05 The portal link stays in this round; the client's invoice mail moves to
-  later (owner).
+- 2026-12-05 The tax regime per client stays in the backlog, blocked on tax regimes
+  and their note templates (owner).
+- 2026-12-05 The client's invoice mail is much later (owner).
+- 2026-12-05 Tasks stay small: the client form and the client list are two cards
+  (owner).
 - 2026-12-05 New cards are kept here and on the Board, not added to V2-SPEC.md, which
   is not a living document (owner).
 
 ## Open questions
 
-- none
+- Is a magic-link sign-in its own client session (reaching only that client's portal)
+  until the person links an own account? — asked in the Inbox: "v2 clients backlog"
+- Does portal access need a link that works without signing in, or is the magic link
+  enough? — asked in the Inbox: "v2 clients backlog"
 
 ## Progress log
 
 One line per change, newest last.
 
 - 2026-12-05 · plan · backlog of nine cards and the graph written from the Inbox thread
+- 2026-12-05 · plan · owner's review: form and list split, magic-link sign-in replaces the invite, portal page and linking an own account added, tax regime blocked, invoice mail much later

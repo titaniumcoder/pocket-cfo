@@ -1,6 +1,6 @@
 # Portal invitation
 
-- **Status**: in review
+- **Status**: in progress
 - **Part**: `docs/plans/clients.md` (card 6)
 - **Card**: crd_01M93B5JCX2REM9D6QTGDTFWRT
 - **Pull request**: titaniumcoder/pocket-cfo#80
@@ -23,18 +23,18 @@ portal on. Inviting again sends a new mail.
   state ("Off" or "Invited on <date>") and "Invite to portal" / "Invite again".
 - **Client list**: a Portal column showing the state, with the same button per row.
 - **Mail**: `Clients.ClientNotifier` sends the invitation to the contact email in the
-  owner's name (replies go to the owner), with a magic link valid for 7 days. Inviting
+  owner's name (replies go to the owner), with a magic link valid for 14 days. Inviting
   again replaces the earlier link. If the mail fails, the portal stays on and the owner
   sees "could not be sent, try again".
 - **Tokens**: a `client_tokens` table like `users_tokens`: the invitation token is
-  stored hashed; signing in marks it used, and it keeps working for 5 more minutes
-  (a double click, a lost cookie), then no longer (owner, review). The session token
-  lives 14 days. A token only works
+  stored hashed and signs the client in as often as they open it for 14 days after it
+  was sent, also after signing out (owner, review). The session token lives 14 days.
+  A token only works
   while the portal is on, the client is not archived and (for the invitation) the
   contact email is still the one it was sent to. The functions sit in a new
   `PocketCfoV2.Portal` context: they work from a token, not from an owner's scope.
 - **Sign-in**: `/portal/log-in/:token` shows whose portal opens; its button (a POST,
-  so mail scanners that prefetch links cannot use the link up) starts a client-only session
+  so mail scanners that prefetch links start no session) starts a client-only session
   (its own session key, next to an owner's session if there is one) and goes to
   `/portal`, a placeholder page with the client's name and Sign out; card 8 replaces
   it. Portal pages send `x-robots-tag: noindex`.
@@ -63,6 +63,12 @@ Review feedback (owner, 2026-12-06):
   on the sign-in button still signs in.
 - [x] 9. Back to review.
 
+Review feedback (owner, 2026-12-06):
+
+- [x] 10. The link signs in as often as it is opened for 14 days after it was sent, also
+  after signing out; this replaces the 5 minutes of subtask 8.
+- [ ] 11. Back to review, with the full guided review.
+
 ## Done when
 
 - Inviting sets the portal on and sends one mail to the contact email; another
@@ -79,10 +85,11 @@ Review feedback (owner, 2026-12-06):
 - 2026-12-06 The invitation link already signs the client in, onto a placeholder portal
   page; card 7 only adds asking for a new link (owner, Inbox thread "Portal
   invitation").
-- 2026-12-06 The invitation link lives 7 days and is used once; a client session
-  lives 14 days, like an owner's (Claude).
-- 2026-12-06 A used invitation link keeps working for 5 minutes after the first sign-in,
-  for any browser, then it is used up (owner, review).
+- 2026-12-06 A client session lives 14 days, like an owner's (Claude).
+- 2026-12-06 The invitation link signs the client in as often as they open it, also
+  after signing out, for 14 days after it was sent; never longer. A new invitation, a
+  changed contact email or archiving still end it. This replaces "7 days, used once"
+  (Claude) and "5 minutes after the first sign-in" (owner, review), both earlier today.
 
 ## Open questions
 
@@ -103,3 +110,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 7 · pull request titaniumcoder/pocket-cfo#80 and guided review; flow checked by hand on localhost:4000, which runs from this branch
 - 2026-12-06 · subtask 8 · `client_tokens.used_at` (in the unmerged migration; dev and test rebuilt): signing in marks the link used, it keeps working 5 minutes; invalid page and mail wording follow; 2 new tests, 2 changed
 - 2026-12-06 · subtask 9 · back to review; double click checked on localhost:4000 (two sign-ins with one link)
+- 2026-12-06 · subtask 10 · the link is valid for 14 days and reusable, also after signing out; `used_at` taken out of the unmerged migration again (dev and test rebuilt), `use_invite_token/1` gone, the POST signs in through `get_client_by_invite_token/1`; mail and invalid page wording follow

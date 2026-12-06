@@ -10,7 +10,7 @@ defmodule PocketCfoV2Web.PortalSessionController do
   plug :put_view, PocketCfoV2Web.PortalHTML
 
   # GET /portal/log-in/:token: show whose portal opens; the POST signs in, so mail
-  # scanners that prefetch links cannot use up the link.
+  # scanners that prefetch links do not start sessions.
   def new(conn, %{"token" => token}) do
     case Portal.get_client_by_invite_token(token) do
       nil -> invalid(conn)
@@ -20,9 +20,9 @@ defmodule PocketCfoV2Web.PortalSessionController do
 
   # POST /portal/log-in/:token
   def create(conn, %{"token" => token}) do
-    case Portal.use_invite_token(token) do
-      {:ok, client} -> ClientAuth.log_in_client(conn, client)
-      :error -> invalid(conn)
+    case Portal.get_client_by_invite_token(token) do
+      nil -> invalid(conn)
+      client -> ClientAuth.log_in_client(conn, client)
     end
   end
 

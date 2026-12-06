@@ -59,19 +59,21 @@ defmodule PocketCfoV2Web.PortalSessionControllerTest do
       assert get_resp_header(conn, "x-robots-tag") == ["noindex"]
     end
 
-    test "a double click signs in; 5 minutes later the link is used up", %{
+    test "the link signs in again, also after signing out, for 14 days", %{
       conn: conn,
       client: client,
       token: token
     } do
-      assert redirected_to(post(conn, ~p"/portal/log-in/#{token}")) == ~p"/portal"
+      conn = post(conn, ~p"/portal/log-in/#{token}")
+      conn = delete(recycle(conn), ~p"/portal/log-out")
+      refute get_session(conn, :client_token)
 
-      conn = post(build_conn(), ~p"/portal/log-in/#{token}")
+      conn = post(recycle(conn), ~p"/portal/log-in/#{token}")
       assert redirected_to(conn) == ~p"/portal"
       assert get_session(conn, :client_token)
 
       from(t in ClientToken, where: t.client_id == ^client.id and t.context == "invite")
-      |> Repo.update_all(set: [used_at: DateTime.add(DateTime.utc_now(:second), -6, :minute)])
+      |> Repo.update_all(set: [inserted_at: DateTime.add(DateTime.utc_now(:second), -15, :day)])
 
       conn = post(build_conn(), ~p"/portal/log-in/#{token}")
       assert html_response(conn, 404) =~ ~s(id="portal-link-invalid")

@@ -30,33 +30,14 @@ defmodule PocketCfoV2.Portal do
   end
 
   @doc """
-  The client an invitation token belongs to, without using it up, or `nil` when it is
-  unknown, expired, used more than 5 minutes ago, sent to an old email, or the portal
-  is off.
+  The client an invitation token signs in, or `nil` when it is unknown, older than 14
+  days, replaced by a newer invitation, sent to an old email, or the portal is off.
+  Opening the link does not use it up.
   """
   def get_client_by_invite_token(token) when is_binary(token) do
     case fetch_invite(token) do
       {client, _row} -> client
       nil -> nil
-    end
-  end
-
-  @doc """
-  Uses an invitation token: returns `{:ok, client}` and marks the token used, or
-  `:error` in the cases where `get_client_by_invite_token/1` gives `nil`. A used token
-  keeps working for 5 minutes after its first use, so a double click still signs in.
-  """
-  def use_invite_token(token) when is_binary(token) do
-    case fetch_invite(token) do
-      {client, row} ->
-        Repo.update_all(from(t in ClientToken, where: t.id == ^row.id and is_nil(t.used_at)),
-          set: [used_at: DateTime.utc_now(:second)]
-        )
-
-        {:ok, client}
-
-      nil ->
-        :error
     end
   end
 

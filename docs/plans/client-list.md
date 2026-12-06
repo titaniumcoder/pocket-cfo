@@ -1,9 +1,9 @@
 # Client list
 
-- **Status**: in progress
+- **Status**: in review
 - **Part**: `docs/plans/clients.md` (card 2)
 - **Card**: crd_01M936753K447TZXQFJJTGZCNC
-- **Pull request**: <link, once opened>
+- **Pull request**: titaniumcoder/pocket-cfo#77
 - **Needs**: card 1 (Client form), done
 
 ## Goal
@@ -36,7 +36,8 @@ into one commit on `v2`.
 - [x] 1. This plan; the Dashboard Ecto stats plan marked done.
 - [x] 2. `Clients.list_clients/1` with its tenancy test.
 - [x] 3. The client list page: table, row links, empty state; LiveView tests.
-- [ ] 4. Pull request and guided review.
+- [x] 4. Pull request and guided review; no browser run, the review server stays off
+  until the owner asks.
 
 ## Done when
 
@@ -62,3 +63,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 1 · plan written; Dashboard Ecto stats plan marked done (3f5d2d9)
 - 2026-12-06 · subtask 2 · `Clients.list_clients/1`, by number and filtered by the scope's user in the query; tests for order, the empty list and another company's list
 - 2026-12-06 · subtask 3 · `/clients` lists the clients in a table (number, name, city, contact email) from a stream; the name links to the client page and the row opens it; empty state with New client; 4 new LiveView tests (order, link, tenancy, empty state)
+- 2026-12-06 · subtask 4 · pull request titaniumcoder/pocket-cfo#77 and guided review

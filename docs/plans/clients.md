@@ -84,7 +84,7 @@ graph TD
 | # | Card | Status | Needs | What it covers |
 |---|---|---|---|---|
 | 1 | Client form | done (#71) | — | create and edit one client with v1 §4.2 fields; app-assigned number; contact email unique per company; validation; tenancy test |
-| 2 | Client list | in progress | 1 | the company's clients in a table, each opening its page; empty state; tenancy test |
+| 2 | Client list | in review (#77) | 1 | the company's clients in a table, each opening its page; empty state; tenancy test |
 | 3 | Archive and delete | backlog | 2 | archive, restore, delete; archived ones behind a filter; any client can be deleted until real invoices exist |
 | 4 | Client detail page | done (#72) | 2 | opened from the list: the record and the empty "Invoices" card; needs only the list, so QA can test it alone |
 | 5 | Clients dashboard panel | backlog | 1 | client count, recently changed clients, New client, the empty "Invoices" card |
@@ -176,3 +176,4 @@ One line per change, newest last.
 - 2026-12-06 · card 15 · approved; production database emptied; waiting for the squash-merge of #75
 - 2026-12-06 · card 15 · squash-merged as 00d7ae1; production rebuilt with UUID ids; its row no longer mentions the shared schema module, which the review removed
 - 2026-12-06 · card 2 · Client list started
+- 2026-12-06 · card 2 · Client list in review

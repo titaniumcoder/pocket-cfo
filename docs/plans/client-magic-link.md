@@ -1,9 +1,9 @@
 # Client login by magic link
 
-- **Status**: in progress
+- **Status**: in review
 - **Part**: `docs/plans/clients.md` (card 7)
 - **Card**: crd_01M93595F53B0Q1AK4XDXCHQMX
-- **Pull request**: <link, once opened>
+- **Pull request**: titaniumcoder/pocket-cfo#81
 - **Needs**: card 6 (Portal invitation), done
 
 ## Goal
@@ -45,7 +45,7 @@ into one commit on `v2`.
   companies, portal off, archived, unknown email and the throttle.
 - [x] 3. The `/portal/log-in` page and its answer; the invalid link page, `/portal`
   without a session and Sign out lead there; controller tests.
-- [ ] 4. Pull request and guided review.
+- [x] 4. Pull request and guided review.
 
 ## Done when
 
@@ -72,3 +72,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 1 · plan written; Portal invitation plan and part plan marked done (78190f6)
 - 2026-12-06 · subtask 2 · `Portal.deliver_login_links/2` mails one link per company to invited, active clients with that email, at most one per minute; `ClientNotifier.deliver_portal_link/3`; index on `clients.email` (up and down; EXPLAIN on 10,000 test rows uses it); 6 new tests
 - 2026-12-06 · subtask 3 · `/portal/log-in` asks for the email and answers the same for every address; the dead link page offers "Get a new link"; `/portal` without a session and Sign out go to `/portal/log-in`; 5 new controller tests, 4 changed
+- 2026-12-06 · subtask 4 · pull request titaniumcoder/pocket-cfo#81 and guided review; checked on localhost:4000, which runs from this branch

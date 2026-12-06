@@ -1,6 +1,6 @@
 # Portal invitation
 
-- **Status**: approved
+- **Status**: done
 - **Part**: `docs/plans/clients.md` (card 6)
 - **Card**: crd_01M93B5JCX2REM9D6QTGDTFWRT
 - **Pull request**: titaniumcoder/pocket-cfo#80
@@ -121,3 +121,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 12 · mail wording from the review; `ClientToken.invite_validity_in_days/0` gives the 14 to the mail and the invalid link page; mail test checks the sentence
 - 2026-12-06 · subtask 13 · back to review
 - 2026-12-06 · subtask 13 · approved by the owner; squash-merge next
+- 2026-12-06 · done · squash-merged as 78190f6

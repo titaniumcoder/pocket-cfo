@@ -31,7 +31,7 @@ defmodule PocketCfoV2.Clients.ClientNotifier do
       #{url}
 
       This link is valid for #{ClientToken.invite_validity_in_days()} days.
-      Later you can ask for a new one.
+      When it stops working, ask #{sender} to invite you again.
       If you did not expect this mail, you can ignore it.
       """)
 

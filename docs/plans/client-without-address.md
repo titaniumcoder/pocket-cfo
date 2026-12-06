@@ -17,8 +17,8 @@ contact email stay required (owner, review).
   `clients`.
 - **Schema**: those two fields move from required to optional in `Client.changeset/2`;
   city and country stay required.
-- **Form**: street and postal code lose `required`; the Address card's subtitle says
-  city and country are enough.
+- **Form**: street and postal code lose `required`. Required fields are marked by a
+  star on their label, which `.input` adds for every `required` input (owner, review).
 - **Client page**: the Address section in the details sidebar skips an empty street.
 - **List**: unchanged; every client has a city and a country.
 - **Not here**: checking that an address is complete before an invoice is sent;
@@ -42,6 +42,12 @@ Review feedback (owner, 2026-12-06):
   is emptied.
 - [x] 6. Back to review.
 
+Second review (owner, 2026-12-06):
+
+- [x] 7. No text about what is required: the Address card's subtitle goes, and
+  `.input` puts a star on the label of every required input, in every form.
+- [x] 8. Back to review.
+
 ## Done when
 
 - `create_client/2` saves a client without street and postal code; city and country
@@ -56,6 +62,8 @@ Review feedback (owner, 2026-12-06):
   (owner, client list review).
 - 2026-12-06 ~~A partial address is valid too~~ replaced: city and country stay
   required; only street and postal code are optional (owner, review).
+- 2026-12-06 What is required is shown by the fields, not in text: `.input` stars the
+  label of a required input (owner, second review).
 
 ## Open questions
 
@@ -71,3 +79,5 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 4 · pull request titaniumcoder/pocket-cfo#78 and guided review; review server on localhost:4000 from this branch
 - 2026-12-06 · subtask 5 · city and country required again (schema, migration, form); "No address", `Countries.name(nil)` and the list's flag guard removed; tests follow
 - 2026-12-06 · subtask 6 · back to review
+- 2026-12-06 · subtask 7 · Address subtitle removed; `.input` stars the label of required text, select and textarea inputs; 3 component tests
+- 2026-12-06 · subtask 8 · back to review

@@ -51,8 +51,7 @@ defmodule PocketCfoV2Web.ClientLive.Form do
             />
           </.card>
 
-          <.card id="client-form-address" title="Address">
-            <:subtitle>City and country are enough; street and postal code are optional.</:subtitle>
+          <.card title="Address">
             <.input field={@form[:address_line1]} label="Street and number" />
             <.input field={@form[:address_line2]} label="Address line 2" />
             <div class="grid gap-x-4 sm:grid-cols-[10rem_1fr]">

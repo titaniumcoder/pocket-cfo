@@ -186,3 +186,4 @@ One line per change, newest last.
 - 2026-12-06 · card 16 · Client without address started
 - 2026-12-06 · card 16 · Client without address in review
 - 2026-12-06 · card 16 · review: city and country stay required, only street and postal code are optional
+- 2026-12-06 · card 16 · second review: required fields get a star on their label instead of a subtitle

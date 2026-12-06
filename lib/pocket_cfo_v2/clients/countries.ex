@@ -46,6 +46,15 @@ defmodule PocketCfoV2.Clients.Countries do
     end
   end
 
+  @doc """
+  The country's flag as an emoji, built from its two letters (`"CH"` → 🇨🇭). Systems
+  without flag emoji show the two letters instead.
+  """
+  def flag(<<a, b>>) when a in ?A..?Z and b in ?A..?Z,
+    do: <<a + 127_397::utf8, b + 127_397::utf8>>
+
+  def flag(_code), do: ""
+
   @doc "The invoice language to preselect for a client in this country."
   def default_language(code), do: Map.get(@default_languages, code, @fallback_language)
 

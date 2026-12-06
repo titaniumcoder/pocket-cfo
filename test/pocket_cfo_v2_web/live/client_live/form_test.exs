@@ -34,7 +34,7 @@ defmodule PocketCfoV2Web.ClientLive.FormTest do
   describe "new client" do
     setup :register_and_log_in_user
 
-    test "creates the client with number 1 and goes to its page", %{
+    test "creates the client and goes to its page", %{
       conn: conn,
       scope: scope
     } do
@@ -44,8 +44,7 @@ defmodule PocketCfoV2Web.ClientLive.FormTest do
 
       [client] = clients_of(scope)
       flash = assert_redirect(lv, "/clients/#{client.id}")
-      assert flash["info"] == "Client 1 created."
-      assert client.number == 1
+      assert flash["info"] == "Globex Ltd created."
       assert client.legal_name == "Globex Ltd"
       assert client.payment_terms_days == 21
     end
@@ -122,15 +121,12 @@ defmodule PocketCfoV2Web.ClientLive.FormTest do
   describe "edit client" do
     setup :register_and_log_in_user
 
-    test "saves changes, keeps the number and goes to the client's page", %{
+    test "saves changes and goes to the client's page", %{
       conn: conn,
       scope: scope
     } do
-      client_fixture(scope)
       client = client_fixture(scope, %{legal_name: "Old Name"})
       {:ok, lv, _html} = live(conn, ~p"/clients/#{client}/edit")
-
-      assert has_element?(lv, "#client-number", "Client 2")
 
       lv |> form("#client-form", client: %{legal_name: "New Name"}) |> render_submit()
 
@@ -138,7 +134,6 @@ defmodule PocketCfoV2Web.ClientLive.FormTest do
       assert flash["info"] == "Changes saved."
       updated = Clients.get_client(scope, client.id)
       assert updated.legal_name == "New Name"
-      assert updated.number == 2
     end
 
     test "Cancel goes back to the client's page", %{conn: conn, scope: scope} do

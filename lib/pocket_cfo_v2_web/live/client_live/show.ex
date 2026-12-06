@@ -20,7 +20,6 @@ defmodule PocketCfoV2Web.ClientLive.Show do
         </.link>
         <.header>
           <span id="client-name">{@client.legal_name}</span>
-          <:subtitle>Client {@client.number}</:subtitle>
           <:actions>
             <div class="flex items-center gap-2">
               <.button

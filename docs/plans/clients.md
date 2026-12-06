@@ -83,8 +83,8 @@ graph TD
 
 | # | Card | Status | Needs | What it covers |
 |---|---|---|---|---|
-| 1 | Client form | done (#71) | — | create and edit one client with v1 §4.2 fields; app-assigned number; contact email unique per company; validation; tenancy test |
-| 2 | Client list | backlog | 1 | the company's clients in a table, each opening its page; empty state; tenancy test |
+| 1 | Client form | done (#71) | — | create and edit one client with v1 §4.2 fields; contact email unique per company; validation; tenancy test |
+| 2 | Client list | in review (#77) | 1 | the company's clients in a table, each opening its page; empty state; tenancy test |
 | 3 | Archive and delete | backlog | 2 | archive, restore, delete; archived ones behind a filter; any client can be deleted until real invoices exist |
 | 4 | Client detail page | done (#72) | 2 | opened from the list: the record and the empty "Invoices" card; needs only the list, so QA can test it alone |
 | 5 | Clients dashboard panel | backlog | 1 | client count, recently changed clients, New client, the empty "Invoices" card |
@@ -98,6 +98,7 @@ graph TD
 | 13 | Card component | done (#73) | — | one `<.card>` for every titled card, optionally collapsible; the client page, client form and settings use it |
 | 14 | Sidebar component | done (#74) | — | one sidebar opened from a trigger (focus in, Escape, backdrop and close button close it); the client Details sidebar uses it |
 | 15 | UUID ids everywhere | done (#75) | — | users, login tokens, connected logins and clients get random UUID ids, written the way Phoenix generates binary ids; must land before Portal invitation |
+| 16 | Client without address | backlog | 1 | a client without an address is valid and can be saved; the contact email stays required |
 | — | Tax regime per client | blocked | 4, REF-3 | v1 §6 resolver shown on the client page |
 | — | Client invoice mail | much later | 4 | per-client subject, body, Cc |
 
@@ -115,6 +116,8 @@ graph TD
 - 2026-12-05 The tax regime per client stays in the backlog, blocked on tax regimes
   and their note templates (owner).
 - 2026-12-05 The client's invoice mail is much later (owner).
+- 2026-12-06 Clients have no number; the list is ordered by name (owner, client list
+  review).
 - 2026-12-05 Tasks stay small: the client form and the client list are two cards
   (owner).
 - 2026-12-05 A magic-link sign-in is a client-only session that reaches only that
@@ -175,3 +178,7 @@ One line per change, newest last.
 - 2026-12-06 · card 15 · UUID ids everywhere in review
 - 2026-12-06 · card 15 · approved; production database emptied; waiting for the squash-merge of #75
 - 2026-12-06 · card 15 · squash-merged as 00d7ae1; production rebuilt with UUID ids; its row no longer mentions the shared schema module, which the review removed
+- 2026-12-06 · card 2 · Client list started
+- 2026-12-06 · card 2 · Client list in review
+- 2026-12-06 · card 16 · Client without address added to the backlog (owner, client list review)
+- 2026-12-06 · card 2 · review: the client number is removed everywhere (card 1's row no longer mentions it)

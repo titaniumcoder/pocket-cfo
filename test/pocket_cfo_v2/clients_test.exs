@@ -12,20 +12,27 @@ defmodule PocketCfoV2.ClientsTest do
     %{scope: Scope.for_user(user_fixture()), other: Scope.for_user(user_fixture())}
   end
 
-  describe "create_client/2" do
-    test "numbers a company's clients from 1, per company", %{scope: scope, other: other} do
-      assert client_fixture(scope).number == 1
-      assert client_fixture(scope).number == 2
-      assert client_fixture(other).number == 1
+  describe "list_clients/1" do
+    test "the company's clients, by name ignoring case", %{scope: scope} do
+      zeta = client_fixture(scope, %{legal_name: "Zeta AG"})
+      alpha = client_fixture(scope, %{legal_name: "alpha GmbH"})
+      beta = client_fixture(scope, %{legal_name: "Beta SA"})
+
+      assert Enum.map(Clients.list_clients(scope), & &1.id) == [alpha.id, beta.id, zeta.id]
     end
 
+    test "no clients yet is an empty list", %{scope: scope} do
+      assert Clients.list_clients(scope) == []
+    end
+  end
+
+  describe "create_client/2" do
     test "sets the company from the scope, never from the attributes", %{
       scope: scope,
       other: other
     } do
-      client = client_fixture(scope, %{user_id: other.user.id, number: 99})
+      client = client_fixture(scope, %{user_id: other.user.id})
       assert client.user_id == scope.user.id
-      assert client.number == 1
     end
 
     test "payment terms default to 30 days when not given", %{
@@ -130,14 +137,12 @@ defmodule PocketCfoV2.ClientsTest do
   end
 
   describe "update_client/3" do
-    test "changes fields but never the number", %{scope: scope} do
+    test "changes fields", %{scope: scope} do
       client = client_fixture(scope)
 
-      {:ok, updated} =
-        Clients.update_client(scope, client, %{legal_name: "Renamed AG", number: 42})
+      {:ok, updated} = Clients.update_client(scope, client, %{legal_name: "Renamed AG"})
 
       assert updated.legal_name == "Renamed AG"
-      assert updated.number == client.number
     end
 
     test "keeps its own contact email without a uniqueness error", %{scope: scope} do
@@ -147,6 +152,14 @@ defmodule PocketCfoV2.ClientsTest do
   end
 
   describe "tenancy" do
+    test "another company does not see a client in its list", %{scope: scope, other: other} do
+      client = client_fixture(scope)
+      own = client_fixture(other)
+
+      assert Enum.map(Clients.list_clients(other), & &1.id) == [own.id]
+      assert Enum.map(Clients.list_clients(scope), & &1.id) == [client.id]
+    end
+
     test "another company cannot read a client", %{scope: scope, other: other} do
       client = client_fixture(scope)
       assert Clients.get_client(scope, client.id).id == client.id
@@ -162,7 +175,7 @@ defmodule PocketCfoV2.ClientsTest do
       assert Clients.get_client(scope, client.id).legal_name == client.legal_name
     end
 
-    test "an id that is not a UUID, or an old-style number, is not found", %{scope: scope} do
+    test "an id that is not a UUID is not found", %{scope: scope} do
       client_fixture(scope)
       assert Clients.get_client(scope, "1") == nil
       assert Clients.get_client(scope, "1; drop table clients") == nil

@@ -11,6 +11,17 @@ defmodule PocketCfoV2.Clients do
   alias PocketCfoV2.Repo
 
   @doc """
+  The scope's clients, ordered by name (ignoring case).
+  """
+  def list_clients(%Scope{user: %User{id: user_id}}) do
+    from(c in Client,
+      where: c.user_id == ^user_id,
+      order_by: [asc: fragment("lower(?)", c.legal_name), asc: c.inserted_at]
+    )
+    |> Repo.all()
+  end
+
+  @doc """
   The scope's client with this id, or `nil` (also for another company's client or an
   id that is not a UUID).
   """
@@ -22,18 +33,16 @@ defmodule PocketCfoV2.Clients do
   end
 
   @doc """
-  Creates a client and gives it the company's next number (highest + 1, from 1).
+  Creates a client for the scope's company.
   """
   def create_client(%Scope{user: %User{id: user_id}}, attrs) do
-    Repo.transact(fn ->
-      %Client{user_id: user_id, number: next_number(user_id)}
-      |> Client.changeset(attrs)
-      |> Repo.insert()
-    end)
+    %Client{user_id: user_id}
+    |> Client.changeset(attrs)
+    |> Repo.insert()
   end
 
   @doc """
-  Updates one of the scope's clients. The number never changes.
+  Updates one of the scope's clients.
   """
   def update_client(%Scope{user: %User{id: user_id}}, %Client{user_id: user_id} = client, attrs) do
     client
@@ -50,12 +59,5 @@ defmodule PocketCfoV2.Clients do
   def change_client(%Scope{user: %User{id: user_id}}, %Client{} = client, attrs \\ %{}) do
     %{client | user_id: client.user_id || user_id}
     |> Client.changeset(attrs)
-  end
-
-  defp next_number(user_id) do
-    from(c in Client, where: c.user_id == ^user_id, select: max(c.number))
-    |> Repo.one()
-    |> Kernel.||(0)
-    |> Kernel.+(1)
   end
 end

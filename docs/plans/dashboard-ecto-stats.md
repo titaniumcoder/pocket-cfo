@@ -1,6 +1,6 @@
 # Dashboard Ecto stats
 
-- **Status**: approved, waiting for the squash-merge
+- **Status**: done (squash-merged as 3f5d2d9)
 - **Part**: none
 - **Card**: crd_01M94E4NDQEM9FWTEWVBA3RFYZ
 - **Pull request**: titaniumcoder/pocket-cfo#76

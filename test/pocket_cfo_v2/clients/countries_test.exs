@@ -31,4 +31,11 @@ defmodule PocketCfoV2.Clients.CountriesTest do
     assert Countries.default_language("JP") == "en"
     assert Countries.default_language("XX") == "en"
   end
+
+  test "a country's flag is its emoji" do
+    assert Countries.flag("CH") == "🇨🇭"
+    assert Countries.flag("DE") == "🇩🇪"
+    assert Countries.flag("ch") == ""
+    assert Countries.flag(nil) == ""
+  end
 end

@@ -13,11 +13,12 @@ defmodule PocketCfoV2.ClientsTest do
   end
 
   describe "list_clients/1" do
-    test "the company's clients, by number", %{scope: scope} do
-      first = client_fixture(scope, %{legal_name: "Zeta AG"})
-      second = client_fixture(scope, %{legal_name: "Alpha GmbH"})
+    test "the company's clients, by name ignoring case", %{scope: scope} do
+      zeta = client_fixture(scope, %{legal_name: "Zeta AG"})
+      alpha = client_fixture(scope, %{legal_name: "alpha GmbH"})
+      beta = client_fixture(scope, %{legal_name: "Beta SA"})
 
-      assert Enum.map(Clients.list_clients(scope), & &1.id) == [first.id, second.id]
+      assert Enum.map(Clients.list_clients(scope), & &1.id) == [alpha.id, beta.id, zeta.id]
     end
 
     test "no clients yet is an empty list", %{scope: scope} do

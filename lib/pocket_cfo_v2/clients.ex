@@ -11,10 +11,13 @@ defmodule PocketCfoV2.Clients do
   alias PocketCfoV2.Repo
 
   @doc """
-  The scope's clients, ordered by their number.
+  The scope's clients, ordered by name (ignoring case), then number.
   """
   def list_clients(%Scope{user: %User{id: user_id}}) do
-    from(c in Client, where: c.user_id == ^user_id, order_by: c.number)
+    from(c in Client,
+      where: c.user_id == ^user_id,
+      order_by: [asc: fragment("lower(?)", c.legal_name), asc: c.number]
+    )
     |> Repo.all()
   end
 

@@ -14,17 +14,19 @@ defmodule PocketCfoV2Web.ClientLive.IndexTest do
   describe "signed in" do
     setup :register_and_log_in_user
 
-    test "lists the company's clients by number", %{conn: conn, scope: scope} do
-      first = client_fixture(scope, %{legal_name: "Zeta AG", city: "Bern"})
-      second = client_fixture(scope, %{legal_name: "Alpha GmbH", city: "Wien"})
+    test "lists the company's clients by name", %{conn: conn, scope: scope} do
+      second = client_fixture(scope, %{legal_name: "Zeta AG", city: "Bern", country_code: "CH"})
+      first = client_fixture(scope, %{legal_name: "Alpha GmbH", city: "Wien", country_code: "AT"})
 
       {:ok, lv, _html} = live(conn, ~p"/clients")
 
       refute has_element?(lv, "#clients-empty")
-      assert has_element?(lv, "#clients-#{first.id}", "Zeta AG")
-      assert has_element?(lv, "#clients-#{first.id}", "Bern")
-      assert has_element?(lv, "#clients-#{first.id}", first.email)
-      assert has_element?(lv, "#clients-#{second.id}", "Alpha GmbH")
+      assert has_element?(lv, "#clients-#{second.id}", "Zeta AG")
+      assert has_element?(lv, "#clients-#{second.id}", "Bern")
+      assert has_element?(lv, "#clients-#{second.id}", second.email)
+      assert has_element?(lv, ~s|#client-country-#{second.id}[title="Switzerland"]|, "🇨🇭")
+      assert has_element?(lv, "#clients-#{first.id}", "Alpha GmbH")
+      assert has_element?(lv, ~s|#client-country-#{first.id}[title="Austria"]|, "🇦🇹")
 
       ids =
         lv

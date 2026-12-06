@@ -1,11 +1,12 @@
 defmodule PocketCfoV2Web.ClientLive.Index do
   @moduledoc """
-  The company's clients (`/clients`): a table ordered by client number, each row
+  The company's clients (`/clients`): a table ordered by name, each row
   opening the client's page. With no clients yet, an empty state offers New client.
   """
   use PocketCfoV2Web, :live_view
 
   alias PocketCfoV2.Clients
+  alias PocketCfoV2.Clients.Countries
 
   @impl true
   def render(assigns) do
@@ -57,7 +58,13 @@ defmodule PocketCfoV2Web.ClientLive.Index do
                 {client.legal_name}
               </.link>
             </:col>
-            <:col :let={{_id, client}} label="City">{client.city}</:col>
+            <:col :let={{_id, client}} label="City">
+              <span id={"client-country-#{client.id}"} title={Countries.name(client.country_code)}>
+                <span aria-hidden="true">{Countries.flag(client.country_code)}</span>
+                <span class="sr-only">{Countries.name(client.country_code)}</span>
+              </span>
+              {client.city}
+            </:col>
             <:col :let={{_id, client}} label="Contact email">
               <span class="block max-w-56 truncate">{client.email}</span>
             </:col>

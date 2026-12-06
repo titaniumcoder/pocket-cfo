@@ -7,7 +7,8 @@ defmodule PocketCfoV2.Clients do
   import Ecto.Query, warn: false
 
   alias PocketCfoV2.Accounts.{Scope, User}
-  alias PocketCfoV2.Clients.Client
+  alias PocketCfoV2.Clients.{Client, ClientNotifier}
+  alias PocketCfoV2.Portal
   alias PocketCfoV2.Repo
 
   @doc """
@@ -79,12 +80,17 @@ defmodule PocketCfoV2.Clients do
   end
 
   @doc """
-  Invites one of the scope's clients to their portal, which turns it on. Inviting again
-  is allowed. An archived client cannot be invited.
+  Invites one of the scope's clients to their portal, which turns it on, and mails the
+  sign-in link to the contact email; `url_fun` turns the token into that link. Inviting
+  again sends a new link that replaces the earlier one. An archived client cannot be
+  invited. `{:error, :not_sent}` when the mail could not be sent: the portal is on, and
+  inviting again retries.
   """
-  def invite_client(%Scope{}, %Client{archived_at: %DateTime{}}), do: {:error, :archived}
+  def invite_client(%Scope{}, %Client{archived_at: %DateTime{}}, _url_fun),
+    do: {:error, :archived}
 
-  def invite_client(%Scope{user: %User{id: user_id}}, %Client{id: id}) do
+  def invite_client(%Scope{user: %User{id: user_id} = owner}, %Client{id: id}, url_fun)
+      when is_function(url_fun, 1) do
     now = DateTime.utc_now(:second)
 
     from(c in Client,
@@ -93,8 +99,16 @@ defmodule PocketCfoV2.Clients do
     )
     |> Repo.update_all(set: [portal_invited_at: now, updated_at: now])
     |> case do
-      {1, [client]} -> {:ok, client}
-      {0, []} -> {:error, :not_found}
+      {1, [client]} ->
+        url = url_fun.(Portal.create_invite_token(client))
+
+        case ClientNotifier.deliver_portal_invitation(client, owner, url) do
+          {:ok, _email} -> {:ok, client}
+          {:error, _reason} -> {:error, :not_sent}
+        end
+
+      {0, []} ->
+        {:error, :not_found}
     end
   end
 

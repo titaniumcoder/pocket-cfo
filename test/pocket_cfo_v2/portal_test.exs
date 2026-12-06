@@ -11,7 +11,7 @@ defmodule PocketCfoV2.PortalTest do
 
   setup do
     scope = Scope.for_user(user_fixture())
-    {:ok, client} = Clients.invite_client(scope, client_fixture(scope))
+    {:ok, client} = Clients.invite_client(scope, client_fixture(scope), & &1)
     %{scope: scope, client: client}
   end
 
@@ -103,7 +103,7 @@ defmodule PocketCfoV2.PortalTest do
   describe "tenancy" do
     test "a token only ever reaches its own client", %{client: client} do
       other_scope = Scope.for_user(user_fixture())
-      {:ok, other} = Clients.invite_client(other_scope, client_fixture(other_scope))
+      {:ok, other} = Clients.invite_client(other_scope, client_fixture(other_scope), & &1)
 
       {:ok, signed_in} = Portal.use_invite_token(Portal.create_invite_token(other))
       assert signed_in.id == other.id

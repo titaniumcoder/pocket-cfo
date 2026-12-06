@@ -16,14 +16,16 @@ portal on. Inviting again sends a new mail.
 
 - **Database**: `clients.portal_invited_at` (`utc_datetime`, null while the portal is
   off). Card 12 (revoke) adds the way back to off.
-- **Context**: `Clients.invite_client(scope, client)` sets `portal_invited_at` in a
+- **Context**: `Clients.invite_client(scope, client, url_fun)` sets `portal_invited_at` in a
   query filtered by the scope's user and sends the mail; another company's client is
   `{:error, :not_found}`. `Client.portal_on?/1`. An archived client cannot be invited.
 - **Client form** (edit only; a new client has no portal yet): a Portal card with the
   state ("Off" or "Invited on <date>") and "Invite to portal" / "Invite again".
 - **Client list**: a Portal column showing the state, with the same button per row.
-- **Mail**: `Clients.ClientNotifier` sends the invitation to the contact email, with a
-  magic link valid for 7 days. Inviting again replaces the earlier link.
+- **Mail**: `Clients.ClientNotifier` sends the invitation to the contact email in the
+  owner's name (replies go to the owner), with a magic link valid for 7 days. Inviting
+  again replaces the earlier link. If the mail fails, the portal stays on and the owner
+  sees "could not be sent, try again".
 - **Tokens**: a `client_tokens` table like `users_tokens`: the invitation token is
   stored hashed and used once; the session token lives 14 days. A token only works
   while the portal is on, the client is not archived and (for the invitation) the
@@ -50,7 +52,7 @@ into one commit on `v2`.
 - [x] 4. `client_tokens` and the `Portal` context: invitation and session tokens.
 - [x] 5. Sign-in from the link, the client session, the placeholder `/portal` page and
   Sign out.
-- [ ] 6. The invitation mail, sent by `invite_client/3`.
+- [x] 6. The invitation mail, sent by `invite_client/3`.
 - [ ] 7. Pull request and guided review.
 
 ## Done when
@@ -87,3 +89,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 4 · `client_tokens` table and `Portal.ClientToken`; `Portal` creates and uses invitation tokens (hashed, once, 7 days, same email) and session tokens (14 days), both only while the portal is on and the client active; 12 tests
 - 2026-12-06 · plan · sign-in (now 5) before the mail (now 6), so the mail's link points at a route that exists
 - 2026-12-06 · subtask 5 · `ClientAuth` keeps the client session under its own key next to an owner's; `/portal/log-in/:token` shows the client, its POST signs in once; placeholder `/portal` with Sign out; portal pages send `x-robots-tag: noindex`; 12 new controller tests, 1 context test
+- 2026-12-06 · subtask 6 · `invite_client/3` makes the invitation token and has `ClientNotifier` mail the link in the owner's name, replies to the owner; a failed mail shows "could not be sent"; mail assertions in the context, form, list and sign-in tests, 3 new

@@ -139,7 +139,7 @@ defmodule PocketCfoV2Web.ClientLive.Index do
     scope = socket.assigns.current_scope
 
     with %Client{} = client <- Clients.get_client(scope, id),
-         {:ok, client} <- Clients.invite_client(scope, client) do
+         {:ok, client} <- Clients.invite_client(scope, client, &url(~p"/portal/log-in/#{&1}")) do
       {:noreply,
        socket
        |> stream_insert(:clients, client)
@@ -153,6 +153,16 @@ defmodule PocketCfoV2Web.ClientLive.Index do
 
       {:error, :archived} ->
         {:noreply, put_flash(socket, :error, "An archived client cannot be invited.")}
+
+      {:error, :not_sent} ->
+        # the portal is on even though the mail failed: show that
+        socket =
+          case Clients.get_client(scope, id) do
+            nil -> socket
+            client -> stream_insert(socket, :clients, client)
+          end
+
+        {:noreply, put_flash(socket, :error, "The invitation mail could not be sent. Try again.")}
     end
   end
 

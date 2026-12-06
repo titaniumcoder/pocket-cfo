@@ -156,7 +156,9 @@ defmodule PocketCfoV2Web.ClientLive.Form do
   end
 
   def handle_event("invite", _params, socket) do
-    case Clients.invite_client(socket.assigns.current_scope, socket.assigns.client) do
+    scope = socket.assigns.current_scope
+
+    case Clients.invite_client(scope, socket.assigns.client, &url(~p"/portal/log-in/#{&1}")) do
       {:ok, client} ->
         {:noreply,
          socket
@@ -165,6 +167,14 @@ defmodule PocketCfoV2Web.ClientLive.Form do
 
       {:error, :archived} ->
         {:noreply, put_flash(socket, :error, "An archived client cannot be invited.")}
+
+      {:error, :not_sent} ->
+        {:noreply,
+         socket
+         |> assign(
+           client: Clients.get_client(scope, socket.assigns.client.id) || socket.assigns.client
+         )
+         |> put_flash(:error, "The invitation mail could not be sent. Try again.")}
 
       {:error, :not_found} ->
         {:noreply,

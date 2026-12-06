@@ -12,12 +12,25 @@ defmodule PocketCfoV2Web.PortalSessionControllerTest do
     scope = Scope.for_user(user_fixture())
 
     {:ok, client} =
-      Clients.invite_client(scope, client_fixture(scope, %{legal_name: "Globex Ltd"}))
+      Clients.invite_client(scope, client_fixture(scope, %{legal_name: "Globex Ltd"}), & &1)
 
     %{scope: scope, client: client, token: Portal.create_invite_token(client)}
   end
 
   describe "signing in from the invitation link" do
+    test "the link in the invitation mail signs the client in", %{conn: conn, scope: scope} do
+      client = client_fixture(scope)
+      {:ok, _} = Clients.invite_client(scope, client, &url(~p"/portal/log-in/#{&1}"))
+      to = [{"", client.email}]
+      assert_received {:email, %{to: ^to} = email}
+      [_, path] = Regex.run(~r{http://[^/]+(/portal/log-in/[\w-]+)}, email.text_body)
+
+      assert html_response(get(conn, path), 200) =~ client.legal_name
+      conn = post(build_conn(), path)
+      assert redirected_to(conn) == ~p"/portal"
+      assert get_session(conn, :client_token)
+    end
+
     test "the link shows whose portal opens and uses nothing up", %{
       conn: conn,
       client: client,

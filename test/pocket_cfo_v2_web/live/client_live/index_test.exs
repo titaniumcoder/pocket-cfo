@@ -126,6 +126,8 @@ defmodule PocketCfoV2Web.ClientLive.IndexTest do
       assert has_element?(lv, "#client-portal-#{client.id}", "Invited")
       assert has_element?(lv, "#invite-client-#{client.id}", "Invite again")
       assert Client.portal_on?(Clients.get_client(scope, client.id))
+      to = [{"", client.email}]
+      assert_received {:email, %{to: ^to}}
     end
 
     test "inviting another company's client by id does nothing", %{conn: conn} do
@@ -137,6 +139,8 @@ defmodule PocketCfoV2Web.ClientLive.IndexTest do
 
       assert has_element?(lv, "#flash-error", "This client no longer exists.")
       refute Client.portal_on?(Clients.get_client(other, foreign.id))
+      to = [{"", foreign.email}]
+      refute_received {:email, %{to: ^to}}
     end
 
     test "archived clients have no Invite button", %{conn: conn, scope: scope} do

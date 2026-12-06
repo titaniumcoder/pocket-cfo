@@ -164,6 +164,10 @@ defmodule PocketCfoV2Web.ClientLive.FormTest do
       assert has_element?(lv, "#client-portal-state", "On: invited")
       assert has_element?(lv, "#invite-client", "Invite again")
       assert Client.portal_on?(Clients.get_client(scope, client.id))
+
+      to = [{"", client.email}]
+      assert_received {:email, %{to: ^to} = email}
+      assert email.text_body =~ "/portal/log-in/"
     end
 
     test "an archived client has no Invite button", %{conn: conn, scope: scope} do

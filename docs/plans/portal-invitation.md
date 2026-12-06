@@ -1,6 +1,6 @@
 # Portal invitation
 
-- **Status**: in progress
+- **Status**: in review
 - **Part**: `docs/plans/clients.md` (card 6)
 - **Card**: crd_01M93B5JCX2REM9D6QTGDTFWRT
 - **Pull request**: titaniumcoder/pocket-cfo#80
@@ -73,7 +73,7 @@ Review feedback (owner, 2026-12-06, thread "Review titaniumcoder/pocket-cfo#80")
 
 - [x] 12. The mail says only "invites you to your portal" and "This link is valid for
   14 days", with the 14 taken from `ClientToken`, not written into the text.
-- [ ] 13. Back to review.
+- [x] 13. Back to review.
 
 ## Done when
 
@@ -119,3 +119,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 10 · the link is valid for 14 days and reusable, also after signing out; `used_at` taken out of the unmerged migration again (dev and test rebuilt), `use_invite_token/1` gone, the POST signs in through `get_client_by_invite_token/1`; mail and invalid page wording follow
 - 2026-12-06 · subtask 11 · back to review with the full guided review; checked on localhost:4000: sign in, sign out, sign in again with the same link
 - 2026-12-06 · subtask 12 · mail wording from the review; `ClientToken.invite_validity_in_days/0` gives the 14 to the mail and the invalid link page; mail test checks the sentence
+- 2026-12-06 · subtask 13 · back to review

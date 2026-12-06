@@ -97,7 +97,7 @@ graph TD
 | 12 | Revoke portal access | backlog | 6 | from the client form and the client list the owner turns a portal off; sessions and linked accounts lose access at once; back on only by inviting again |
 | 13 | Card component | done (#73) | — | one `<.card>` for every titled card, optionally collapsible; the client page, client form and settings use it |
 | 14 | Sidebar component | done (#74) | — | one sidebar opened from a trigger (focus in, Escape, backdrop and close button close it); the client Details sidebar uses it |
-| 15 | UUID ids everywhere | in progress | — | users, login tokens, connected logins and clients get random UUID ids through one shared schema module; new tables follow by default; must land before Portal invitation |
+| 15 | UUID ids everywhere | in review (#75) | — | users, login tokens, connected logins and clients get random UUID ids through one shared schema module; new tables follow by default; must land before Portal invitation |
 | — | Tax regime per client | blocked | 4, REF-3 | v1 §6 resolver shown on the client page |
 | — | Client invoice mail | much later | 4 | per-client subject, body, Cc |
 
@@ -172,3 +172,4 @@ One line per change, newest last.
 - 2026-12-06 · card 14 · approved; waiting for the squash-merge of #74
 - 2026-12-06 · card 14 · squash-merged as 109315b
 - 2026-12-06 · card 15 · UUID ids everywhere added (owner's card) and started; Portal invitation needs it
+- 2026-12-06 · card 15 · UUID ids everywhere in review

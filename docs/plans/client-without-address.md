@@ -1,6 +1,6 @@
 # Client without address
 
-- **Status**: in progress
+- **Status**: in review
 - **Part**: `docs/plans/clients.md` (card 16)
 - **Card**: crd_01M94FQWP4ZY98XFEXZT72817H
 - **Pull request**: titaniumcoder/pocket-cfo#78
@@ -58,7 +58,7 @@ Fourth review (owner, 2026-12-06):
 
 - [x] 11. The star moves into `.input`: a nested `<span :if={@rest[:required]}>&nbsp;*</span>`
   after the label; the client form's labels lose their typed " *"; component test.
-- [ ] 12. Back to review.
+- [x] 12. Back to review.
 
 ## Done when
 
@@ -97,3 +97,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 9 · `.input` star and its tests reverted; required labels on the client form end in " *"
 - 2026-12-06 · subtask 10 · back to review
 - 2026-12-06 · subtask 11 · `.input` ends a required input's label with a nested "&nbsp;*" span; typed stars removed from the client form; 2 component tests
+- 2026-12-06 · subtask 12 · back to review

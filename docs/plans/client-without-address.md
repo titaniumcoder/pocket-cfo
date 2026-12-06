@@ -1,6 +1,6 @@
 # Client without address
 
-- **Status**: in progress
+- **Status**: in review
 - **Part**: `docs/plans/clients.md` (card 16)
 - **Card**: crd_01M94FQWP4ZY98XFEXZT72817H
 - **Pull request**: titaniumcoder/pocket-cfo#78
@@ -40,7 +40,7 @@ Review feedback (owner, 2026-12-06):
   "No address", the `nil` country name and the list's flag guard go again. The
   nil-safe trim stays: Ecto calls `update_change`'s function with `nil` when a field
   is emptied.
-- [ ] 6. Back to review.
+- [x] 6. Back to review.
 
 ## Done when
 
@@ -70,3 +70,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 3 · Address card on the form optional with a subtitle, "No country" as the empty choice; the client page shows only the address lines it has, or "No address"; the list leaves out the flag without a country; `Countries.name/2` takes nil; 4 new LiveView tests
 - 2026-12-06 · subtask 4 · pull request titaniumcoder/pocket-cfo#78 and guided review; review server on localhost:4000 from this branch
 - 2026-12-06 · subtask 5 · city and country required again (schema, migration, form); "No address", `Countries.name(nil)` and the list's flag guard removed; tests follow
+- 2026-12-06 · subtask 6 · back to review

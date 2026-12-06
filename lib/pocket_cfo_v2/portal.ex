@@ -30,16 +30,34 @@ defmodule PocketCfoV2.Portal do
   end
 
   @doc """
-  Uses an invitation token: returns `{:ok, client}` and deletes the token, or
-  `:error` when it is unknown, used, expired, sent to an old email, or the portal is off.
+  The client an invitation token belongs to, without using it up, or `nil` when it is
+  unknown, used, expired, sent to an old email, or the portal is off.
   """
-  def use_invite_token(token) do
-    with {:ok, query} <- ClientToken.verify_invite_token_query(token),
-         {%Client{} = client, %ClientToken{} = row} <- Repo.one(query) do
-      Repo.delete!(row)
+  def get_client_by_invite_token(token) when is_binary(token) do
+    case fetch_invite(token) do
+      {client, _row} -> client
+      nil -> nil
+    end
+  end
+
+  @doc """
+  Uses an invitation token: returns `{:ok, client}` and deletes the token, or `:error`
+  in the cases where `get_client_by_invite_token/1` gives `nil`. Of two concurrent uses
+  only one succeeds.
+  """
+  def use_invite_token(token) when is_binary(token) do
+    with {client, row} <- fetch_invite(token),
+         {1, _} <- Repo.delete_all(from t in ClientToken, where: t.id == ^row.id) do
       {:ok, client}
     else
       _ -> :error
+    end
+  end
+
+  defp fetch_invite(token) do
+    case ClientToken.verify_invite_token_query(token) do
+      {:ok, query} -> Repo.one(query)
+      :error -> nil
     end
   end
 

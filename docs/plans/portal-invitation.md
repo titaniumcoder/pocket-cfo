@@ -29,7 +29,8 @@ portal on. Inviting again sends a new mail.
   while the portal is on, the client is not archived and (for the invitation) the
   contact email is still the one it was sent to. The functions sit in a new
   `PocketCfoV2.Portal` context: they work from a token, not from an owner's scope.
-- **Sign-in**: `/portal/log-in/:token` checks the token, starts a client-only session
+- **Sign-in**: `/portal/log-in/:token` shows whose portal opens; its button (a POST,
+  so mail scanners that prefetch links cannot use the link up) starts a client-only session
   (its own session key, next to an owner's session if there is one) and goes to
   `/portal`, a placeholder page with the client's name and Sign out; card 8 replaces
   it. Portal pages send `x-robots-tag: noindex`.
@@ -47,9 +48,9 @@ into one commit on `v2`.
 - [x] 3. Invite buttons and portal state in the client form and the client list;
   LiveView tests.
 - [x] 4. `client_tokens` and the `Portal` context: invitation and session tokens.
-- [ ] 5. The invitation mail, sent by `invite_client/3`.
-- [ ] 6. Sign-in from the link, the client session, the placeholder `/portal` page and
+- [x] 5. Sign-in from the link, the client session, the placeholder `/portal` page and
   Sign out.
+- [ ] 6. The invitation mail, sent by `invite_client/3`.
 - [ ] 7. Pull request and guided review.
 
 ## Done when
@@ -84,3 +85,5 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 3 · Portal card on the edit form and Portal column in the list, each with Invite or Invite again (none for archived clients); the list fetches the id through the scope; 6 new LiveView tests; no mail yet
 - 2026-12-06 · plan · owner: the invitation link signs the client in; subtasks 4 to 7 replace the old 4 and 5
 - 2026-12-06 · subtask 4 · `client_tokens` table and `Portal.ClientToken`; `Portal` creates and uses invitation tokens (hashed, once, 7 days, same email) and session tokens (14 days), both only while the portal is on and the client active; 12 tests
+- 2026-12-06 · plan · sign-in (now 5) before the mail (now 6), so the mail's link points at a route that exists
+- 2026-12-06 · subtask 5 · `ClientAuth` keeps the client session under its own key next to an owner's; `/portal/log-in/:token` shows the client, its POST signs in once; placeholder `/portal` with Sign out; portal pages send `x-robots-tag: noindex`; 12 new controller tests, 1 context test

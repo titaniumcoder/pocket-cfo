@@ -29,6 +29,14 @@ defmodule PocketCfoV2.PortalTest do
       assert Portal.use_invite_token(token) == :error
     end
 
+    test "looking at a token does not use it up", %{client: client} do
+      token = Portal.create_invite_token(client)
+
+      assert Portal.get_client_by_invite_token(token).id == client.id
+      assert {:ok, _} = Portal.use_invite_token(token)
+      assert Portal.get_client_by_invite_token(token) == nil
+    end
+
     test "a new invitation replaces the earlier link", %{client: client} do
       old = Portal.create_invite_token(client)
       new = Portal.create_invite_token(client)

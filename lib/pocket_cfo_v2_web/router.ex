@@ -2,6 +2,7 @@ defmodule PocketCfoV2Web.Router do
   use PocketCfoV2Web, :router
 
   import PocketCfoV2Web.UserAuth
+  import PocketCfoV2Web.ClientAuth
 
   # The CSP header comes from PocketCfoV2Web.ContentSecurityPolicy (a nonce per
   # request), which Sobelow cannot see.
@@ -15,6 +16,12 @@ defmodule PocketCfoV2Web.Router do
     plug :put_secure_browser_headers
     plug PocketCfoV2Web.ContentSecurityPolicy
     plug :fetch_current_scope_for_user
+  end
+
+  # A client's portal: their own session (ClientAuth), never an owner's scope.
+  pipeline :portal do
+    plug :put_noindex
+    plug :fetch_current_client
   end
 
   pipeline :api do
@@ -34,6 +41,23 @@ defmodule PocketCfoV2Web.Router do
     pipe_through [:browser, :require_authenticated_user]
 
     get "/dashboard", PageController, :dashboard
+  end
+
+  # The client portal. Not in the owner scopes: the client signs in with the link
+  # from their invitation, not with an owner login, and an owner may be signed in
+  # in the same browser at the same time.
+  scope "/portal", PocketCfoV2Web do
+    pipe_through [:browser, :portal]
+
+    get "/log-in/:token", PortalSessionController, :new
+    post "/log-in/:token", PortalSessionController, :create
+    delete "/log-out", PortalSessionController, :delete
+  end
+
+  scope "/portal", PocketCfoV2Web do
+    pipe_through [:browser, :portal, :require_client]
+
+    get "/", PortalController, :show
   end
 
   # Other scopes may use custom stacks.

@@ -1,0 +1,18 @@
+<Layouts.app flash={@flash}>
+  <div class="mx-auto mt-6 w-full max-w-[560px] sm:mt-14">
+    <.card title={@client.legal_name} level={1} class="sm:p-8">
+      <div id="portal" class="space-y-6 text-sm text-muted">
+        <p>Welcome to your portal. Your invoices will appear here soon.</p>
+        <.button
+          id="portal-log-out"
+          href={~p"/portal/log-out"}
+          method="delete"
+          variant="ghost"
+          class="w-full"
+        >
+          <.icon name="hero-arrow-right-start-on-rectangle" class="size-4" /> Sign out
+        </.button>
+      </div>
+    </.card>
+  </div>
+</Layouts.app>

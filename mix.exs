@@ -21,7 +21,7 @@ defmodule PocketCfoV2.MixProject do
   def application do
     [
       mod: {PocketCfoV2.Application, []},
-      extra_applications: [:logger, :runtime_tools]
+      extra_applications: [:logger, :runtime_tools, :os_mon]
     ]
   end
 

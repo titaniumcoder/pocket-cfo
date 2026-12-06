@@ -1,6 +1,6 @@
 # Card component
 
-- **Status**: approved, waiting for the squash-merge
+- **Status**: done (squash-merged as c8c7ada)
 - **Part**: `docs/plans/clients.md` (card 13)
 - **Card**: crd_01M9438JSE1WT5XMX4PWG2SS9F
 - **Pull request**: titaniumcoder/pocket-cfo#73

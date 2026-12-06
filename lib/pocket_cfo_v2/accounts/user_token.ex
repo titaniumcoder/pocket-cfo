@@ -1,9 +1,5 @@
 defmodule PocketCfoV2.Accounts.UserToken do
-  @moduledoc """
-  Tokens for sessions, magic links, email changes and linking a connected login.
-  Only a hash is stored for mailed tokens; session tokens are stored as they are.
-  """
-  use PocketCfoV2.Schema
+  use Ecto.Schema
   import Ecto.Query
   alias PocketCfoV2.Accounts.UserToken
 
@@ -19,6 +15,9 @@ defmodule PocketCfoV2.Accounts.UserToken do
   @link_identity_validity_in_minutes 30
   @session_validity_in_days 14
 
+  @primary_key {:id, :binary_id, autogenerate: true}
+  @foreign_key_type :binary_id
+
   schema "users_tokens" do
     field :token, :binary
     field :context, :string
@@ -26,7 +25,7 @@ defmodule PocketCfoV2.Accounts.UserToken do
     field :authenticated_at, :utc_datetime
     belongs_to :user, PocketCfoV2.Accounts.User
 
-    timestamps(updated_at: false)
+    timestamps(type: :utc_datetime, updated_at: false)
   end
 
   @doc """

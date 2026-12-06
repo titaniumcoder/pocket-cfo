@@ -24,13 +24,6 @@ config :pocket_cfo_v2,
   ecto_repos: [PocketCfoV2.Repo],
   generators: [timestamp_type: :utc_datetime, binary_id: true]
 
-# Every table gets a random UUID id, UUID foreign keys and utc_datetime timestamps
-# without options in the migration, matching PocketCfoV2.Schema.
-config :pocket_cfo_v2, PocketCfoV2.Repo,
-  migration_primary_key: [type: :binary_id],
-  migration_foreign_key: [type: :binary_id],
-  migration_timestamps: [type: :utc_datetime]
-
 # Configure the endpoint
 config :pocket_cfo_v2, PocketCfoV2Web.Endpoint,
   url: [host: "localhost"],

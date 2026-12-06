@@ -11,15 +11,20 @@ defmodule PocketCfoV2.Clients do
   alias PocketCfoV2.Repo
 
   @doc """
-  The scope's clients, ordered by name (ignoring case).
+  The scope's clients, ordered by name (ignoring case): the active ones, or with
+  `archived: true` the archived ones.
   """
-  def list_clients(%Scope{user: %User{id: user_id}}) do
+  def list_clients(%Scope{user: %User{id: user_id}}, opts \\ []) do
     from(c in Client,
       where: c.user_id == ^user_id,
       order_by: [asc: fragment("lower(?)", c.legal_name), asc: c.inserted_at]
     )
+    |> where_archived(Keyword.get(opts, :archived, false))
     |> Repo.all()
   end
+
+  defp where_archived(query, true), do: where(query, [c], not is_nil(c.archived_at))
+  defp where_archived(query, false), do: where(query, [c], is_nil(c.archived_at))
 
   @doc """
   The scope's client with this id, or `nil` (also for another company's client or an
@@ -51,6 +56,40 @@ defmodule PocketCfoV2.Clients do
   end
 
   def update_client(%Scope{}, %Client{}, _attrs), do: {:error, :not_found}
+
+  @doc """
+  Archives one of the scope's clients; it leaves the active list but keeps its data.
+  """
+  def archive_client(%Scope{} = scope, %Client{} = client),
+    do: set_archived_at(scope, client, DateTime.utc_now(:second))
+
+  @doc """
+  Brings an archived client back to the active list.
+  """
+  def restore_client(%Scope{} = scope, %Client{} = client),
+    do: set_archived_at(scope, client, nil)
+
+  defp set_archived_at(%Scope{user: %User{id: user_id}}, %Client{id: id}, archived_at) do
+    from(c in Client, where: c.id == ^id and c.user_id == ^user_id, select: c)
+    |> Repo.update_all(set: [archived_at: archived_at, updated_at: DateTime.utc_now(:second)])
+    |> case do
+      {1, [client]} -> {:ok, client}
+      {0, []} -> {:error, :not_found}
+    end
+  end
+
+  @doc """
+  Deletes one of the scope's clients for good. Until invoices exist, any client can be
+  deleted.
+  """
+  def delete_client(%Scope{user: %User{id: user_id}}, %Client{id: id}) do
+    from(c in Client, where: c.id == ^id and c.user_id == ^user_id)
+    |> Repo.delete_all()
+    |> case do
+      {1, _} -> :ok
+      {0, _} -> {:error, :not_found}
+    end
+  end
 
   @doc """
   A changeset for the form. A new client is given the scope's company so the

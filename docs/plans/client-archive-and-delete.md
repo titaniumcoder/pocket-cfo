@@ -37,7 +37,7 @@ Each subtask is one commit on the card's branch; the pull request is squash-merg
 into one commit on `v2`.
 
 - [x] 1. This plan; the Client without address plan and part plan marked done.
-- [ ] 2. `archived_at` migration; archive, restore, delete and the archived filter in
+- [x] 2. `archived_at` migration; archive, restore, delete and the archived filter in
   the context, with tenancy tests.
 - [ ] 3. Client page: Archive/Restore, Delete, the Archived badge; LiveView tests.
 - [ ] 4. Client list: Active/Archived switch; LiveView tests.
@@ -69,3 +69,4 @@ into one commit on `v2`.
 One line per commit, newest last.
 
 - 2026-12-06 · subtask 1 · plan written; Client without address plan and part plan marked done (f7057e6)
+- 2026-12-06 · subtask 2 · `archived_at` column; `archive_client/2`, `restore_client/2` and `delete_client/2` update or delete in a query filtered by the scope's user; `list_clients/2` takes `archived:`; 10 new context tests, 4 of them for tenancy

@@ -24,6 +24,56 @@ defmodule PocketCfoV2.ClientsTest do
     test "no clients yet is an empty list", %{scope: scope} do
       assert Clients.list_clients(scope) == []
     end
+
+    test "archived clients are listed only with archived: true", %{scope: scope} do
+      active = client_fixture(scope, %{legal_name: "Active AG"})
+      {:ok, archived} = Clients.archive_client(scope, client_fixture(scope))
+
+      assert Enum.map(Clients.list_clients(scope), & &1.id) == [active.id]
+      assert Enum.map(Clients.list_clients(scope, archived: true), & &1.id) == [archived.id]
+    end
+  end
+
+  describe "archive_client/2 and restore_client/2" do
+    test "archiving sets archived_at, restoring clears it", %{scope: scope} do
+      client = client_fixture(scope)
+
+      assert {:ok, archived} = Clients.archive_client(scope, client)
+      assert %DateTime{} = archived.archived_at
+      assert Clients.get_client(scope, client.id).archived_at == archived.archived_at
+
+      assert {:ok, restored} = Clients.restore_client(scope, archived)
+      assert restored.archived_at == nil
+    end
+
+    test "an archived client keeps its contact email to itself", %{scope: scope} do
+      {:ok, archived} = Clients.archive_client(scope, client_fixture(scope))
+
+      assert {:error, changeset} =
+               Clients.create_client(scope, valid_client_attributes(%{email: archived.email}))
+
+      assert errors_on(changeset)[:email]
+    end
+  end
+
+  describe "delete_client/2" do
+    test "removes the client", %{scope: scope} do
+      client = client_fixture(scope)
+      assert :ok = Clients.delete_client(scope, client)
+      assert Clients.get_client(scope, client.id) == nil
+    end
+
+    test "an archived client can be deleted too", %{scope: scope} do
+      {:ok, archived} = Clients.archive_client(scope, client_fixture(scope))
+      assert :ok = Clients.delete_client(scope, archived)
+      assert Clients.get_client(scope, archived.id) == nil
+    end
+
+    test "an already deleted client is not found", %{scope: scope} do
+      client = client_fixture(scope)
+      :ok = Clients.delete_client(scope, client)
+      assert {:error, :not_found} = Clients.delete_client(scope, client)
+    end
   end
 
   describe "create_client/2" do
@@ -206,6 +256,30 @@ defmodule PocketCfoV2.ClientsTest do
                Clients.update_client(other, client, %{legal_name: "Hijacked"})
 
       assert Clients.get_client(scope, client.id).legal_name == client.legal_name
+    end
+
+    test "another company cannot archive or restore a client", %{scope: scope, other: other} do
+      client = client_fixture(scope)
+      assert {:error, :not_found} = Clients.archive_client(other, client)
+      assert Clients.get_client(scope, client.id).archived_at == nil
+
+      {:ok, archived} = Clients.archive_client(scope, client)
+      assert {:error, :not_found} = Clients.restore_client(other, archived)
+      assert Clients.get_client(scope, client.id).archived_at != nil
+    end
+
+    test "another company cannot delete a client", %{scope: scope, other: other} do
+      client = client_fixture(scope)
+      assert {:error, :not_found} = Clients.delete_client(other, client)
+      assert Clients.get_client(scope, client.id)
+    end
+
+    test "another company's archived clients are not in its archived list", %{
+      scope: scope,
+      other: other
+    } do
+      {:ok, _} = Clients.archive_client(scope, client_fixture(scope))
+      assert Clients.list_clients(other, archived: true) == []
     end
 
     test "an id that is not a UUID is not found", %{scope: scope} do

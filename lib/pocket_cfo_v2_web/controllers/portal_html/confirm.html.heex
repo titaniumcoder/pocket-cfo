@@ -1,0 +1,21 @@
+<Layouts.app flash={@flash}>
+  <div class="mx-auto mt-6 w-full max-w-[420px] sm:mt-14">
+    <.card title="Open your portal" level={1} class="sm:p-8">
+      <p class="text-center text-sm text-muted">
+        Sign in as <span class="font-semibold text-ink">{@client.legal_name}</span>
+        with <span class="font-semibold text-ink">{@client.email}</span>.
+      </p>
+      <.form
+        for={%{}}
+        as={:portal}
+        action={~p"/portal/log-in/#{@token}"}
+        id="portal-log-in"
+        class="mt-6"
+      >
+        <.button variant="primary" class="w-full" phx-disable-with="Signing in...">
+          Sign in to your portal
+        </.button>
+      </.form>
+    </.card>
+  </div>
+</Layouts.app>

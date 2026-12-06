@@ -8,7 +8,7 @@ defmodule PocketCfoV2Web.ClientLive.Index do
   use PocketCfoV2Web, :live_view
 
   alias PocketCfoV2.Clients
-  alias PocketCfoV2.Clients.Countries
+  alias PocketCfoV2.Clients.{Client, Countries}
 
   @impl true
   def render(assigns) do
@@ -93,6 +93,24 @@ defmodule PocketCfoV2Web.ClientLive.Index do
             <:col :let={{_id, client}} label="Contact email">
               <span class="block max-w-56 truncate">{client.email}</span>
             </:col>
+            <:col :let={{_id, client}} label="Portal">
+              <div class="flex items-center gap-3 whitespace-nowrap">
+                <span id={"client-portal-#{client.id}"} class="text-muted">
+                  {if Client.portal_on?(client), do: "Invited", else: "Off"}
+                </span>
+                <.button
+                  :if={!client.archived_at}
+                  id={"invite-client-#{client.id}"}
+                  variant="ghost"
+                  class="px-2 py-1"
+                  phx-click="invite"
+                  phx-value-id={client.id}
+                  phx-disable-with="Sending..."
+                >
+                  {if Client.portal_on?(client), do: "Invite again", else: "Invite"}
+                </.button>
+              </div>
+            </:col>
           </.table>
         </div>
       </div>
@@ -114,6 +132,38 @@ defmodule PocketCfoV2Web.ClientLive.Index do
      socket
      |> assign(show: show, clients_empty?: clients == [])
      |> stream(:clients, clients, reset: true)}
+  end
+
+  @impl true
+  def handle_event("invite", %{"id" => id}, socket) do
+    scope = socket.assigns.current_scope
+
+    with %Client{} = client <- Clients.get_client(scope, id),
+         {:ok, client} <- Clients.invite_client(scope, client, &url(~p"/portal/log-in/#{&1}")) do
+      {:noreply,
+       socket
+       |> stream_insert(:clients, client)
+       |> put_flash(:info, "Invitation sent to #{client.email}.")}
+    else
+      nil ->
+        {:noreply, put_flash(socket, :error, "This client no longer exists.")}
+
+      {:error, :not_found} ->
+        {:noreply, put_flash(socket, :error, "This client no longer exists.")}
+
+      {:error, :archived} ->
+        {:noreply, put_flash(socket, :error, "An archived client cannot be invited.")}
+
+      {:error, :not_sent} ->
+        # the portal is on even though the mail failed: show that
+        socket =
+          case Clients.get_client(scope, id) do
+            nil -> socket
+            client -> stream_insert(socket, :clients, client)
+          end
+
+        {:noreply, put_flash(socket, :error, "The invitation mail could not be sent. Try again.")}
+    end
   end
 
   defp filter_path(:active), do: ~p"/clients"

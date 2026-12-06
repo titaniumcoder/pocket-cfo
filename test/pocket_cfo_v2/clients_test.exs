@@ -7,6 +7,7 @@ defmodule PocketCfoV2.ClientsTest do
   alias PocketCfoV2.Accounts.Scope
   alias PocketCfoV2.Clients
   alias PocketCfoV2.Clients.Client
+  alias PocketCfoV2.Portal
 
   setup do
     %{scope: Scope.for_user(user_fixture()), other: Scope.for_user(user_fixture())}
@@ -54,6 +55,57 @@ defmodule PocketCfoV2.ClientsTest do
 
       assert errors_on(changeset)[:email]
     end
+  end
+
+  describe "invite_client/3" do
+    test "a new client's portal is off; inviting turns it on", %{scope: scope} do
+      client = client_fixture(scope)
+      refute Client.portal_on?(client)
+
+      assert {:ok, invited} = Clients.invite_client(scope, client, & &1)
+      assert Client.portal_on?(invited)
+      assert Client.portal_on?(Clients.get_client(scope, client.id))
+    end
+
+    test "inviting mails a sign-in link to the contact email", %{scope: scope} do
+      client = client_fixture(scope, %{legal_name: "Globex Ltd", email: "ap@globex.example"})
+      {:ok, _} = Clients.invite_client(scope, client, &"https://cfo.test/portal/log-in/#{&1}")
+
+      assert_received {:email, %{to: [{"", "ap@globex.example"}]} = email}
+      assert email.reply_to == {"", scope.user.email}
+      assert email.text_body =~ "Hello Globex Ltd"
+      assert email.text_body =~ "This link is valid for 14 days."
+      [_, token] = Regex.run(~r{https://cfo.test/portal/log-in/([\w-]+)}, email.text_body)
+      assert Portal.get_client_by_invite_token(token).id == client.id
+      refute_received {:email, %{to: [{"", "ap@globex.example"}]}}
+    end
+
+    test "inviting again is allowed and replaces the earlier link", %{scope: scope} do
+      {:ok, client} = Clients.invite_client(scope, client_fixture(scope), & &1)
+      to = [{"", client.email}]
+      assert_received {:email, %{to: ^to, text_body: first}}
+
+      assert {:ok, again} = Clients.invite_client(scope, client, & &1)
+      assert Client.portal_on?(again)
+      assert_received {:email, %{to: ^to, text_body: second}}
+
+      [first, second] = Enum.map([first, second], &link_token/1)
+      assert Portal.get_client_by_invite_token(first) == nil
+      assert Portal.get_client_by_invite_token(second).id == client.id
+    end
+
+    test "an archived client cannot be invited and gets no mail", %{scope: scope} do
+      {:ok, archived} = Clients.archive_client(scope, client_fixture(scope))
+      assert {:error, :archived} = Clients.invite_client(scope, archived, & &1)
+      refute Client.portal_on?(Clients.get_client(scope, archived.id))
+      to = [{"", archived.email}]
+      refute_received {:email, %{to: ^to}}
+    end
+  end
+
+  # the url function in these tests is the identity: the link is the bare token
+  defp link_token(body) do
+    body |> String.split("\n", trim: true) |> Enum.find(&(&1 =~ ~r/^[\w-]{43}$/))
   end
 
   describe "delete_client/2" do
@@ -266,6 +318,14 @@ defmodule PocketCfoV2.ClientsTest do
       {:ok, archived} = Clients.archive_client(scope, client)
       assert {:error, :not_found} = Clients.restore_client(other, archived)
       assert Clients.get_client(scope, client.id).archived_at != nil
+    end
+
+    test "another company cannot invite a client", %{scope: scope, other: other} do
+      client = client_fixture(scope)
+      assert {:error, :not_found} = Clients.invite_client(other, client, & &1)
+      refute Client.portal_on?(Clients.get_client(scope, client.id))
+      to = [{"", client.email}]
+      refute_received {:email, %{to: ^to}}
     end
 
     test "another company cannot delete a client", %{scope: scope, other: other} do

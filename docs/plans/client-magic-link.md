@@ -21,6 +21,8 @@ without waiting for the owner.
   unique per company only, so one person can be a client of several companies: each
   such client gets its own mail, in its company's name. It works from the email the
   client types, not from an owner's scope, like the rest of `Portal`.
+- **Index**: `clients.email` gets its own index; the lookup goes across companies, so
+  the `(user_id, email)` index does not serve it.
 - **Link**: the same invitation token as card 6 (valid 14 days, reusable). A new link
   replaces the earlier one, also the owner's invitation link. `portal_invited_at` does
   not change.
@@ -39,7 +41,7 @@ Each subtask is one commit on the card's branch; the pull request is squash-merg
 into one commit on `v2`.
 
 - [x] 1. This plan; the Portal invitation plan and part plan marked done.
-- [ ] 2. `Portal.deliver_login_links/2` and the mail, with tests for several
+- [x] 2. `Portal.deliver_login_links/2` and the mail, with tests for several
   companies, portal off, archived, unknown email and the throttle.
 - [ ] 3. The `/portal/log-in` page and its answer; the invalid link page, `/portal`
   without a session and Sign out lead there; controller tests.
@@ -68,3 +70,4 @@ into one commit on `v2`.
 One line per commit, newest last.
 
 - 2026-12-06 · subtask 1 · plan written; Portal invitation plan and part plan marked done (78190f6)
+- 2026-12-06 · subtask 2 · `Portal.deliver_login_links/2` mails one link per company to invited, active clients with that email, at most one per minute; `ClientNotifier.deliver_portal_link/3`; index on `clients.email` (up and down; EXPLAIN on 10,000 test rows uses it); 6 new tests

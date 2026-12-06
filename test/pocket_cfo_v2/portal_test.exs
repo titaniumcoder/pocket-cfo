@@ -20,12 +20,42 @@ defmodule PocketCfoV2.PortalTest do
     |> Repo.update_all(set: [inserted_at: DateTime.add(DateTime.utc_now(:second), -days, :day)])
   end
 
+  # :set puts the first use `minutes` ago; :shift moves it `minutes` further back
+  defp used_minutes_ago(client, minutes, how \\ :set) do
+    query = from(t in ClientToken, where: t.client_id == ^client.id and t.context == "invite")
+
+    used_at =
+      case how do
+        :set -> DateTime.add(DateTime.utc_now(:second), -minutes, :minute)
+        :shift -> DateTime.add(Repo.one!(select(query, [t], t.used_at)), -minutes, :minute)
+      end
+
+    Repo.update_all(query, set: [used_at: used_at])
+  end
+
   describe "invitation tokens" do
-    test "an invitation token signs in its client once", %{client: client} do
+    test "a used token keeps working for 5 minutes, then no longer", %{client: client} do
       token = Portal.create_invite_token(client)
 
       assert {:ok, signed_in} = Portal.use_invite_token(token)
       assert signed_in.id == client.id
+      assert {:ok, _} = Portal.use_invite_token(token)
+
+      used_minutes_ago(client, 4)
+      assert {:ok, _} = Portal.use_invite_token(token)
+
+      used_minutes_ago(client, 6)
+      assert Portal.use_invite_token(token) == :error
+      assert Portal.get_client_by_invite_token(token) == nil
+    end
+
+    test "using a token again keeps its first use time", %{client: client} do
+      token = Portal.create_invite_token(client)
+      {:ok, _} = Portal.use_invite_token(token)
+      used_minutes_ago(client, 4)
+
+      {:ok, _} = Portal.use_invite_token(token)
+      used_minutes_ago(client, 2, :shift)
       assert Portal.use_invite_token(token) == :error
     end
 
@@ -33,8 +63,8 @@ defmodule PocketCfoV2.PortalTest do
       token = Portal.create_invite_token(client)
 
       assert Portal.get_client_by_invite_token(token).id == client.id
-      assert {:ok, _} = Portal.use_invite_token(token)
-      assert Portal.get_client_by_invite_token(token) == nil
+      assert Portal.get_client_by_invite_token(token).id == client.id
+      assert Repo.get_by!(ClientToken, client_id: client.id, context: "invite").used_at == nil
     end
 
     test "a new invitation replaces the earlier link", %{client: client} do

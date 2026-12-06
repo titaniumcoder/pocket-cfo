@@ -8,6 +8,7 @@ defmodule PocketCfoV2.Repo.Migrations.CreateClientTokens do
       add :token, :binary, null: false
       add :context, :string, null: false
       add :sent_to, :citext
+      add :used_at, :utc_datetime
 
       timestamps(type: :utc_datetime, updated_at: false)
     end

@@ -29,7 +29,8 @@ defmodule PocketCfoV2.Clients.ClientNotifier do
 
       #{url}
 
-      The link works once and for 7 days. Later you can ask for a new one.
+      The link works for 7 days and stops a few minutes after you sign in.
+      Later you can ask for a new one.
       If you did not expect this mail, you can ignore it.
       """)
 

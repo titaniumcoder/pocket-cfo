@@ -1,6 +1,6 @@
 # Portal invitation
 
-- **Status**: in review
+- **Status**: in progress
 - **Part**: `docs/plans/clients.md` (card 6)
 - **Card**: crd_01M93B5JCX2REM9D6QTGDTFWRT
 - **Pull request**: titaniumcoder/pocket-cfo#80
@@ -27,7 +27,9 @@ portal on. Inviting again sends a new mail.
   again replaces the earlier link. If the mail fails, the portal stays on and the owner
   sees "could not be sent, try again".
 - **Tokens**: a `client_tokens` table like `users_tokens`: the invitation token is
-  stored hashed and used once; the session token lives 14 days. A token only works
+  stored hashed; signing in marks it used, and it keeps working for 5 more minutes
+  (a double click, a lost cookie), then no longer (owner, review). The session token
+  lives 14 days. A token only works
   while the portal is on, the client is not archived and (for the invitation) the
   contact email is still the one it was sent to. The functions sit in a new
   `PocketCfoV2.Portal` context: they work from a token, not from an owner's scope.
@@ -55,6 +57,12 @@ into one commit on `v2`.
 - [x] 6. The invitation mail, sent by `invite_client/3`.
 - [x] 7. Pull request and guided review.
 
+Review feedback (owner, 2026-12-06):
+
+- [x] 8. After the first sign-in the link keeps working for 5 minutes, so a double click
+  on the sign-in button still signs in.
+- [ ] 9. Back to review.
+
 ## Done when
 
 - Inviting sets the portal on and sends one mail to the contact email; another
@@ -73,6 +81,8 @@ into one commit on `v2`.
   invitation").
 - 2026-12-06 The invitation link lives 7 days and is used once; a client session
   lives 14 days, like an owner's (Claude).
+- 2026-12-06 A used invitation link keeps working for 5 minutes after the first sign-in,
+  for any browser, then it is used up (owner, review).
 
 ## Open questions
 
@@ -91,3 +101,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 5 · `ClientAuth` keeps the client session under its own key next to an owner's; `/portal/log-in/:token` shows the client, its POST signs in once; placeholder `/portal` with Sign out; portal pages send `x-robots-tag: noindex`; 12 new controller tests, 1 context test
 - 2026-12-06 · subtask 6 · `invite_client/3` makes the invitation token and has `ClientNotifier` mail the link in the owner's name, replies to the owner; a failed mail shows "could not be sent"; mail assertions in the context, form, list and sign-in tests, 3 new
 - 2026-12-06 · subtask 7 · pull request titaniumcoder/pocket-cfo#80 and guided review; flow checked by hand on localhost:4000, which runs from this branch
+- 2026-12-06 · subtask 8 · `client_tokens.used_at` (in the unmerged migration; dev and test rebuilt): signing in marks the link used, it keeps working 5 minutes; invalid page and mail wording follow; 2 new tests, 2 changed

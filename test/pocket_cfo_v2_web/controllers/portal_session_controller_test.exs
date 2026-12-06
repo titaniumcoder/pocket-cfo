@@ -1,12 +1,15 @@
 defmodule PocketCfoV2Web.PortalSessionControllerTest do
   use PocketCfoV2Web.ConnCase, async: true
 
+  import Ecto.Query
   import PocketCfoV2.AccountsFixtures
   import PocketCfoV2.ClientsFixtures
 
   alias PocketCfoV2.Accounts.Scope
   alias PocketCfoV2.Clients
   alias PocketCfoV2.Portal
+  alias PocketCfoV2.Portal.ClientToken
+  alias PocketCfoV2.Repo
 
   setup do
     scope = Scope.for_user(user_fixture())
@@ -45,7 +48,7 @@ defmodule PocketCfoV2Web.PortalSessionControllerTest do
       assert Portal.get_client_by_invite_token(token).id == client.id
     end
 
-    test "signing in opens the portal, once", %{conn: conn, token: token} do
+    test "signing in opens the portal", %{conn: conn, token: token} do
       conn = post(conn, ~p"/portal/log-in/#{token}")
       assert redirected_to(conn) == ~p"/portal"
       assert get_session(conn, :client_token)
@@ -54,6 +57,21 @@ defmodule PocketCfoV2Web.PortalSessionControllerTest do
       assert html_response(conn, 200) =~ ~s(id="portal")
       assert html_response(conn, 200) =~ "Globex Ltd"
       assert get_resp_header(conn, "x-robots-tag") == ["noindex"]
+    end
+
+    test "a double click signs in; 5 minutes later the link is used up", %{
+      conn: conn,
+      client: client,
+      token: token
+    } do
+      assert redirected_to(post(conn, ~p"/portal/log-in/#{token}")) == ~p"/portal"
+
+      conn = post(build_conn(), ~p"/portal/log-in/#{token}")
+      assert redirected_to(conn) == ~p"/portal"
+      assert get_session(conn, :client_token)
+
+      from(t in ClientToken, where: t.client_id == ^client.id and t.context == "invite")
+      |> Repo.update_all(set: [used_at: DateTime.add(DateTime.utc_now(:second), -6, :minute)])
 
       conn = post(build_conn(), ~p"/portal/log-in/#{token}")
       assert html_response(conn, 404) =~ ~s(id="portal-link-invalid")

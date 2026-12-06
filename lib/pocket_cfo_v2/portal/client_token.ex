@@ -3,8 +3,10 @@ defmodule PocketCfoV2.Portal.ClientToken do
   Tokens that let a client into their portal, like `PocketCfoV2.Accounts.UserToken`
   for owners.
 
-  - `"invite"`: the link in the invitation mail. Stored hashed, used once, valid for
-    7 days and only while the contact email is still the one it was sent to.
+  - `"invite"`: the link in the invitation mail. Stored hashed, valid for 7 days and
+    only while the contact email is still the one it was sent to. Signing in marks it
+    used; it keeps working for 5 more minutes (a double click, a lost cookie), then
+    no longer.
   - `"session"`: a signed-in client's session, valid for 14 days.
 
   Both only work while the client's portal is on and the client is not archived.
@@ -18,6 +20,7 @@ defmodule PocketCfoV2.Portal.ClientToken do
   @hash_algorithm :sha256
   @rand_size 32
   @invite_validity_in_days 7
+  @invite_grace_in_minutes 5
   @session_validity_in_days 14
 
   @primary_key {:id, :binary_id, autogenerate: true}
@@ -27,6 +30,7 @@ defmodule PocketCfoV2.Portal.ClientToken do
     field :token, :binary
     field :context, :string
     field :sent_to, :string
+    field :used_at, :utc_datetime
     belongs_to :client, Client
 
     timestamps(type: :utc_datetime, updated_at: false)
@@ -61,6 +65,7 @@ defmodule PocketCfoV2.Portal.ClientToken do
             join: c in assoc(t, :client),
             where: t.token == ^hashed and t.context == "invite",
             where: t.inserted_at > ago(@invite_validity_in_days, "day"),
+            where: is_nil(t.used_at) or t.used_at > ago(@invite_grace_in_minutes, "minute"),
             where: t.sent_to == c.email,
             where: not is_nil(c.portal_invited_at) and is_nil(c.archived_at),
             select: {c, t}

@@ -1,6 +1,6 @@
 # Client archive and delete
 
-- **Status**: approved
+- **Status**: in review
 - **Part**: `docs/plans/clients.md` (card 3)
 - **Card**: crd_01M9358T0YGW62CATEBVHBXGW2
 - **Pull request**: titaniumcoder/pocket-cfo#79
@@ -51,6 +51,10 @@ Review feedback (owner, 2026-12-06):
   plain `user_id` index.
 - [x] 7. Back to review.
 
+After approval (owner, 2026-12-06):
+
+- [x] 8. The migration gets explicit `up` and `down` instead of `change`.
+
 ## Done when
 
 - Archive, restore and delete work on the scope's own clients and give "not found" for
@@ -84,3 +88,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 6 · index on `(user_id, archived_at, lower(legal_name), inserted_at)` replaces the `user_id` index; checked with EXPLAIN on 10,000 test rows: both lists use it
 - 2026-12-06 · subtask 7 · back to review
 - 2026-12-06 · subtask 7 · approved by the owner; squash-merge next
+- 2026-12-06 · subtask 8 · migration split into `up` and `down`; rollback checked in dev: the plain `user_id` index comes back and `archived_at` goes

@@ -1,9 +1,9 @@
 # Sidebar component
 
-- **Status**: in review
+- **Status**: approved, waiting for the squash-merge
 - **Part**: `docs/plans/clients.md` (card 14)
 - **Card**: crd_01M9438N4XGYPDTSYV3BEG3C5F
-- **Pull request**: <link, once opened>
+- **Pull request**: titaniumcoder/pocket-cfo#74
 - **Needs**: none
 
 ## Goal
@@ -50,7 +50,7 @@ into one commit on `v2`.
 - [x] 2. `<.sidebar>` with `show_sidebar/2` and `hide_sidebar/2`; component tests.
 - [x] 3. The client page's Details sidebar uses it.
 - [x] 4. Pull request and guided review; no browser run, the review server stays off
-  until the owner asks.
+  until the owner asks. Approved.
 
 ## Done when
 
@@ -78,3 +78,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 2 · `<.sidebar>`, `show_sidebar/2` and `hide_sidebar/2` in core components (focus wrap, push and pop focus, Escape on the panel); 4 component tests
 - 2026-12-06 · subtask 3 · client Details sidebar on `<.sidebar>`; `open_details` and `close_details` removed; the close button is `#client-details-close`
 - 2026-12-06 · subtask 4 · pull request and guided review
+- 2026-12-06 · subtask 4 · approved by the owner; pull request link filled in; squash-merge next

@@ -94,7 +94,7 @@ graph TD
 | 11 | Unlink own account | backlog | 9 | the client unlinks their account from a company's portal; access through it ends at once |
 | 12 | Revoke portal access | backlog | 6 | from the client form and the client list the owner turns a portal off; sessions and linked accounts lose access at once; back on only by inviting again |
 | 13 | Card component | done (#73) | — | one `<.card>` for every titled card, optionally collapsible; the client page, client form and settings use it |
-| 14 | Sidebar component | in review | — | one sidebar opened from a trigger (focus in, Escape, backdrop and close button close it); the client Details sidebar uses it |
+| 14 | Sidebar component | approved (#74) | — | one sidebar opened from a trigger (focus in, Escape, backdrop and close button close it); the client Details sidebar uses it |
 | — | Tax regime per client | blocked | 4, REF-3 | v1 §6 resolver shown on the client page |
 | — | Client invoice mail | much later | 4 | per-client subject, body, Cc |
 
@@ -166,3 +166,4 @@ One line per change, newest last.
 - 2026-12-06 · card 13 · squash-merged as c8c7ada
 - 2026-12-06 · card 14 · Sidebar component started
 - 2026-12-06 · card 14 · Sidebar component in review
+- 2026-12-06 · card 14 · approved; waiting for the squash-merge of #74

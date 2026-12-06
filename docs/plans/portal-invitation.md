@@ -1,6 +1,6 @@
 # Portal invitation
 
-- **Status**: in progress
+- **Status**: in review
 - **Part**: `docs/plans/clients.md` (card 6)
 - **Card**: crd_01M93B5JCX2REM9D6QTGDTFWRT
 - **Pull request**: titaniumcoder/pocket-cfo#80
@@ -61,7 +61,7 @@ Review feedback (owner, 2026-12-06):
 
 - [x] 8. After the first sign-in the link keeps working for 5 minutes, so a double click
   on the sign-in button still signs in.
-- [ ] 9. Back to review.
+- [x] 9. Back to review.
 
 ## Done when
 
@@ -102,3 +102,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 6 · `invite_client/3` makes the invitation token and has `ClientNotifier` mail the link in the owner's name, replies to the owner; a failed mail shows "could not be sent"; mail assertions in the context, form, list and sign-in tests, 3 new
 - 2026-12-06 · subtask 7 · pull request titaniumcoder/pocket-cfo#80 and guided review; flow checked by hand on localhost:4000, which runs from this branch
 - 2026-12-06 · subtask 8 · `client_tokens.used_at` (in the unmerged migration; dev and test rebuilt): signing in marks the link used, it keeps working 5 minutes; invalid page and mail wording follow; 2 new tests, 2 changed
+- 2026-12-06 · subtask 9 · back to review; double click checked on localhost:4000 (two sign-ins with one link)

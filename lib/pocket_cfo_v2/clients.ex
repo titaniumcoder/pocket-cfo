@@ -11,6 +11,14 @@ defmodule PocketCfoV2.Clients do
   alias PocketCfoV2.Repo
 
   @doc """
+  The scope's clients, ordered by their number.
+  """
+  def list_clients(%Scope{user: %User{id: user_id}}) do
+    from(c in Client, where: c.user_id == ^user_id, order_by: c.number)
+    |> Repo.all()
+  end
+
+  @doc """
   The scope's client with this id, or `nil` (also for another company's client or an
   id that is not a UUID).
   """

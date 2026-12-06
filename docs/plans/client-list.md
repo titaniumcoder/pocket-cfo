@@ -34,7 +34,7 @@ Each subtask is one commit on the card's branch; the pull request is squash-merg
 into one commit on `v2`.
 
 - [x] 1. This plan; the Dashboard Ecto stats plan marked done.
-- [ ] 2. `Clients.list_clients/1` with its tenancy test.
+- [x] 2. `Clients.list_clients/1` with its tenancy test.
 - [ ] 3. The client list page: table, row links, empty state; LiveView tests.
 - [ ] 4. Pull request and guided review.
 
@@ -60,3 +60,4 @@ into one commit on `v2`.
 One line per commit, newest last.
 
 - 2026-12-06 · subtask 1 · plan written; Dashboard Ecto stats plan marked done (3f5d2d9)
+- 2026-12-06 · subtask 2 · `Clients.list_clients/1`, by number and filtered by the scope's user in the query; tests for order, the empty list and another company's list

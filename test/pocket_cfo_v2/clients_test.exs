@@ -12,6 +12,19 @@ defmodule PocketCfoV2.ClientsTest do
     %{scope: Scope.for_user(user_fixture()), other: Scope.for_user(user_fixture())}
   end
 
+  describe "list_clients/1" do
+    test "the company's clients, by number", %{scope: scope} do
+      first = client_fixture(scope, %{legal_name: "Zeta AG"})
+      second = client_fixture(scope, %{legal_name: "Alpha GmbH"})
+
+      assert Enum.map(Clients.list_clients(scope), & &1.id) == [first.id, second.id]
+    end
+
+    test "no clients yet is an empty list", %{scope: scope} do
+      assert Clients.list_clients(scope) == []
+    end
+  end
+
   describe "create_client/2" do
     test "numbers a company's clients from 1, per company", %{scope: scope, other: other} do
       assert client_fixture(scope).number == 1
@@ -147,6 +160,14 @@ defmodule PocketCfoV2.ClientsTest do
   end
 
   describe "tenancy" do
+    test "another company does not see a client in its list", %{scope: scope, other: other} do
+      client = client_fixture(scope)
+      own = client_fixture(other)
+
+      assert Enum.map(Clients.list_clients(other), & &1.id) == [own.id]
+      assert Enum.map(Clients.list_clients(scope), & &1.id) == [client.id]
+    end
+
     test "another company cannot read a client", %{scope: scope, other: other} do
       client = client_fixture(scope)
       assert Clients.get_client(scope, client.id).id == client.id

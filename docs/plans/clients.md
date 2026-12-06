@@ -88,8 +88,8 @@ graph TD
 | 3 | Archive and delete | done (#79) | 2 | archive, restore, delete; archived ones behind a filter; any client can be deleted until real invoices exist |
 | 4 | Client detail page | done (#72) | 2 | opened from the list: the record and the empty "Invoices" card; needs only the list, so QA can test it alone |
 | 5 | Clients dashboard panel | backlog | 1 | client count, recently changed clients, New client, the empty "Invoices" card |
-| 6 | Portal invitation | in progress | 1, 2, 15 | portal off by default; from the client form and the client list the owner sends an invitation (mail with a magic link), which turns it on; inviting again turns it back on; the link signs the client in, onto a placeholder portal page |
-| 7 | Client login by magic link | backlog | 6 | an invited client asks for a new magic link with their contact email; not invited or revoked: no link. The session itself comes with card 6 |
+| 6 | Portal invitation | done (#80) | 1, 2, 15 | portal off by default; from the client form and the client list the owner sends an invitation (mail with a magic link), which turns it on; inviting again turns it back on; the link signs the client in, onto a placeholder portal page |
+| 7 | Client login by magic link | in progress | 6 | an invited client asks for a new magic link with their contact email; not invited or revoked: no link. The session itself comes with card 6 |
 | 8 | Client portal page | backlog | 7 | the client's own page at one company: the details the owner keeps about them, read only, and the empty "Invoices" card |
 | 9 | Link own account in portal | backlog | 8 | from the portal the client links their own account, confirmed by mailed link, never automatic |
 | 10 | Invoices from others page | backlog | 9 | an account linked to several clients sees every company that bills it, each with the empty "Invoices" card |

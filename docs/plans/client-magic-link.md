@@ -1,0 +1,70 @@
+# Client login by magic link
+
+- **Status**: in progress
+- **Part**: `docs/plans/clients.md` (card 7)
+- **Card**: crd_01M93595F53B0Q1AK4XDXCHQMX
+- **Pull request**: <link, once opened>
+- **Needs**: card 6 (Portal invitation), done
+
+## Goal
+
+An invited client whose link has expired asks for a new one with their contact email,
+without waiting for the owner.
+
+## Approach
+
+- **Page**: `/portal/log-in` asks for the email and always answers the same "If this
+  address has a portal, a link is on its way", so nobody learns which addresses are
+  clients. Same `/portal` scopes and `:portal` pipeline as card 6 (no owner login).
+- **Context**: `Portal.deliver_login_links(email, url_fun)` finds every client with
+  that contact email whose portal is on and who is not archived. The contact email is
+  unique per company only, so one person can be a client of several companies: each
+  such client gets its own mail, in its company's name. It works from the email the
+  client types, not from an owner's scope, like the rest of `Portal`.
+- **Link**: the same invitation token as card 6 (valid 14 days, reusable). A new link
+  replaces the earlier one, also the owner's invitation link. `portal_invited_at` does
+  not change.
+- **Mail**: `ClientNotifier.deliver_portal_link/3`, "Your link to <company>'s portal",
+  the days from `ClientToken.invite_validity_in_days/0`.
+- **Throttle**: at most one link per client per minute, so the form cannot flood a
+  client's mailbox.
+- **Ways in**: the "This link no longer works" page links to `/portal/log-in`, and so
+  does `/portal` without a client session (instead of the home page). Signing out of
+  the portal also ends there.
+- **Not here**: revoking (card 12); the real portal page (card 8).
+
+## Subtasks
+
+Each subtask is one commit on the card's branch; the pull request is squash-merged
+into one commit on `v2`.
+
+- [x] 1. This plan; the Portal invitation plan and part plan marked done.
+- [ ] 2. `Portal.deliver_login_links/2` and the mail, with tests for several
+  companies, portal off, archived, unknown email and the throttle.
+- [ ] 3. The `/portal/log-in` page and its answer; the invalid link page, `/portal`
+  without a session and Sign out lead there; controller tests.
+- [ ] 4. Pull request and guided review.
+
+## Done when
+
+- Asking with an invited client's email mails a working link; with any other email
+  nothing is sent and the page answers the same (tests).
+- A person who is a client of two companies gets one mail per company (test).
+- `mix precommit` is green.
+
+## Decisions
+
+- 2026-12-06 Card 7 only adds asking for a new link; the session came with card 6
+  (owner, Inbox thread "Portal invitation").
+- 2026-12-06 One mail per company for the same address; the same answer for every
+  address; at most one link per client per minute (Claude).
+
+## Open questions
+
+- none
+
+## Progress log
+
+One line per commit, newest last.
+
+- 2026-12-06 · subtask 1 · plan written; Portal invitation plan and part plan marked done (78190f6)

@@ -1,6 +1,6 @@
 # Portal invitation
 
-- **Status**: in progress
+- **Status**: in review
 - **Part**: `docs/plans/clients.md` (card 6)
 - **Card**: crd_01M93B5JCX2REM9D6QTGDTFWRT
 - **Pull request**: titaniumcoder/pocket-cfo#80
@@ -67,7 +67,7 @@ Review feedback (owner, 2026-12-06):
 
 - [x] 10. The link signs in as often as it is opened for 14 days after it was sent, also
   after signing out; this replaces the 5 minutes of subtask 8.
-- [ ] 11. Back to review, with the full guided review.
+- [x] 11. Back to review, with the full guided review.
 
 ## Done when
 
@@ -111,3 +111,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 8 · `client_tokens.used_at` (in the unmerged migration; dev and test rebuilt): signing in marks the link used, it keeps working 5 minutes; invalid page and mail wording follow; 2 new tests, 2 changed
 - 2026-12-06 · subtask 9 · back to review; double click checked on localhost:4000 (two sign-ins with one link)
 - 2026-12-06 · subtask 10 · the link is valid for 14 days and reusable, also after signing out; `used_at` taken out of the unmerged migration again (dev and test rebuilt), `use_invite_token/1` gone, the POST signs in through `get_client_by_invite_token/1`; mail and invalid page wording follow
+- 2026-12-06 · subtask 11 · back to review with the full guided review; checked on localhost:4000: sign in, sign out, sign in again with the same link

@@ -56,7 +56,11 @@ defmodule PocketCfoV2Web.ClientLive.Index do
               </.link>
             </:col>
             <:col :let={{_id, client}} label="City">
-              <span id={"client-country-#{client.id}"} title={Countries.name(client.country_code)}>
+              <span
+                :if={client.country_code}
+                id={"client-country-#{client.id}"}
+                title={Countries.name(client.country_code)}
+              >
                 <span aria-hidden="true">{Countries.flag(client.country_code)}</span>
                 <span class="sr-only">{Countries.name(client.country_code)}</span>
               </span>

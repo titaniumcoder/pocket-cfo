@@ -38,6 +38,22 @@ defmodule PocketCfoV2Web.ClientLive.IndexTest do
       assert ids == ["clients-#{first.id}", "clients-#{second.id}"]
     end
 
+    test "lists a client without an address", %{conn: conn, scope: scope} do
+      client =
+        client_fixture(scope, %{
+          legal_name: "Nowhere Ltd",
+          address_line1: nil,
+          postal_code: nil,
+          city: nil,
+          country_code: nil
+        })
+
+      {:ok, lv, _html} = live(conn, ~p"/clients")
+
+      assert has_element?(lv, "#clients-#{client.id}", "Nowhere Ltd")
+      refute has_element?(lv, "#client-country-#{client.id}")
+    end
+
     test "the name opens the client's page", %{conn: conn, scope: scope} do
       client = client_fixture(scope)
       {:ok, lv, _html} = live(conn, ~p"/clients")

@@ -32,7 +32,7 @@ into one commit on `v2`.
 
 - [x] 1. This plan; the Client list plan and part plan marked done.
 - [x] 2. Migration and changeset: address fields optional; context tests.
-- [ ] 3. Form, client page and list handle a client without address; LiveView tests.
+- [x] 3. Form, client page and list handle a client without address; LiveView tests.
 - [ ] 4. Pull request and guided review.
 
 ## Done when
@@ -61,3 +61,4 @@ One line per commit, newest last.
 
 - 2026-12-06 · subtask 1 · plan written; Client list plan and part plan marked done (8259d42)
 - 2026-12-06 · subtask 2 · migration drops NOT NULL from the address columns; address fields optional in the changeset; trim and upper-case skip emptied fields, which crashed on edit before; 5 new context tests
+- 2026-12-06 · subtask 3 · Address card on the form optional with a subtitle, "No country" as the empty choice; the client page shows only the address lines it has, or "No address"; the list leaves out the flag without a country; `Countries.name/2` takes nil; 4 new LiveView tests

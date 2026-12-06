@@ -52,19 +52,20 @@ defmodule PocketCfoV2Web.ClientLive.Form do
           </.card>
 
           <.card id="client-form-address" title="Address">
-            <:subtitle>Optional: fill in what you know, or leave it empty.</:subtitle>
+            <:subtitle>City and country are enough; street and postal code are optional.</:subtitle>
             <.input field={@form[:address_line1]} label="Street and number" />
             <.input field={@form[:address_line2]} label="Address line 2" />
             <div class="grid gap-x-4 sm:grid-cols-[10rem_1fr]">
               <.input field={@form[:postal_code]} label="Postal code" />
-              <.input field={@form[:city]} label="City" />
+              <.input field={@form[:city]} label="City" required />
             </div>
             <.input
               field={@form[:country_code]}
               type="select"
               label="Country"
-              prompt="No country"
+              prompt="Choose a country"
               options={country_options()}
+              required
             />
           </.card>
 

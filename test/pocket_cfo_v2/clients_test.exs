@@ -78,46 +78,32 @@ defmodule PocketCfoV2.ClientsTest do
       assert client.billing_email == "billing@example.com"
     end
 
-    test "requires name, contact email and payment terms", %{scope: scope} do
+    test "requires name, city, country, contact email and payment terms", %{scope: scope} do
       {:error, changeset} = Clients.create_client(scope, %{payment_terms_days: nil})
 
-      for field <- ~w(legal_name payment_terms_days email)a do
+      for field <- ~w(legal_name city country_code payment_terms_days email)a do
         assert "can't be blank" in errors_on(changeset)[field], "#{field} should be required"
       end
 
-      for field <- ~w(address_line1 address_line2 postal_code city country_code)a do
+      for field <- ~w(address_line1 address_line2 postal_code)a do
         refute errors_on(changeset)[field], "#{field} should be optional"
       end
     end
 
-    test "saves a client without an address", %{scope: scope} do
-      attrs = Map.take(valid_client_attributes(), [:legal_name, :email])
+    test "saves a client with only city and country", %{scope: scope} do
+      attrs = valid_client_attributes(%{address_line1: "", postal_code: ""})
       assert {:ok, client} = Clients.create_client(scope, attrs)
-
-      assert {client.address_line1, client.postal_code, client.city, client.country_code} ==
-               {nil, nil, nil, nil}
+      assert {client.address_line1, client.postal_code} == {nil, nil}
+      assert {client.city, client.country_code} == {"Vienna", "AT"}
     end
 
-    test "saves part of an address, such as only a country", %{scope: scope} do
-      attrs = valid_client_attributes(%{address_line1: "", postal_code: "", city: ""})
-      assert {:ok, client} = Clients.create_client(scope, attrs)
-      assert client.country_code == "AT"
-      assert client.city == nil
-    end
-
-    test "an existing address can be emptied", %{scope: scope} do
+    test "street and postal code can be emptied on edit", %{scope: scope} do
       client = client_fixture(scope)
 
       assert {:ok, client} =
-               Clients.update_client(scope, client, %{
-                 address_line1: "",
-                 postal_code: "",
-                 city: "",
-                 country_code: ""
-               })
+               Clients.update_client(scope, client, %{address_line1: "", postal_code: ""})
 
-      assert client.country_code == nil
-      assert client.address_line1 == nil
+      assert {client.address_line1, client.postal_code} == {nil, nil}
     end
 
     test "tax id, VAT id and billing email can be emptied", %{scope: scope} do

@@ -1,6 +1,6 @@
 # Client without address
 
-- **Status**: in review
+- **Status**: in progress
 - **Part**: `docs/plans/clients.md` (card 16)
 - **Card**: crd_01M94FQWP4ZY98XFEXZT72817H
 - **Pull request**: titaniumcoder/pocket-cfo#78
@@ -8,20 +8,19 @@
 
 ## Goal
 
-The owner can save a client without an address; the contact email stays required.
+The owner can save a client without street and postal code; city, country and the
+contact email stay required (owner, review).
 
 ## Approach
 
-- **Database**: a migration drops NOT NULL from `address_line1`, `postal_code`, `city`
-  and `country_code` on `clients`.
-- **Schema**: those four fields move from required to optional in `Client.changeset/2`.
-  A country, when given, must still be a known one. Any part of the address may be
-  filled without the rest (only a country, say).
-- **Form**: the address inputs lose `required`; the Address card says it is optional.
-- **Client page**: the Address section in the details sidebar shows "No address" when
-  every address field is empty, and skips empty lines otherwise.
-- **List**: the City column stays empty for a client without city or country;
-  `Countries.name/2` and `Countries.flag/1` accept `nil`.
+- **Database**: a migration drops NOT NULL from `address_line1` and `postal_code` on
+  `clients`.
+- **Schema**: those two fields move from required to optional in `Client.changeset/2`;
+  city and country stay required.
+- **Form**: street and postal code lose `required`; the Address card's subtitle says
+  city and country are enough.
+- **Client page**: the Address section in the details sidebar skips an empty street.
+- **List**: unchanged; every client has a city and a country.
 - **Not here**: checking that an address is complete before an invoice is sent;
   that belongs with invoicing.
 
@@ -35,21 +34,28 @@ into one commit on `v2`.
 - [x] 3. Form, client page and list handle a client without address; LiveView tests.
 - [x] 4. Pull request and guided review.
 
+Review feedback (owner, 2026-12-06):
+
+- [x] 5. City and country stay required: only street and postal code are optional.
+  "No address", the `nil` country name and the list's flag guard go again. The
+  nil-safe trim stays: Ecto calls `update_change`'s function with `nil` when a field
+  is emptied.
+- [ ] 6. Back to review.
+
 ## Done when
 
-- `create_client/2` saves a client with name, contact email, language and payment
-  terms only; an unknown country is still refused (tests).
-- The form saves a client with an empty Address card and goes to its page (test).
-- The client page shows "No address" for it, and the list shows it without a city or
-  flag (tests).
+- `create_client/2` saves a client without street and postal code; city and country
+  are still required (tests).
+- The form saves a client with only city and country and goes to its page (test).
+- The client page shows city and country for it (test).
 - `mix precommit` is green.
 
 ## Decisions
 
 - 2026-12-06 A client without an address is valid; the contact email stays required
   (owner, client list review).
-- 2026-12-06 A partial address is valid too; nothing depends on a complete address
-  until invoices exist (Claude, told to the owner in the Inbox).
+- 2026-12-06 ~~A partial address is valid too~~ replaced: city and country stay
+  required; only street and postal code are optional (owner, review).
 
 ## Open questions
 
@@ -63,3 +69,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 2 · migration drops NOT NULL from the address columns; address fields optional in the changeset; trim and upper-case skip emptied fields, which crashed on edit before; 5 new context tests
 - 2026-12-06 · subtask 3 · Address card on the form optional with a subtitle, "No country" as the empty choice; the client page shows only the address lines it has, or "No address"; the list leaves out the flag without a country; `Countries.name/2` takes nil; 4 new LiveView tests
 - 2026-12-06 · subtask 4 · pull request titaniumcoder/pocket-cfo#78 and guided review; review server on localhost:4000 from this branch
+- 2026-12-06 · subtask 5 · city and country required again (schema, migration, form); "No address", `Countries.name(nil)` and the list's flag guard removed; tests follow

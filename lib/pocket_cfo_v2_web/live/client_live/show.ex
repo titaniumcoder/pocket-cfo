@@ -93,19 +93,12 @@ defmodule PocketCfoV2Web.ClientLive.Show do
 
           <section id="client-address">
             <h3 class={panel_title()}>Address</h3>
-            <address :if={address?(@client)} class="mt-3 not-italic leading-6">
+            <address class="mt-3 not-italic leading-6">
               <div :if={present?(@client.address_line1)}>{@client.address_line1}</div>
               <div :if={present?(@client.address_line2)}>{@client.address_line2}</div>
-              <div :if={present?(@client.postal_code) or present?(@client.city)}>
-                {@client.postal_code} {@client.city}
-              </div>
-              <div :if={present?(@client.country_code)} id="client-country">
-                {Countries.name(@client.country_code)}
-              </div>
+              <div>{@client.postal_code} {@client.city}</div>
+              <div id="client-country">{Countries.name(@client.country_code)}</div>
             </address>
-            <p :if={!address?(@client)} id="client-no-address" class="mt-3 text-muted">
-              No address
-            </p>
           </section>
 
           <section id="client-tax-ids">
@@ -153,17 +146,6 @@ defmodule PocketCfoV2Web.ClientLive.Show do
     do: "text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-muted"
 
   defp present?(value), do: value not in [nil, ""]
-
-  defp address?(client) do
-    [
-      client.address_line1,
-      client.address_line2,
-      client.postal_code,
-      client.city,
-      client.country_code
-    ]
-    |> Enum.any?(&present?/1)
-  end
 
   defp optional(value), do: if(present?(value), do: value, else: "none")
 

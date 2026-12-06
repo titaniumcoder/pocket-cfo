@@ -77,17 +77,16 @@ defmodule PocketCfoV2Web.ClientLive.FormTest do
       assert has_element?(lv, "#client_language option[value=en][selected]")
     end
 
-    test "saves a client without an address", %{conn: conn, scope: scope} do
+    test "saves a client with only city and country", %{conn: conn, scope: scope} do
       {:ok, lv, _html} = live(conn, ~p"/clients/new")
 
-      no_address = %{address_line1: "", postal_code: "", city: "", country_code: ""}
-      lv |> form("#client-form", client: Map.merge(@valid, no_address)) |> render_submit()
+      no_street = %{address_line1: "", postal_code: ""}
+      lv |> form("#client-form", client: Map.merge(@valid, no_street)) |> render_submit()
 
       [client] = clients_of(scope)
       assert_redirect(lv, "/clients/#{client.id}")
-
-      assert {client.address_line1, client.postal_code, client.city, client.country_code} ==
-               {nil, nil, nil, nil}
+      assert {client.address_line1, client.postal_code} == {nil, nil}
+      assert {client.city, client.country_code} == {"London", "GB"}
     end
 
     test "shows what is missing and saves nothing", %{conn: conn, scope: scope} do

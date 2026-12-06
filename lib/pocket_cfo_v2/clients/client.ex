@@ -4,7 +4,7 @@ defmodule PocketCfoV2.Clients.Client do
 
   `email` is the contact address and later the portal login, unique per company;
   `billing_email` is where invoices go and may be shared between clients.
-  The address is optional, in whole or in part.
+  Of the address, only city and country are required.
   """
   use Ecto.Schema
   import Ecto.Changeset
@@ -14,9 +14,16 @@ defmodule PocketCfoV2.Clients.Client do
   @email_format ~r/^[^@,;\s]+@[^@,;\s]+\.[^@,;\s]+$/
   @max_payment_terms_days 365
 
-  @required [:legal_name, :language, :payment_terms_days, :email]
-  @address [:address_line1, :address_line2, :postal_code, :city, :country_code]
-  @optional @address ++ [:billing_email, :tax_id, :vat_id, :print_second_language]
+  @required [:legal_name, :city, :country_code, :language, :payment_terms_days, :email]
+  @optional [
+    :address_line1,
+    :address_line2,
+    :postal_code,
+    :billing_email,
+    :tax_id,
+    :vat_id,
+    :print_second_language
+  ]
 
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id

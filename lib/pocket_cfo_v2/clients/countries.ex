@@ -38,11 +38,8 @@ defmodule PocketCfoV2.Clients.Countries do
     |> Enum.sort_by(fn {_, name} -> sort_key(name) end)
   end
 
-  @doc "The country's name in `locale`, the code itself when unknown, `nil` without a code."
-  def name(code, locale \\ "en")
-  def name(nil, _locale), do: nil
-
-  def name(code, locale) do
+  @doc "The country's name in `locale`, or the code itself when unknown."
+  def name(code, locale \\ "en") do
     case Territory.from_territory_code(code, locale: locale) do
       {:ok, name} -> name
       {:error, _} -> code

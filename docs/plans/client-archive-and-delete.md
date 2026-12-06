@@ -1,6 +1,6 @@
 # Client archive and delete
 
-- **Status**: in review
+- **Status**: in progress
 - **Part**: `docs/plans/clients.md` (card 3)
 - **Card**: crd_01M9358T0YGW62CATEBVHBXGW2
 - **Pull request**: titaniumcoder/pocket-cfo#79
@@ -13,7 +13,9 @@ client entirely; archived clients are out of the way behind a filter.
 
 ## Approach
 
-- **Database**: `clients.archived_at` (`utc_datetime`, null while active).
+- **Database**: `clients.archived_at` (`utc_datetime`, null while active). An index
+  on `(user_id, archived_at, lower(legal_name), inserted_at)` serves the list and
+  replaces the plain `user_id` index (owner, review).
 - **Context**: `archive_client/2`, `restore_client/2` and `delete_client/2`, each
   taking the scope first and matching the client's `user_id` against it; another
   company's client is `{:error, :not_found}`. `list_clients/2` takes
@@ -42,6 +44,12 @@ into one commit on `v2`.
 - [x] 3. Client page: Archive/Restore, Delete, the Archived badge; LiveView tests.
 - [x] 4. Client list: Active/Archived switch; LiveView tests.
 - [x] 5. Pull request and guided review.
+
+Review feedback (owner, 2026-12-06):
+
+- [x] 6. An index for the list now that it filters on `archived_at`; it replaces the
+  plain `user_id` index.
+- [ ] 7. Back to review.
 
 ## Done when
 
@@ -73,3 +81,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 3 · client page: Archive or Restore and Delete (confirmed with `data-confirm`) in the header, an "Archived" badge; a client deleted meanwhile goes back to the list; 4 new LiveView tests
 - 2026-12-06 · subtask 4 · client list: Active and Archived switch patched as `?show=archived`, loaded in `handle_params`; its own empty line for no archived clients; 3 new LiveView tests
 - 2026-12-06 · subtask 5 · pull request titaniumcoder/pocket-cfo#79 and guided review; review server on localhost:4000 from this branch
+- 2026-12-06 · subtask 6 · index on `(user_id, archived_at, lower(legal_name), inserted_at)` replaces the `user_id` index; checked with EXPLAIN on 10,000 test rows: both lists use it

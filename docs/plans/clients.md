@@ -85,7 +85,7 @@ graph TD
 |---|---|---|---|---|
 | 1 | Client form | done (#71) | — | create and edit one client with v1 §4.2 fields; contact email unique per company; validation; tenancy test |
 | 2 | Client list | done (#77) | 1 | the company's clients in a table, each opening its page; empty state; tenancy test |
-| 3 | Archive and delete | in review (#79) | 2 | archive, restore, delete; archived ones behind a filter; any client can be deleted until real invoices exist |
+| 3 | Archive and delete | approved (#79) | 2 | archive, restore, delete; archived ones behind a filter; any client can be deleted until real invoices exist |
 | 4 | Client detail page | done (#72) | 2 | opened from the list: the record and the empty "Invoices" card; needs only the list, so QA can test it alone |
 | 5 | Clients dashboard panel | backlog | 1 | client count, recently changed clients, New client, the empty "Invoices" card |
 | 6 | Portal invitation | backlog | 1, 2, 15 | portal off by default; from the client form and the client list the owner sends an invitation (mail with a magic link), which turns it on; inviting again turns it back on |
@@ -196,3 +196,4 @@ One line per change, newest last.
 - 2026-12-06 · card 3 · review: an index for the client list
 - 2026-12-06 · card 3 · approved; squash-merge next
 - 2026-12-06 · card 3 · owner: the migration gets explicit up and down
+- 2026-12-06 · card 3 · approved again after the migration changes; squash-merge next

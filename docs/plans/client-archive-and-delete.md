@@ -1,6 +1,6 @@
 # Client archive and delete
 
-- **Status**: in review
+- **Status**: approved
 - **Part**: `docs/plans/clients.md` (card 3)
 - **Card**: crd_01M9358T0YGW62CATEBVHBXGW2
 - **Pull request**: titaniumcoder/pocket-cfo#79
@@ -91,3 +91,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 7 · approved by the owner; squash-merge next
 - 2026-12-06 · subtask 8 · migration split into `up` and `down`; rollback checked in dev: the plain `user_id` index comes back and `archived_at` goes
 - 2026-12-06 · subtask 9 · migration comment removed
+- 2026-12-06 · subtask 9 · approved by the owner; squash-merge next

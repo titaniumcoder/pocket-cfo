@@ -1,9 +1,9 @@
 # Dashboard Ecto stats
 
-- **Status**: in progress
+- **Status**: in review
 - **Part**: none
 - **Card**: crd_01M94E4NDQEM9FWTEWVBA3RFYZ
-- **Pull request**: <link, once opened>
+- **Pull request**: titaniumcoder/pocket-cfo#76
 - **Needs**: none
 
 ## Goal
@@ -28,7 +28,7 @@ into one commit on `v2`.
 
 - [x] 1. This plan; the UUID ids plan marked done.
 - [x] 2. `ecto_psql_extras` added; a test opens the Ecto Stats page as an admin.
-- [ ] 3. Pull request and guided review.
+- [x] 3. Pull request and guided review.
 
 ## Done when
 
@@ -50,3 +50,4 @@ One line per commit, newest last.
 
 - 2026-12-06 · subtask 1 · plan written; UUID ids plan marked done (00d7ae1)
 - 2026-12-06 · subtask 2 · `ecto_psql_extras` 0.8.8 added; test that the Ecto Stats page shows the repo (fails without the package, passes with it); 188 tests green
+- 2026-12-06 · subtask 3 · pull request titaniumcoder/pocket-cfo#76 and guided review

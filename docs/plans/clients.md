@@ -85,10 +85,10 @@ graph TD
 |---|---|---|---|---|
 | 1 | Client form | done (#71) | — | create and edit one client with v1 §4.2 fields; contact email unique per company; validation; tenancy test |
 | 2 | Client list | done (#77) | 1 | the company's clients in a table, each opening its page; empty state; tenancy test |
-| 3 | Archive and delete | approved (#79) | 2 | archive, restore, delete; archived ones behind a filter; any client can be deleted until real invoices exist |
+| 3 | Archive and delete | done (#79) | 2 | archive, restore, delete; archived ones behind a filter; any client can be deleted until real invoices exist |
 | 4 | Client detail page | done (#72) | 2 | opened from the list: the record and the empty "Invoices" card; needs only the list, so QA can test it alone |
 | 5 | Clients dashboard panel | backlog | 1 | client count, recently changed clients, New client, the empty "Invoices" card |
-| 6 | Portal invitation | backlog | 1, 2, 15 | portal off by default; from the client form and the client list the owner sends an invitation (mail with a magic link), which turns it on; inviting again turns it back on |
+| 6 | Portal invitation | in progress | 1, 2, 15 | portal off by default; from the client form and the client list the owner sends an invitation (mail with a magic link), which turns it on; inviting again turns it back on |
 | 7 | Client login by magic link | backlog | 6 | an invited client asks for a new magic link with their contact email; it opens a client-only session for that client's portal; not invited or revoked: no link |
 | 8 | Client portal page | backlog | 7 | the client's own page at one company: the details the owner keeps about them, read only, and the empty "Invoices" card |
 | 9 | Link own account in portal | backlog | 8 | from the portal the client links their own account, confirmed by mailed link, never automatic |
@@ -197,3 +197,5 @@ One line per change, newest last.
 - 2026-12-06 · card 3 · approved; squash-merge next
 - 2026-12-06 · card 3 · owner: the migration gets explicit up and down
 - 2026-12-06 · card 3 · approved again after the migration changes; squash-merge next
+- 2026-12-06 · card 3 · squash-merged as 8067125
+- 2026-12-06 · card 6 · Portal invitation started, before card 7 (owner)

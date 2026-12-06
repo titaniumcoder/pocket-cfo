@@ -1,6 +1,6 @@
 # UUID ids everywhere
 
-- **Status**: in review
+- **Status**: approved, waiting for the squash-merge
 - **Part**: `docs/plans/clients.md` (card 15)
 - **Card**: crd_01M93K9A1AMSPSCTAF66PNT3Y4
 - **Pull request**: titaniumcoder/pocket-cfo#75
@@ -55,7 +55,7 @@ Review feedback (owner, 2026-12-06):
 - [x] 5. No shared schema module and no Repo migration defaults: per-schema
   `@primary_key` lines and edited first migrations, as Phoenix generates them; the
   conversion migration goes, as production holds no data.
-- [x] 6. Back to review.
+- [x] 6. Back to review: approved. Production database emptied by the owner first.
 
 ## Done when
 
@@ -88,3 +88,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 4 · pull request titaniumcoder/pocket-cfo#75 and guided review
 - 2026-12-06 · subtask 5 · shared schema module, Repo migration defaults and conversion migration removed; schemas carry Phoenix's `@primary_key` lines and the first migrations create binary ids; test database rebuilt from scratch, 187 tests green
 - 2026-12-06 · subtask 6 · back to review
+- 2026-12-06 · subtask 6 · approved by the owner after the production database was emptied; squash-merge next

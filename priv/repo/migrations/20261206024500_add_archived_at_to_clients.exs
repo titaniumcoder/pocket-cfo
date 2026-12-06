@@ -1,9 +1,6 @@
 defmodule PocketCfoV2.Repo.Migrations.AddArchivedAtToClients do
   use Ecto.Migration
 
-  # The list asks for one company's active (or archived) clients by name. The new index
-  # starts with user_id, so it also serves every other lookup by company and replaces the
-  # plain user_id index.
   def up do
     alter table(:clients) do
       add :archived_at, :utc_datetime

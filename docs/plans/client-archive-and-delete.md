@@ -54,6 +54,7 @@ Review feedback (owner, 2026-12-06):
 After approval (owner, 2026-12-06):
 
 - [x] 8. The migration gets explicit `up` and `down` instead of `change`.
+- [x] 9. The migration's comment goes (owner, review).
 
 ## Done when
 
@@ -89,3 +90,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 7 · back to review
 - 2026-12-06 · subtask 7 · approved by the owner; squash-merge next
 - 2026-12-06 · subtask 8 · migration split into `up` and `down`; rollback checked in dev: the plain `user_id` index comes back and `archived_at` goes
+- 2026-12-06 · subtask 9 · migration comment removed

@@ -1,0 +1,71 @@
+# Client archive and delete
+
+- **Status**: in progress
+- **Part**: `docs/plans/clients.md` (card 3)
+- **Card**: crd_01M9358T0YGW62CATEBVHBXGW2
+- **Pull request**: <link, once opened>
+- **Needs**: card 2 (Client list), done
+
+## Goal
+
+The owner archives clients they no longer work with, restores them, and deletes a
+client entirely; archived clients are out of the way behind a filter.
+
+## Approach
+
+- **Database**: `clients.archived_at` (`utc_datetime`, null while active).
+- **Context**: `archive_client/2`, `restore_client/2` and `delete_client/2`, each
+  taking the scope first and matching the client's `user_id` against it; another
+  company's client is `{:error, :not_found}`. `list_clients/2` takes
+  `archived: true | false` (default `false`). Tenancy tests for all three.
+- **Client page**: in the header, next to Details and Edit, Archive (Restore when
+  archived) and Delete. Delete confirms with `data-confirm` ("Delete <name>? This
+  cannot be undone."), then goes to the list with a flash. An archived client shows an
+  "Archived" badge next to its name.
+- **List**: "Active" and "Archived" switches above the table, patched as
+  `/clients?show=archived`; Active is the default. The archived view has its own empty
+  line.
+- **Rules**: any client can be deleted until real invoices exist, archived or not. An
+  archived client keeps its contact email (still unique per company) and can still be
+  edited.
+- **Not here**: blocking deletion once invoices exist; the portal turning off when a
+  client is archived (cards 6 and 12).
+
+## Subtasks
+
+Each subtask is one commit on the card's branch; the pull request is squash-merged
+into one commit on `v2`.
+
+- [x] 1. This plan; the Client without address plan and part plan marked done.
+- [ ] 2. `archived_at` migration; archive, restore, delete and the archived filter in
+  the context, with tenancy tests.
+- [ ] 3. Client page: Archive/Restore, Delete, the Archived badge; LiveView tests.
+- [ ] 4. Client list: Active/Archived switch; LiveView tests.
+- [ ] 5. Pull request and guided review.
+
+## Done when
+
+- Archive, restore and delete work on the scope's own clients and give "not found" for
+  another company's client (tests).
+- `list_clients/2` returns active clients by default and only archived ones with
+  `archived: true` (test).
+- From the client page the owner archives, restores and deletes a client (tests).
+- `/clients` shows active clients; `/clients?show=archived` shows archived ones (tests).
+- `mix precommit` is green.
+
+## Decisions
+
+- 2026-12-06 Archive and delete sit in the client page's header; Delete confirms first
+  (Claude, told to the owner in the Inbox).
+- 2026-12-06 An archived client keeps its contact email and stays editable (Claude,
+  told to the owner in the Inbox).
+
+## Open questions
+
+- none
+
+## Progress log
+
+One line per commit, newest last.
+
+- 2026-12-06 · subtask 1 · plan written; Client without address plan and part plan marked done (f7057e6)

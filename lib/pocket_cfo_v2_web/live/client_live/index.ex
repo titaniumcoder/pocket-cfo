@@ -30,7 +30,7 @@ defmodule PocketCfoV2Web.ClientLive.Index do
           <.icon name="hero-user-group" class="size-8 text-muted/70" />
           <p class="mt-3 font-medium text-ink">No clients yet</p>
           <p class="mt-1 text-sm text-muted">
-            Add the companies you invoice; each gets the next client number.
+            Add the companies you invoice to see them here.
           </p>
           <.button id="new-client-empty" class="mt-5" navigate={~p"/clients/new"}>
             <.icon name="hero-plus" class="size-4" /> New client
@@ -46,9 +46,6 @@ defmodule PocketCfoV2Web.ClientLive.Index do
             rows={@streams.clients}
             row_click={fn {_id, client} -> JS.navigate(~p"/clients/#{client}") end}
           >
-            <:col :let={{_id, client}} label="No.">
-              <span class="text-muted">{client.number}</span>
-            </:col>
             <:col :let={{_id, client}} label="Name">
               <.link
                 id={"client-link-#{client.id}"}

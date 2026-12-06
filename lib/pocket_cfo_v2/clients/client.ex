@@ -2,7 +2,7 @@ defmodule PocketCfoV2.Clients.Client do
   @moduledoc """
   A client the company invoices (v1 §4.2 "Recipient").
 
-  `user_id` (the company) and `number` are set by `PocketCfoV2.Clients`, never cast.
+  `user_id` (the company) is set by `PocketCfoV2.Clients`, never cast.
   `email` is the contact address and later the portal login, unique per company;
   `billing_email` is where invoices go and may be shared between clients.
   """
@@ -30,8 +30,6 @@ defmodule PocketCfoV2.Clients.Client do
   @foreign_key_type :binary_id
 
   schema "clients" do
-    # Not cast: `Clients.create_client/2` sets it to the company's highest number + 1.
-    field :number, :integer
     field :legal_name, :string
     field :address_line1, :string
     field :address_line2, :string
@@ -81,7 +79,6 @@ defmodule PocketCfoV2.Clients.Client do
       error_key: :email,
       message: "another client already uses this email"
     )
-    |> unique_constraint([:user_id, :number], name: :clients_user_id_number_index)
     |> check_constraint(:payment_terms_days, name: :payment_terms_in_range)
   end
 

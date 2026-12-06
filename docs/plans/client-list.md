@@ -1,6 +1,6 @@
 # Client list
 
-- **Status**: in review
+- **Status**: in progress
 - **Part**: `docs/plans/clients.md` (card 2)
 - **Card**: crd_01M936753K447TZXQFJJTGZCNC
 - **Pull request**: titaniumcoder/pocket-cfo#77
@@ -14,14 +14,14 @@ with no clients yet, the page says so and offers New client.
 ## Approach
 
 - **Context**: `Clients.list_clients(scope)` returns the scope's clients, filtered by
-  its user in the query, ordered by name (ignoring case), then number. A test proves a second company
+  its user in the query, ordered by name (ignoring case). A test proves a second company
   sees none of the first one's clients.
 - **Page**: `ClientLive.Index` replaces its placeholder. Under the existing header
   with New client, a `<.table>` fed by a stream:
-  - columns Number, Name, City (with the country's flag), Contact email;
+  - columns Name, City (with the country's flag), Contact email;
   - the name is a link to the client page, so the keyboard reaches it; a click
     anywhere on the row opens the page too;
-  - rows ordered by name, ignoring case; the number is internal and only breaks ties.
+  - rows ordered by name, ignoring case.
 - **Empty state**: with no clients, the table gives way to a short line and a second
   New client button. Streams can't be counted, so the page keeps a
   `clients_empty?` assign.
@@ -46,11 +46,18 @@ Review feedback (owner, 2026-12-06):
   backlog card (card 16).
 - [x] 6. Back to review.
 
+Second review (owner, 2026-12-06):
+
+- [x] 7. The client number goes everywhere: schema, numbering on create, the form's
+  subtitle and flash, the client page's subtitle, the list column; a migration drops
+  the column with its unique index and check.
+- [ ] 8. Back to review.
+
 ## Done when
 
 - `list_clients/1` returns only the scope's clients, by name; another company's
   scope gets an empty list (test).
-- `/clients` lists each client with number, name, country flag, city and contact email, and the
+- `/clients` lists each client with name, country flag, city and contact email, and the
   name opens the client page (test).
 - With no clients, `/clients` shows the empty state with New client (test).
 - `mix precommit` is green.
@@ -58,6 +65,8 @@ Review feedback (owner, 2026-12-06):
 ## Decisions
 
 - 2026-12-06 Clients are listed by name; the number is internal (owner, review).
+- 2026-12-06 Clients have no number at all: not in the list, the client page, the
+  form or the database (owner, second review).
 - 2026-12-06 The country shows as its flag, with the name as a tooltip and for screen
   readers (owner, review).
 
@@ -75,3 +84,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 4 · pull request titaniumcoder/pocket-cfo#77 and guided review
 - 2026-12-06 · subtask 5 · ordered by name ignoring case, then number; `Countries.flag/1` and the flag next to the city (tooltip and screen-reader name); card 16 Client without address added to the backlog; dev server running on this branch
 - 2026-12-06 · subtask 6 · back to review
+- 2026-12-06 · subtask 7 · client number removed: schema field and unique constraint, numbering in `create_client/2`, form subtitle and flash (now the client's name), client page subtitle, list column; migration drops the column; tests updated, 195 green

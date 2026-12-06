@@ -15,10 +15,6 @@ defmodule PocketCfoV2Web.ClientLive.Form do
       <div class="mx-auto max-w-2xl space-y-7">
         <.header>
           {@heading}
-          <:subtitle>
-            <span :if={@client.number} id="client-number">Client {@client.number}</span>
-            <span :if={!@client.number}>The number is given when you save.</span>
-          </:subtitle>
         </.header>
 
         <.form for={@form} id="client-form" phx-change="validate" phx-submit="save" class="space-y-7">
@@ -149,7 +145,7 @@ defmodule PocketCfoV2Web.ClientLive.Form do
       {:ok, client} ->
         {:noreply,
          socket
-         |> put_flash(:info, "Client #{client.number} created.")
+         |> put_flash(:info, "#{client.legal_name} created.")
          |> push_navigate(to: client_path(client))}
 
       {:error, changeset} ->

@@ -23,9 +23,18 @@ portal on. Inviting again sends a new mail.
   state ("Off" or "Invited on <date>") and "Invite to portal" / "Invite again".
 - **Client list**: a Portal column showing the state, with the same button per row.
 - **Mail**: `Clients.ClientNotifier` sends the invitation to the contact email, with a
-  magic link. What the link does in this card is an open question (below).
-- **Not here**: revoking (card 12); a client asking for a new link (card 7); the portal
-  page itself (card 8).
+  magic link valid for 7 days. Inviting again replaces the earlier link.
+- **Tokens**: a `client_tokens` table like `users_tokens`: the invitation token is
+  stored hashed and used once; the session token lives 14 days. A token only works
+  while the portal is on, the client is not archived and (for the invitation) the
+  contact email is still the one it was sent to. The functions sit in a new
+  `PocketCfoV2.Portal` context: they work from a token, not from an owner's scope.
+- **Sign-in**: `/portal/log-in/:token` checks the token, starts a client-only session
+  (its own session key, next to an owner's session if there is one) and goes to
+  `/portal`, a placeholder page with the client's name and Sign out; card 8 replaces
+  it. Portal pages send `x-robots-tag: noindex`.
+- **Not here**: revoking (card 12); a client asking for a new link (card 7); the real
+  portal page (card 8).
 
 ## Subtasks
 
@@ -37,8 +46,11 @@ into one commit on `v2`.
   tenancy tests.
 - [x] 3. Invite buttons and portal state in the client form and the client list;
   LiveView tests.
-- [ ] 4. The invitation mail and its magic link (depends on the open question).
-- [ ] 5. Pull request and guided review.
+- [x] 4. `client_tokens` and the `Portal` context: invitation and session tokens.
+- [ ] 5. The invitation mail, sent by `invite_client/3`.
+- [ ] 6. Sign-in from the link, the client session, the placeholder `/portal` page and
+  Sign out.
+- [ ] 7. Pull request and guided review.
 
 ## Done when
 
@@ -53,12 +65,15 @@ into one commit on `v2`.
   Inbox thread "Client login by magic link").
 - 2026-12-06 Archived clients cannot be invited; the form invites only when editing
   (Claude).
+- 2026-12-06 The invitation link already signs the client in, onto a placeholder portal
+  page; card 7 only adds asking for a new link (owner, Inbox thread "Portal
+  invitation").
+- 2026-12-06 The invitation link lives 7 days and is used once; a client session
+  lives 14 days, like an owner's (Claude).
 
 ## Open questions
 
-- What the invitation link does in this card: sign the client in onto a placeholder
-  portal page, or a "coming soon" page until card 7 — asked in the Inbox: "Client
-  login by magic link".
+- none
 
 ## Progress log
 
@@ -67,3 +82,5 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 1 · plan written; Archive and delete plan and part plan marked done (8067125)
 - 2026-12-06 · subtask 2 · `portal_invited_at` column (up and down); `invite_client/2` sets it in a query filtered by the scope's user, refuses archived clients; `Client.portal_on?/1`; 4 new context tests, 1 for tenancy
 - 2026-12-06 · subtask 3 · Portal card on the edit form and Portal column in the list, each with Invite or Invite again (none for archived clients); the list fetches the id through the scope; 6 new LiveView tests; no mail yet
+- 2026-12-06 · plan · owner: the invitation link signs the client in; subtasks 4 to 7 replace the old 4 and 5
+- 2026-12-06 · subtask 4 · `client_tokens` table and `Portal.ClientToken`; `Portal` creates and uses invitation tokens (hashed, once, 7 days, same email) and session tokens (14 days), both only while the portal is on and the client active; 12 tests

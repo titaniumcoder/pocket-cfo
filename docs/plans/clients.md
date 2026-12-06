@@ -88,8 +88,8 @@ graph TD
 | 3 | Archive and delete | done (#79) | 2 | archive, restore, delete; archived ones behind a filter; any client can be deleted until real invoices exist |
 | 4 | Client detail page | done (#72) | 2 | opened from the list: the record and the empty "Invoices" card; needs only the list, so QA can test it alone |
 | 5 | Clients dashboard panel | backlog | 1 | client count, recently changed clients, New client, the empty "Invoices" card |
-| 6 | Portal invitation | in progress | 1, 2, 15 | portal off by default; from the client form and the client list the owner sends an invitation (mail with a magic link), which turns it on; inviting again turns it back on |
-| 7 | Client login by magic link | backlog | 6 | an invited client asks for a new magic link with their contact email; it opens a client-only session for that client's portal; not invited or revoked: no link |
+| 6 | Portal invitation | in progress | 1, 2, 15 | portal off by default; from the client form and the client list the owner sends an invitation (mail with a magic link), which turns it on; inviting again turns it back on; the link signs the client in, onto a placeholder portal page |
+| 7 | Client login by magic link | backlog | 6 | an invited client asks for a new magic link with their contact email; not invited or revoked: no link. The session itself comes with card 6 |
 | 8 | Client portal page | backlog | 7 | the client's own page at one company: the details the owner keeps about them, read only, and the empty "Invoices" card |
 | 9 | Link own account in portal | backlog | 8 | from the portal the client links their own account, confirmed by mailed link, never automatic |
 | 10 | Invoices from others page | backlog | 9 | an account linked to several clients sees every company that bills it, each with the empty "Invoices" card |
@@ -138,6 +138,9 @@ graph TD
   client's invoice language already is the company's own language, "print our own
   language additionally" has nothing to add; the effective-language rule must skip it
   and the form should say so (owner).
+- 2026-12-06 Portal invitation comes before Client login by magic link; the
+  invitation link already signs the client in, onto a placeholder portal page, and
+  card 7 only adds asking for a new link (owner).
 - 2026-12-05 New cards are kept here and on the Board, not added to V2-SPEC.md, which
   is not a living document (owner).
 
@@ -199,3 +202,4 @@ One line per change, newest last.
 - 2026-12-06 · card 3 · approved again after the migration changes; squash-merge next
 - 2026-12-06 · card 3 · squash-merged as 8067125
 - 2026-12-06 · card 6 · Portal invitation started, before card 7 (owner)
+- 2026-12-06 · cards 6, 7 · the client session moves from card 7 to card 6 (owner)

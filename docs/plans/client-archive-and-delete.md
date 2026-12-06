@@ -39,7 +39,7 @@ into one commit on `v2`.
 - [x] 1. This plan; the Client without address plan and part plan marked done.
 - [x] 2. `archived_at` migration; archive, restore, delete and the archived filter in
   the context, with tenancy tests.
-- [ ] 3. Client page: Archive/Restore, Delete, the Archived badge; LiveView tests.
+- [x] 3. Client page: Archive/Restore, Delete, the Archived badge; LiveView tests.
 - [ ] 4. Client list: Active/Archived switch; LiveView tests.
 - [ ] 5. Pull request and guided review.
 
@@ -70,3 +70,4 @@ One line per commit, newest last.
 
 - 2026-12-06 · subtask 1 · plan written; Client without address plan and part plan marked done (f7057e6)
 - 2026-12-06 · subtask 2 · `archived_at` column; `archive_client/2`, `restore_client/2` and `delete_client/2` update or delete in a query filtered by the scope's user; `list_clients/2` takes `archived:`; 10 new context tests, 4 of them for tenancy
+- 2026-12-06 · subtask 3 · client page: Archive or Restore and Delete (confirmed with `data-confirm`) in the header, an "Archived" badge; a client deleted meanwhile goes back to the list; 4 new LiveView tests

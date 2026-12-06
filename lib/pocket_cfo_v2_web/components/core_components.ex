@@ -349,7 +349,7 @@ defmodule PocketCfoV2Web.CoreComponents do
     ~H"""
     <div class="mb-4">
       <label for={@id}>
-        <.field_label label={@label} required={@rest[:required]} />
+        <span :if={@label} class="block mb-1.5 text-sm font-medium text-ink">{@label}</span>
         <select
           id={@id}
           name={@name}
@@ -370,7 +370,7 @@ defmodule PocketCfoV2Web.CoreComponents do
     ~H"""
     <div class="mb-4">
       <label for={@id}>
-        <.field_label label={@label} required={@rest[:required]} />
+        <span :if={@label} class="block mb-1.5 text-sm font-medium text-ink">{@label}</span>
         <textarea
           id={@id}
           name={@name}
@@ -391,7 +391,7 @@ defmodule PocketCfoV2Web.CoreComponents do
     ~H"""
     <div class="mb-4">
       <label for={@id}>
-        <.field_label label={@label} required={@rest[:required]} />
+        <span :if={@label} class="block mb-1.5 text-sm font-medium text-ink">{@label}</span>
         <input
           type={@type}
           name={@name}
@@ -406,19 +406,6 @@ defmodule PocketCfoV2Web.CoreComponents do
       </label>
       <.error :for={msg <- @errors}>{msg}</.error>
     </div>
-    """
-  end
-
-  # The label above an input; a required field gets a star, which screen readers skip because
-  # the input itself carries `required`.
-  attr :label, :string, default: nil
-  attr :required, :boolean, default: false
-
-  defp field_label(assigns) do
-    ~H"""
-    <span :if={@label} class="block mb-1.5 text-sm font-medium text-ink">
-      {@label}<span :if={@required} class="ml-0.5 text-danger" aria-hidden="true">*</span>
-    </span>
     """
   end
 

@@ -1,6 +1,6 @@
 # Client without address
 
-- **Status**: in review
+- **Status**: in progress
 - **Part**: `docs/plans/clients.md` (card 16)
 - **Card**: crd_01M94FQWP4ZY98XFEXZT72817H
 - **Pull request**: titaniumcoder/pocket-cfo#78
@@ -17,8 +17,8 @@ contact email stay required (owner, review).
   `clients`.
 - **Schema**: those two fields move from required to optional in `Client.changeset/2`;
   city and country stay required.
-- **Form**: street and postal code lose `required`. Required fields are marked by a
-  star on their label, which `.input` adds for every `required` input (owner, review).
+- **Form**: street and postal code lose `required`. The labels of required fields end
+  in a plain " *" (owner, third review).
 - **Client page**: the Address section in the details sidebar skips an empty street.
 - **List**: unchanged; every client has a city and a country.
 - **Not here**: checking that an address is complete before an invoice is sent;
@@ -48,6 +48,12 @@ Second review (owner, 2026-12-06):
   `.input` puts a star on the label of every required input, in every form.
 - [x] 8. Back to review.
 
+Third review (owner, 2026-12-06):
+
+- [x] 9. The star in `.input` goes again; the client form's required labels end in a
+  plain " *" instead.
+- [ ] 10. Back to review.
+
 ## Done when
 
 - `create_client/2` saves a client without street and postal code; city and country
@@ -62,8 +68,8 @@ Second review (owner, 2026-12-06):
   (owner, client list review).
 - 2026-12-06 ~~A partial address is valid too~~ replaced: city and country stay
   required; only street and postal code are optional (owner, review).
-- 2026-12-06 What is required is shown by the fields, not in text: `.input` stars the
-  label of a required input (owner, second review).
+- 2026-12-06 What is required is shown by the fields, not in text (owner, second
+  review): a plain " *" in the label, no component for it (owner, third review).
 
 ## Open questions
 
@@ -81,3 +87,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 6 · back to review
 - 2026-12-06 · subtask 7 · Address subtitle removed; `.input` stars the label of required text, select and textarea inputs; 3 component tests
 - 2026-12-06 · subtask 8 · back to review
+- 2026-12-06 · subtask 9 · `.input` star and its tests reverted; required labels on the client form end in " *"

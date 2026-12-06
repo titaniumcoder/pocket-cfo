@@ -7,6 +7,7 @@ defmodule PocketCfoV2Web.ClientLive.IndexTest do
 
   alias PocketCfoV2.Accounts.Scope
   alias PocketCfoV2.Clients
+  alias PocketCfoV2.Clients.Client
 
   test "signed out sends you to sign in", %{conn: conn} do
     assert {:error, {:redirect, %{to: "/users/log-in"}}} = live(conn, ~p"/clients")
@@ -112,6 +113,38 @@ defmodule PocketCfoV2Web.ClientLive.IndexTest do
       {:ok, lv, _html} = live(conn, ~p"/clients?show=archived")
       refute has_element?(lv, "#clients-#{foreign.id}")
       assert has_element?(lv, "#clients-archived-empty")
+    end
+
+    test "a row shows the portal state and invites", %{conn: conn, scope: scope} do
+      client = client_fixture(scope)
+      {:ok, lv, _html} = live(conn, ~p"/clients")
+      assert has_element?(lv, "#client-portal-#{client.id}", "Off")
+
+      lv |> element("#invite-client-#{client.id}", "Invite") |> render_click()
+
+      assert has_element?(lv, "#flash-info", "Invitation sent to #{client.email}.")
+      assert has_element?(lv, "#client-portal-#{client.id}", "Invited")
+      assert has_element?(lv, "#invite-client-#{client.id}", "Invite again")
+      assert Client.portal_on?(Clients.get_client(scope, client.id))
+    end
+
+    test "inviting another company's client by id does nothing", %{conn: conn} do
+      other = Scope.for_user(user_fixture())
+      foreign = client_fixture(other)
+      {:ok, lv, _html} = live(conn, ~p"/clients")
+
+      render_hook(lv, "invite", %{"id" => foreign.id})
+
+      assert has_element?(lv, "#flash-error", "This client no longer exists.")
+      refute Client.portal_on?(Clients.get_client(other, foreign.id))
+    end
+
+    test "archived clients have no Invite button", %{conn: conn, scope: scope} do
+      {:ok, archived} = Clients.archive_client(scope, client_fixture(scope))
+      {:ok, lv, _html} = live(conn, ~p"/clients?show=archived")
+
+      assert has_element?(lv, "#client-portal-#{archived.id}", "Off")
+      refute has_element?(lv, "#invite-client-#{archived.id}")
     end
 
     test "New client opens the form", %{conn: conn} do

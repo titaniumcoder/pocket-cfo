@@ -34,6 +34,11 @@ defmodule PocketCfoV2Web.ClientLive.FormTest do
   describe "new client" do
     setup :register_and_log_in_user
 
+    test "a new client has no Portal card yet", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, ~p"/clients/new")
+      refute has_element?(lv, "#client-portal")
+    end
+
     test "creates the client and goes to its page", %{
       conn: conn,
       scope: scope
@@ -146,6 +151,27 @@ defmodule PocketCfoV2Web.ClientLive.FormTest do
       assert flash["info"] == "Changes saved."
       updated = Clients.get_client(scope, client.id)
       assert updated.legal_name == "New Name"
+    end
+
+    test "the Portal card invites the client", %{conn: conn, scope: scope} do
+      client = client_fixture(scope)
+      {:ok, lv, _html} = live(conn, ~p"/clients/#{client}/edit")
+      assert has_element?(lv, "#client-portal-state", "Off")
+
+      lv |> element("#invite-client", "Invite to portal") |> render_click()
+
+      assert has_element?(lv, "#flash-info", "Invitation sent to #{client.email}.")
+      assert has_element?(lv, "#client-portal-state", "On: invited")
+      assert has_element?(lv, "#invite-client", "Invite again")
+      assert Client.portal_on?(Clients.get_client(scope, client.id))
+    end
+
+    test "an archived client has no Invite button", %{conn: conn, scope: scope} do
+      {:ok, client} = Clients.archive_client(scope, client_fixture(scope))
+      {:ok, lv, _html} = live(conn, ~p"/clients/#{client}/edit")
+
+      assert has_element?(lv, "#client-portal-state", "Off")
+      refute has_element?(lv, "#invite-client")
     end
 
     test "Cancel goes back to the client's page", %{conn: conn, scope: scope} do

@@ -35,7 +35,7 @@ into one commit on `v2`.
 - [x] 1. This plan; the Archive and delete plan and part plan marked done.
 - [x] 2. `portal_invited_at` migration, `invite_client/2` and `portal_on?/1`, with
   tenancy tests.
-- [ ] 3. Invite buttons and portal state in the client form and the client list;
+- [x] 3. Invite buttons and portal state in the client form and the client list;
   LiveView tests.
 - [ ] 4. The invitation mail and its magic link (depends on the open question).
 - [ ] 5. Pull request and guided review.
@@ -66,3 +66,4 @@ One line per commit, newest last.
 
 - 2026-12-06 · subtask 1 · plan written; Archive and delete plan and part plan marked done (8067125)
 - 2026-12-06 · subtask 2 · `portal_invited_at` column (up and down); `invite_client/2` sets it in a query filtered by the scope's user, refuses archived clients; `Client.portal_on?/1`; 4 new context tests, 1 for tenancy
+- 2026-12-06 · subtask 3 · Portal card on the edit form and Portal column in the list, each with Invite or Invite again (none for archived clients); the list fetches the id through the scope; 6 new LiveView tests; no mail yet

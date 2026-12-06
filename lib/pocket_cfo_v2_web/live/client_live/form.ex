@@ -99,6 +99,21 @@ defmodule PocketCfoV2Web.ClientLive.Form do
             </.button>
           </div>
         </.form>
+
+        <.card :if={@live_action == :edit} id="client-portal" title="Portal">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <p id="client-portal-state" class="text-sm text-muted">{portal_state(@client)}</p>
+            <.button
+              :if={!@client.archived_at}
+              id="invite-client"
+              phx-click="invite"
+              phx-disable-with="Sending..."
+            >
+              <.icon name="hero-envelope" class="size-4" />
+              {if Client.portal_on?(@client), do: "Invite again", else: "Invite to portal"}
+            </.button>
+          </div>
+        </.card>
       </div>
     </Layouts.app>
     """
@@ -140,6 +155,25 @@ defmodule PocketCfoV2Web.ClientLive.Form do
     save(socket, socket.assigns.live_action, params)
   end
 
+  def handle_event("invite", _params, socket) do
+    case Clients.invite_client(socket.assigns.current_scope, socket.assigns.client) do
+      {:ok, client} ->
+        {:noreply,
+         socket
+         |> assign(client: client)
+         |> put_flash(:info, "Invitation sent to #{client.email}.")}
+
+      {:error, :archived} ->
+        {:noreply, put_flash(socket, :error, "An archived client cannot be invited.")}
+
+      {:error, :not_found} ->
+        {:noreply,
+         socket
+         |> put_flash(:error, "This client no longer exists.")
+         |> push_navigate(to: ~p"/clients")}
+    end
+  end
+
   defp save(socket, :new, params) do
     case Clients.create_client(socket.assigns.current_scope, params) do
       {:ok, client} ->
@@ -175,6 +209,11 @@ defmodule PocketCfoV2Web.ClientLive.Form do
   defp preselect_language(params, _target), do: params
 
   defp client_path(client), do: ~p"/clients/#{client}"
+
+  defp portal_state(%Client{portal_invited_at: nil}), do: "Off: not invited yet."
+
+  defp portal_state(%Client{portal_invited_at: at}),
+    do: "On: invited #{Calendar.strftime(at, "%-d %b %Y")}."
 
   defp assign_form(socket, changeset), do: assign(socket, :form, to_form(changeset))
 

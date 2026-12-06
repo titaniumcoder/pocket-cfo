@@ -49,7 +49,8 @@ into one commit on `v2`.
   (the two only work together); run over the dev database's real rows, with counts
   compared before and after. Disconnecting a connected login checks for a UUID, as
   the tests failed without it (was subtask 4).
-- [ ] 3. The Repo migration defaults, so new tables get UUIDs.
+- [x] 3. The Repo migration defaults, so new tables get UUIDs; the scope's
+  `schema_type` for generators is `:binary_id` too.
 - [ ] 4. Pull request and guided review.
 
 ## Done when
@@ -77,3 +78,4 @@ One line per commit, newest last.
 
 - 2026-12-06 · subtask 1 · plan written; card 14 done and card 15 added in the part plan
 - 2026-12-06 · subtask 2 · `PocketCfoV2.Schema` in every schema and the in-place UUID migration; checked on a copy of the dev database with a second user added (tokens, connected logins and clients per user equal before and after); connected logins are looked up by UUID; old subtask 4 folded in, as the tests need it
+- 2026-12-06 · subtask 3 · Repo migration defaults to UUID keys and utc_datetime timestamps; a plain probe migration got UUID `id` and `user_id`; a test database built from scratch still migrates and passes (the old migrations now start with UUIDs, and the conversion still works on them)

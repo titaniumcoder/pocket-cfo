@@ -14,7 +14,7 @@ config :pocket_cfo_v2, :scopes,
     assign_key: :current_scope,
     access_path: [:user, :id],
     schema_key: :user_id,
-    schema_type: :id,
+    schema_type: :binary_id,
     schema_table: :users,
     test_data_fixture: PocketCfoV2.AccountsFixtures,
     test_setup_helper: :register_and_log_in_user
@@ -23,6 +23,13 @@ config :pocket_cfo_v2, :scopes,
 config :pocket_cfo_v2,
   ecto_repos: [PocketCfoV2.Repo],
   generators: [timestamp_type: :utc_datetime, binary_id: true]
+
+# Every table gets a random UUID id, UUID foreign keys and utc_datetime timestamps
+# without options in the migration, matching PocketCfoV2.Schema.
+config :pocket_cfo_v2, PocketCfoV2.Repo,
+  migration_primary_key: [type: :binary_id],
+  migration_foreign_key: [type: :binary_id],
+  migration_timestamps: [type: :utc_datetime]
 
 # Configure the endpoint
 config :pocket_cfo_v2, PocketCfoV2Web.Endpoint,

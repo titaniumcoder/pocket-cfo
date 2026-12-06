@@ -1,5 +1,9 @@
 defmodule PocketCfoV2.Accounts.UserToken do
-  use Ecto.Schema
+  @moduledoc """
+  Tokens for sessions, magic links, email changes and linking a connected login.
+  Only a hash is stored for mailed tokens; session tokens are stored as they are.
+  """
+  use PocketCfoV2.Schema
   import Ecto.Query
   alias PocketCfoV2.Accounts.UserToken
 
@@ -22,7 +26,7 @@ defmodule PocketCfoV2.Accounts.UserToken do
     field :authenticated_at, :utc_datetime
     belongs_to :user, PocketCfoV2.Accounts.User
 
-    timestamps(type: :utc_datetime, updated_at: false)
+    timestamps(updated_at: false)
   end
 
   @doc """

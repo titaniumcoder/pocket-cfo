@@ -5,7 +5,7 @@ defmodule PocketCfoV2.Accounts.UserIdentity do
   `provider` is the provider key as a string (`"github"`), `provider_uid` the
   provider's stable user id, and `login` the human handle (GitHub username).
   """
-  use Ecto.Schema
+  use PocketCfoV2.Schema
   import Ecto.Changeset
 
   schema "user_identities" do
@@ -15,7 +15,7 @@ defmodule PocketCfoV2.Accounts.UserIdentity do
 
     belongs_to :user, PocketCfoV2.Accounts.User
 
-    timestamps(type: :utc_datetime)
+    timestamps()
   end
 
   @doc """

@@ -6,7 +6,7 @@ defmodule PocketCfoV2.Clients.Client do
   `email` is the contact address and later the portal login, unique per company;
   `billing_email` is where invoices go and may be shared between clients.
   """
-  use Ecto.Schema
+  use PocketCfoV2.Schema
   import Ecto.Changeset
 
   alias PocketCfoV2.Clients.{Countries, Languages}
@@ -25,9 +25,6 @@ defmodule PocketCfoV2.Clients.Client do
     :email
   ]
   @optional [:address_line2, :billing_email, :tax_id, :vat_id, :print_second_language]
-
-  @primary_key {:id, :binary_id, autogenerate: true}
-  @foreign_key_type :id
 
   schema "clients" do
     # Not cast: `Clients.create_client/2` sets it to the company's highest number + 1.
@@ -48,7 +45,7 @@ defmodule PocketCfoV2.Clients.Client do
 
     belongs_to :user, PocketCfoV2.Accounts.User
 
-    timestamps(type: :utc_datetime)
+    timestamps()
   end
 
   @doc """

@@ -1,5 +1,9 @@
 defmodule PocketCfoV2.Accounts.User do
-  use Ecto.Schema
+  @moduledoc """
+  A person who signs in: by mailed magic link, or by a connected login such as
+  GitHub (`PocketCfoV2.Accounts.UserIdentity`). `admin` is never cast.
+  """
+  use PocketCfoV2.Schema
   import Ecto.Changeset
 
   schema "users" do
@@ -13,7 +17,7 @@ defmodule PocketCfoV2.Accounts.User do
 
     has_many :identities, PocketCfoV2.Accounts.UserIdentity
 
-    timestamps(type: :utc_datetime)
+    timestamps()
   end
 
   @doc """

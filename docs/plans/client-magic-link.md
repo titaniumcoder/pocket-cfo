@@ -56,7 +56,7 @@ Review feedback (owner, 2026-12-06):
 - [x] 5. Remove asking for a new link completely: the page, `deliver_login_links/2`,
   its mail and the `clients.email` index go; the invitation mail and the dead link
   page tell the client to ask the owner to invite them again.
-- [ ] 6. Back to review.
+- [x] 6. Back to review.
 
 ## Done when
 
@@ -88,3 +88,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 3 · `/portal/log-in` asks for the email and answers the same for every address; the dead link page offers "Get a new link"; `/portal` without a session and Sign out go to `/portal/log-in`; 5 new controller tests, 4 changed
 - 2026-12-06 · subtask 4 · pull request titaniumcoder/pocket-cfo#81 and guided review; checked on localhost:4000, which runs from this branch
 - 2026-12-06 · subtask 5 · everything from subtasks 2 and 3 removed again (code back to v2, index rolled back in dev and test); invitation mail and dead link page say to ask the owner to invite again; card dropped in the part plan, card 8 needs card 6
+- 2026-12-06 · subtask 6 · back to review; pull request renamed to "fix: clients ask the owner for a new portal link"

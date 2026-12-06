@@ -1,6 +1,6 @@
 # Client list
 
-- **Status**: in review
+- **Status**: in progress
 - **Part**: `docs/plans/clients.md` (card 2)
 - **Card**: crd_01M936753K447TZXQFJJTGZCNC
 - **Pull request**: titaniumcoder/pocket-cfo#77
@@ -53,6 +53,11 @@ Second review (owner, 2026-12-06):
   the column with its unique index and check.
 - [x] 8. Back to review.
 
+Third review (owner, 2026-12-06):
+
+- [x] 9. The client schema's moduledoc drops its line about `user_id`.
+- [ ] 10. Back to review.
+
 ## Done when
 
 - `list_clients/1` returns only the scope's clients, by name; another company's
@@ -86,3 +91,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 6 · back to review
 - 2026-12-06 · subtask 7 · client number removed: schema field and unique constraint, numbering in `create_client/2`, form subtitle and flash (now the client's name), client page subtitle, list column; migration drops the column; tests updated, 195 green
 - 2026-12-06 · subtask 8 · back to review
+- 2026-12-06 · subtask 9 · `Client` moduledoc line about `user_id` removed (owner, review)

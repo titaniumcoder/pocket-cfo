@@ -2,7 +2,6 @@ defmodule PocketCfoV2.Clients.Client do
   @moduledoc """
   A client the company invoices (v1 §4.2 "Recipient").
 
-  `user_id` (the company) is set by `PocketCfoV2.Clients`, never cast.
   `email` is the contact address and later the portal login, unique per company;
   `billing_email` is where invoices go and may be shared between clients.
   """

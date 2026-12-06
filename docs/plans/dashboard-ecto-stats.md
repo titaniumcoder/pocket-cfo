@@ -1,6 +1,6 @@
 # Dashboard Ecto stats
 
-- **Status**: in review
+- **Status**: approved, waiting for the squash-merge
 - **Part**: none
 - **Card**: crd_01M94E4NDQEM9FWTEWVBA3RFYZ
 - **Pull request**: titaniumcoder/pocket-cfo#76
@@ -51,3 +51,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 1 · plan written; UUID ids plan marked done (00d7ae1)
 - 2026-12-06 · subtask 2 · `ecto_psql_extras` 0.8.8 added; test that the Ecto Stats page shows the repo (fails without the package, passes with it); 188 tests green
 - 2026-12-06 · subtask 3 · pull request titaniumcoder/pocket-cfo#76 and guided review
+- 2026-12-06 · subtask 3 · approved by the owner; squash-merge next

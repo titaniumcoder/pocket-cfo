@@ -98,7 +98,7 @@ graph TD
 | 13 | Card component | done (#73) | — | one `<.card>` for every titled card, optionally collapsible; the client page, client form and settings use it |
 | 14 | Sidebar component | done (#74) | — | one sidebar opened from a trigger (focus in, Escape, backdrop and close button close it); the client Details sidebar uses it |
 | 15 | UUID ids everywhere | done (#75) | — | users, login tokens, connected logins and clients get random UUID ids, written the way Phoenix generates binary ids; must land before Portal invitation |
-| 16 | Client without address | in review (#78) | 1 | a client without street and postal code is valid and can be saved; city, country and the contact email stay required |
+| 16 | Client without address | approved (#78) | 1 | a client without street and postal code is valid and can be saved; city, country and the contact email stay required |
 | — | Tax regime per client | blocked | 4, REF-3 | v1 §6 resolver shown on the client page |
 | — | Client invoice mail | much later | 4 | per-client subject, body, Cc |
 
@@ -189,3 +189,4 @@ One line per change, newest last.
 - 2026-12-06 · card 16 · second review: required fields get a star on their label instead of a subtitle
 - 2026-12-06 · card 16 · third review: a plain star in the client form's required labels, no component change
 - 2026-12-06 · card 16 · fourth review: `.input` adds the star to a required input's label
+- 2026-12-06 · card 16 · approved; squash-merge next

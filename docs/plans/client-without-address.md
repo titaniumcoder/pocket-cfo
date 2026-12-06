@@ -1,6 +1,6 @@
 # Client without address
 
-- **Status**: in review
+- **Status**: approved
 - **Part**: `docs/plans/clients.md` (card 16)
 - **Card**: crd_01M94FQWP4ZY98XFEXZT72817H
 - **Pull request**: titaniumcoder/pocket-cfo#78
@@ -98,3 +98,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 10 · back to review
 - 2026-12-06 · subtask 11 · `.input` ends a required input's label with a nested "&nbsp;*" span; typed stars removed from the client form; 2 component tests
 - 2026-12-06 · subtask 12 · back to review
+- 2026-12-06 · subtask 12 · approved by the owner; squash-merge next

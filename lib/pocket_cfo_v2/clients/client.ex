@@ -43,6 +43,7 @@ defmodule PocketCfoV2.Clients.Client do
     field :tax_id, :string
     field :vat_id, :string
     field :archived_at, :utc_datetime
+    field :portal_invited_at, :utc_datetime
 
     belongs_to :user, PocketCfoV2.Accounts.User
 
@@ -84,6 +85,9 @@ defmodule PocketCfoV2.Clients.Client do
     )
     |> check_constraint(:payment_terms_days, name: :payment_terms_in_range)
   end
+
+  @doc "Whether the client's portal is on: they have been invited."
+  def portal_on?(%__MODULE__{portal_invited_at: invited_at}), do: not is_nil(invited_at)
 
   # A field emptied on edit changes to nil, which stays nil.
   defp update_text(changeset, fields, fun) do

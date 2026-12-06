@@ -56,6 +56,29 @@ defmodule PocketCfoV2.ClientsTest do
     end
   end
 
+  describe "invite_client/2" do
+    test "a new client's portal is off; inviting turns it on", %{scope: scope} do
+      client = client_fixture(scope)
+      refute Client.portal_on?(client)
+
+      assert {:ok, invited} = Clients.invite_client(scope, client)
+      assert Client.portal_on?(invited)
+      assert Client.portal_on?(Clients.get_client(scope, client.id))
+    end
+
+    test "inviting again is allowed", %{scope: scope} do
+      {:ok, client} = Clients.invite_client(scope, client_fixture(scope))
+      assert {:ok, again} = Clients.invite_client(scope, client)
+      assert Client.portal_on?(again)
+    end
+
+    test "an archived client cannot be invited", %{scope: scope} do
+      {:ok, archived} = Clients.archive_client(scope, client_fixture(scope))
+      assert {:error, :archived} = Clients.invite_client(scope, archived)
+      refute Client.portal_on?(Clients.get_client(scope, archived.id))
+    end
+  end
+
   describe "delete_client/2" do
     test "removes the client", %{scope: scope} do
       client = client_fixture(scope)
@@ -266,6 +289,12 @@ defmodule PocketCfoV2.ClientsTest do
       {:ok, archived} = Clients.archive_client(scope, client)
       assert {:error, :not_found} = Clients.restore_client(other, archived)
       assert Clients.get_client(scope, client.id).archived_at != nil
+    end
+
+    test "another company cannot invite a client", %{scope: scope, other: other} do
+      client = client_fixture(scope)
+      assert {:error, :not_found} = Clients.invite_client(other, client)
+      refute Client.portal_on?(Clients.get_client(scope, client.id))
     end
 
     test "another company cannot delete a client", %{scope: scope, other: other} do

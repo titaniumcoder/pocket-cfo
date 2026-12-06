@@ -33,7 +33,7 @@ Each subtask is one commit on the card's branch; the pull request is squash-merg
 into one commit on `v2`.
 
 - [x] 1. This plan; the Archive and delete plan and part plan marked done.
-- [ ] 2. `portal_invited_at` migration, `invite_client/2` and `portal_on?/1`, with
+- [x] 2. `portal_invited_at` migration, `invite_client/2` and `portal_on?/1`, with
   tenancy tests.
 - [ ] 3. Invite buttons and portal state in the client form and the client list;
   LiveView tests.
@@ -65,3 +65,4 @@ into one commit on `v2`.
 One line per commit, newest last.
 
 - 2026-12-06 · subtask 1 · plan written; Archive and delete plan and part plan marked done (8067125)
+- 2026-12-06 · subtask 2 · `portal_invited_at` column (up and down); `invite_client/2` sets it in a query filtered by the scope's user, refuses archived clients; `Client.portal_on?/1`; 4 new context tests, 1 for tenancy

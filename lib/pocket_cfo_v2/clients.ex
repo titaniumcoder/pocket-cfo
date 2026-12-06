@@ -79,6 +79,26 @@ defmodule PocketCfoV2.Clients do
   end
 
   @doc """
+  Invites one of the scope's clients to their portal, which turns it on. Inviting again
+  is allowed. An archived client cannot be invited.
+  """
+  def invite_client(%Scope{}, %Client{archived_at: %DateTime{}}), do: {:error, :archived}
+
+  def invite_client(%Scope{user: %User{id: user_id}}, %Client{id: id}) do
+    now = DateTime.utc_now(:second)
+
+    from(c in Client,
+      where: c.id == ^id and c.user_id == ^user_id and is_nil(c.archived_at),
+      select: c
+    )
+    |> Repo.update_all(set: [portal_invited_at: now, updated_at: now])
+    |> case do
+      {1, [client]} -> {:ok, client}
+      {0, []} -> {:error, :not_found}
+    end
+  end
+
+  @doc """
   Deletes one of the scope's clients for good. Until invoices exist, any client can be
   deleted.
   """

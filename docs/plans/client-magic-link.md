@@ -43,7 +43,7 @@ into one commit on `v2`.
 - [x] 1. This plan; the Portal invitation plan and part plan marked done.
 - [x] 2. `Portal.deliver_login_links/2` and the mail, with tests for several
   companies, portal off, archived, unknown email and the throttle.
-- [ ] 3. The `/portal/log-in` page and its answer; the invalid link page, `/portal`
+- [x] 3. The `/portal/log-in` page and its answer; the invalid link page, `/portal`
   without a session and Sign out lead there; controller tests.
 - [ ] 4. Pull request and guided review.
 
@@ -71,3 +71,4 @@ One line per commit, newest last.
 
 - 2026-12-06 · subtask 1 · plan written; Portal invitation plan and part plan marked done (78190f6)
 - 2026-12-06 · subtask 2 · `Portal.deliver_login_links/2` mails one link per company to invited, active clients with that email, at most one per minute; `ClientNotifier.deliver_portal_link/3`; index on `clients.email` (up and down; EXPLAIN on 10,000 test rows uses it); 6 new tests
+- 2026-12-06 · subtask 3 · `/portal/log-in` asks for the email and answers the same for every address; the dead link page offers "Get a new link"; `/portal` without a session and Sign out go to `/portal/log-in`; 5 new controller tests, 4 changed

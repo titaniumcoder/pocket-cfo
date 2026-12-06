@@ -30,7 +30,7 @@ defmodule PocketCfoV2Web.ClientAuth do
     conn
     |> delete_session(@session_key)
     |> configure_session(renew: true)
-    |> redirect(to: ~p"/")
+    |> redirect(to: ~p"/portal/log-in")
   end
 
   @doc "Assigns `:current_client`: the signed-in client, or `nil`."
@@ -47,8 +47,8 @@ defmodule PocketCfoV2Web.ClientAuth do
       conn
     else
       conn
-      |> put_flash(:error, "Open the link in your invitation to see your portal.")
-      |> redirect(to: ~p"/")
+      |> put_flash(:error, "Sign in to see your portal.")
+      |> redirect(to: ~p"/portal/log-in")
       |> halt()
     end
   end

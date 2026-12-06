@@ -99,16 +99,74 @@ defmodule PocketCfoV2Web.PortalSessionControllerTest do
     end
   end
 
+  describe "asking for a new link" do
+    test "the page asks for the email", %{conn: conn} do
+      conn = get(conn, ~p"/portal/log-in")
+      assert html_response(conn, 200) =~ ~s(id="portal-ask-link")
+      assert get_resp_header(conn, "x-robots-tag") == ["noindex"]
+    end
+
+    test "an invited client's email gets a link that signs in", %{conn: conn, client: client} do
+      age_invite(client)
+
+      conn = post(conn, ~p"/portal/log-in", portal: %{email: client.email})
+
+      assert html_response(conn, 200) =~ ~s(id="portal-link-sent")
+      to = [{"", client.email}]
+      assert_received {:email, %{to: ^to, subject: "Your link to " <> _} = mail}
+      [_, path] = Regex.run(~r{http://[^/]+(/portal/log-in/[\w-]+)}, mail.text_body)
+      assert redirected_to(post(build_conn(), path)) == ~p"/portal"
+    end
+
+    test "any other address gets the same answer and no mail", %{conn: conn, client: client} do
+      age_invite(client)
+
+      known =
+        conn |> post(~p"/portal/log-in", portal: %{email: client.email}) |> html_response(200)
+
+      unknown =
+        build_conn()
+        |> post(~p"/portal/log-in", portal: %{email: "nobody@example.com"})
+        |> html_response(200)
+
+      assert unknown =~ ~s(id="portal-link-sent")
+
+      "#{client.email}</span>"
+
+      assert_received {:email, %{subject: "Your link to " <> _}}
+      to = [{"", "nobody@example.com"}]
+      refute_received {:email, %{to: ^to}}
+      assert known =~ "has a portal"
+      assert unknown =~ "has a portal"
+    end
+
+    test "a form without an email goes back to the page", %{conn: conn} do
+      assert redirected_to(post(conn, ~p"/portal/log-in", %{})) == ~p"/portal/log-in"
+    end
+
+    test "the page for a dead link offers a new one", %{conn: conn} do
+      html = conn |> get(~p"/portal/log-in/nope") |> html_response(404)
+      assert html =~ ~s(id="ask-new-link")
+      assert html =~ ~s(href="/portal/log-in")
+    end
+  end
+
+  # the invitation in setup made a token just now; move it past the one-minute throttle
+  defp age_invite(client) do
+    from(t in ClientToken, where: t.client_id == ^client.id and t.context == "invite")
+    |> Repo.update_all(set: [inserted_at: DateTime.add(DateTime.utc_now(:second), -2, :minute)])
+  end
+
   describe "the portal" do
     test "without a client session it sends you away", %{conn: conn} do
       conn = get(conn, ~p"/portal")
-      assert redirected_to(conn) == ~p"/"
-      assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "invitation"
+      assert redirected_to(conn) == ~p"/portal/log-in"
+      assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "Sign in"
     end
 
     test "an owner's login is not a client session", %{conn: conn} do
       conn = conn |> log_in_user(user_fixture()) |> get(~p"/portal")
-      assert redirected_to(conn) == ~p"/"
+      assert redirected_to(conn) == ~p"/portal/log-in"
     end
 
     test "a client session is not an owner's login", %{conn: conn, token: token} do
@@ -136,7 +194,7 @@ defmodule PocketCfoV2Web.PortalSessionControllerTest do
       conn = post(conn, ~p"/portal/log-in/#{token}")
       {:ok, _} = Clients.archive_client(scope, client)
 
-      assert redirected_to(get(recycle(conn), ~p"/portal")) == ~p"/"
+      assert redirected_to(get(recycle(conn), ~p"/portal")) == ~p"/portal/log-in"
     end
   end
 
@@ -149,7 +207,7 @@ defmodule PocketCfoV2Web.PortalSessionControllerTest do
 
       conn = delete(recycle(conn), ~p"/portal/log-out")
 
-      assert redirected_to(conn) == ~p"/"
+      assert redirected_to(conn) == ~p"/portal/log-in"
       refute get_session(conn, :client_token)
       assert get_session(conn, :user_token)
       assert Portal.get_client_by_session_token(client_token) == nil

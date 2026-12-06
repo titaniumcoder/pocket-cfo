@@ -4,6 +4,7 @@ defmodule PocketCfoV2.Clients.Client do
 
   `email` is the contact address and later the portal login, unique per company;
   `billing_email` is where invoices go and may be shared between clients.
+  The address is optional, in whole or in part.
   """
   use Ecto.Schema
   import Ecto.Changeset
@@ -13,17 +14,9 @@ defmodule PocketCfoV2.Clients.Client do
   @email_format ~r/^[^@,;\s]+@[^@,;\s]+\.[^@,;\s]+$/
   @max_payment_terms_days 365
 
-  @required [
-    :legal_name,
-    :address_line1,
-    :postal_code,
-    :city,
-    :country_code,
-    :language,
-    :payment_terms_days,
-    :email
-  ]
-  @optional [:address_line2, :billing_email, :tax_id, :vat_id, :print_second_language]
+  @required [:legal_name, :language, :payment_terms_days, :email]
+  @address [:address_line1, :address_line2, :postal_code, :city, :country_code]
+  @optional @address ++ [:billing_email, :tax_id, :vat_id, :print_second_language]
 
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
@@ -55,10 +48,13 @@ defmodule PocketCfoV2.Clients.Client do
   def changeset(client, attrs) do
     client
     |> cast(attrs, @required ++ @optional)
-    |> update_change(:country_code, &String.upcase/1)
-    |> normalize_ids([:tax_id, :vat_id])
-    |> trim([:legal_name, :address_line1, :address_line2, :postal_code, :city])
-    |> trim([:email, :billing_email])
+    |> update_text([:country_code], &String.upcase/1)
+    |> update_text([:tax_id, :vat_id], &(&1 |> String.trim() |> String.upcase()))
+    |> update_text(
+      [:legal_name, :address_line1, :address_line2, :postal_code, :city],
+      &String.trim/1
+    )
+    |> update_text([:email, :billing_email], &String.trim/1)
     |> validate_required(@required)
     |> validate_length(:legal_name, max: 200)
     |> validate_inclusion(:country_code, Countries.codes(), message: "pick a country")
@@ -81,13 +77,13 @@ defmodule PocketCfoV2.Clients.Client do
     |> check_constraint(:payment_terms_days, name: :payment_terms_in_range)
   end
 
-  defp trim(changeset, fields) do
-    Enum.reduce(fields, changeset, fn field, acc -> update_change(acc, field, &String.trim/1) end)
-  end
-
-  defp normalize_ids(changeset, fields) do
+  # A field emptied on edit changes to nil, which stays nil.
+  defp update_text(changeset, fields, fun) do
     Enum.reduce(fields, changeset, fn field, acc ->
-      update_change(acc, field, &(&1 |> String.trim() |> String.upcase()))
+      update_change(acc, field, fn
+        nil -> nil
+        value -> fun.(value)
+      end)
     end)
   end
 end

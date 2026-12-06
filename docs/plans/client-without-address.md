@@ -1,6 +1,6 @@
 # Client without address
 
-- **Status**: in review
+- **Status**: in progress
 - **Part**: `docs/plans/clients.md` (card 16)
 - **Card**: crd_01M94FQWP4ZY98XFEXZT72817H
 - **Pull request**: titaniumcoder/pocket-cfo#78
@@ -17,8 +17,8 @@ contact email stay required (owner, review).
   `clients`.
 - **Schema**: those two fields move from required to optional in `Client.changeset/2`;
   city and country stay required.
-- **Form**: street and postal code lose `required`. The labels of required fields end
-  in a plain " *" (owner, third review).
+- **Form**: street and postal code lose `required`. `.input` ends the label of a
+  required input with " *", in every form (owner, fourth review).
 - **Client page**: the Address section in the details sidebar skips an empty street.
 - **List**: unchanged; every client has a city and a country.
 - **Not here**: checking that an address is complete before an invoice is sent;
@@ -54,6 +54,12 @@ Third review (owner, 2026-12-06):
   plain " *" instead.
 - [x] 10. Back to review.
 
+Fourth review (owner, 2026-12-06):
+
+- [x] 11. The star moves into `.input`: a nested `<span :if={@rest[:required]}>&nbsp;*</span>`
+  after the label; the client form's labels lose their typed " *"; component test.
+- [ ] 12. Back to review.
+
 ## Done when
 
 - `create_client/2` saves a client without street and postal code; city and country
@@ -69,7 +75,8 @@ Third review (owner, 2026-12-06):
 - 2026-12-06 ~~A partial address is valid too~~ replaced: city and country stay
   required; only street and postal code are optional (owner, review).
 - 2026-12-06 What is required is shown by the fields, not in text (owner, second
-  review): a plain " *" in the label, no component for it (owner, third review).
+  review): a plain " *" in the label, no component for it (owner, third review), added
+  by `.input` itself for a required input (owner, fourth review).
 
 ## Open questions
 
@@ -89,3 +96,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 8 · back to review
 - 2026-12-06 · subtask 9 · `.input` star and its tests reverted; required labels on the client form end in " *"
 - 2026-12-06 · subtask 10 · back to review
+- 2026-12-06 · subtask 11 · `.input` ends a required input's label with a nested "&nbsp;*" span; typed stars removed from the client form; 2 component tests

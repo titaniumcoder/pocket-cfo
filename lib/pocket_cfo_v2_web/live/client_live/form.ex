@@ -21,7 +21,7 @@ defmodule PocketCfoV2Web.ClientLive.Form do
           <.card title="Company">
             <.input
               field={@form[:legal_name]}
-              label="Legal name *"
+              label="Legal name"
               required
               phx-mounted={JS.focus()}
             />
@@ -35,7 +35,7 @@ defmodule PocketCfoV2Web.ClientLive.Form do
             <.input
               field={@form[:email]}
               type="email"
-              label="Contact email *"
+              label="Contact email"
               spellcheck="false"
               required
             />
@@ -56,12 +56,12 @@ defmodule PocketCfoV2Web.ClientLive.Form do
             <.input field={@form[:address_line2]} label="Address line 2" />
             <div class="grid gap-x-4 sm:grid-cols-[10rem_1fr]">
               <.input field={@form[:postal_code]} label="Postal code" />
-              <.input field={@form[:city]} label="City *" required />
+              <.input field={@form[:city]} label="City" required />
             </div>
             <.input
               field={@form[:country_code]}
               type="select"
-              label="Country *"
+              label="Country"
               prompt="Choose a country"
               options={country_options()}
               required
@@ -72,7 +72,7 @@ defmodule PocketCfoV2Web.ClientLive.Form do
             <.input
               field={@form[:language]}
               type="select"
-              label="Invoice language *"
+              label="Invoice language"
               prompt="Choose a language"
               options={language_options()}
               required
@@ -80,7 +80,7 @@ defmodule PocketCfoV2Web.ClientLive.Form do
             <.input
               field={@form[:payment_terms_days]}
               type="number"
-              label="Payment terms (days) *"
+              label="Payment terms (days)"
               min="0"
               max="365"
               required

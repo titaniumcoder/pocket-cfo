@@ -7,6 +7,7 @@ defmodule PocketCfoV2.Clients.ClientNotifier do
   alias PocketCfoV2.Accounts.User
   alias PocketCfoV2.Clients.Client
   alias PocketCfoV2.Mailer
+  alias PocketCfoV2.Portal.ClientToken
 
   @doc """
   The invitation to the client's portal, with its sign-in link, to the contact email.
@@ -24,12 +25,12 @@ defmodule PocketCfoV2.Clients.ClientNotifier do
       |> text_body("""
       Hello #{client.legal_name},
 
-      #{sender} invites you to your portal, where you will find what they send you.
+      #{sender} invites you to your portal.
       Open it with this link:
 
       #{url}
 
-      Use this link to come back as often as you like for the next 14 days.
+      This link is valid for #{ClientToken.invite_validity_in_days()} days.
       Later you can ask for a new one.
       If you did not expect this mail, you can ignore it.
       """)

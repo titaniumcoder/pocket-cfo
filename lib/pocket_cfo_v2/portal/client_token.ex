@@ -33,6 +33,9 @@ defmodule PocketCfoV2.Portal.ClientToken do
     timestamps(type: :utc_datetime, updated_at: false)
   end
 
+  @doc "How many days an invitation link works after it was sent."
+  def invite_validity_in_days, do: @invite_validity_in_days
+
   @doc """
   An invitation token: the url-safe string for the mail and the hashed struct to store.
   """

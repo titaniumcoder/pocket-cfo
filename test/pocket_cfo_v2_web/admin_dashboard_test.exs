@@ -29,6 +29,19 @@ defmodule PocketCfoV2Web.AdminDashboardTest do
     assert html =~ ~s(id="admin-badge")
   end
 
+  test "admins see the Ecto stats of the repo", %{conn: conn} do
+    {:ok, admin} = Accounts.set_admin(user_fixture(), true)
+
+    html =
+      conn
+      |> log_in_user(admin)
+      |> get(~p"/admin/dashboard/ecto_stats")
+      |> html_response(200)
+
+    refute html =~ "should be installed"
+    assert html =~ "PocketCfoV2.Repo"
+  end
+
   test "the header hides the dashboard link from non-admins", %{conn: conn} do
     html = conn |> log_in_user(user_fixture()) |> get(~p"/dashboard") |> html_response(200)
     refute html =~ ~s(id="nav-dashboard")

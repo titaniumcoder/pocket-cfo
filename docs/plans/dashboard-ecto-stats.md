@@ -27,12 +27,13 @@ Each subtask is one commit on the card's branch; the pull request is squash-merg
 into one commit on `v2`.
 
 - [x] 1. This plan; the UUID ids plan marked done.
-- [ ] 2. `ecto_psql_extras` added; the Ecto Stats page loads on the dev dashboard.
+- [x] 2. `ecto_psql_extras` added; a test opens the Ecto Stats page as an admin.
 - [ ] 3. Pull request and guided review.
 
 ## Done when
 
-- The admin dashboard has an Ecto Stats page for `PocketCfoV2.Repo` that loads.
+- An admin opening `/admin/dashboard/ecto_stats` sees `PocketCfoV2.Repo`, not the
+  "should be installed" notice (test).
 - `mix precommit` is green.
 
 ## Decisions
@@ -48,3 +49,4 @@ into one commit on `v2`.
 One line per commit, newest last.
 
 - 2026-12-06 · subtask 1 · plan written; UUID ids plan marked done (00d7ae1)
+- 2026-12-06 · subtask 2 · `ecto_psql_extras` 0.8.8 added; test that the Ecto Stats page shows the repo (fails without the package, passes with it); 188 tests green

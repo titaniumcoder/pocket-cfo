@@ -349,7 +349,9 @@ defmodule PocketCfoV2Web.CoreComponents do
     ~H"""
     <div class="mb-4">
       <label for={@id}>
-        <span :if={@label} class="block mb-1.5 text-sm font-medium text-ink">{@label}</span>
+        <span :if={@label} class="block mb-1.5 text-sm font-medium text-ink">
+          {@label}<span :if={@rest[:required]}>&nbsp;*</span>
+        </span>
         <select
           id={@id}
           name={@name}
@@ -370,7 +372,9 @@ defmodule PocketCfoV2Web.CoreComponents do
     ~H"""
     <div class="mb-4">
       <label for={@id}>
-        <span :if={@label} class="block mb-1.5 text-sm font-medium text-ink">{@label}</span>
+        <span :if={@label} class="block mb-1.5 text-sm font-medium text-ink">
+          {@label}<span :if={@rest[:required]}>&nbsp;*</span>
+        </span>
         <textarea
           id={@id}
           name={@name}
@@ -391,7 +395,9 @@ defmodule PocketCfoV2Web.CoreComponents do
     ~H"""
     <div class="mb-4">
       <label for={@id}>
-        <span :if={@label} class="block mb-1.5 text-sm font-medium text-ink">{@label}</span>
+        <span :if={@label} class="block mb-1.5 text-sm font-medium text-ink">
+          {@label}<span :if={@rest[:required]}>&nbsp;*</span>
+        </span>
         <input
           type={@type}
           name={@name}

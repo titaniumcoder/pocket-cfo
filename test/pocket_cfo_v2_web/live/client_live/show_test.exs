@@ -15,6 +15,15 @@ defmodule PocketCfoV2Web.ClientLive.ShowTest do
   describe "signed in" do
     setup :register_and_log_in_user
 
+    test "a client with only city and country shows them", %{conn: conn, scope: scope} do
+      client = client_fixture(scope, %{address_line1: nil, postal_code: nil})
+
+      {:ok, lv, _html} = live(conn, ~p"/clients/#{client}")
+
+      assert has_element?(lv, "#client-address", "Vienna")
+      assert has_element?(lv, "#client-country", "Austria")
+    end
+
     test "shows everything the company keeps about the client", %{conn: conn, scope: scope} do
       client =
         client_fixture(scope, %{

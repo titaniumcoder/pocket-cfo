@@ -78,13 +78,46 @@ defmodule PocketCfoV2.ClientsTest do
       assert client.billing_email == "billing@example.com"
     end
 
-    test "requires the fields an invoice needs", %{scope: scope} do
+    test "requires name, city, country, contact email and payment terms", %{scope: scope} do
       {:error, changeset} = Clients.create_client(scope, %{payment_terms_days: nil})
 
-      for field <-
-            ~w(legal_name address_line1 postal_code city country_code payment_terms_days email)a do
+      for field <- ~w(legal_name city country_code payment_terms_days email)a do
         assert "can't be blank" in errors_on(changeset)[field], "#{field} should be required"
       end
+
+      for field <- ~w(address_line1 address_line2 postal_code)a do
+        refute errors_on(changeset)[field], "#{field} should be optional"
+      end
+    end
+
+    test "saves a client with only city and country", %{scope: scope} do
+      attrs = valid_client_attributes(%{address_line1: "", postal_code: ""})
+      assert {:ok, client} = Clients.create_client(scope, attrs)
+      assert {client.address_line1, client.postal_code} == {nil, nil}
+      assert {client.city, client.country_code} == {"Vienna", "AT"}
+    end
+
+    test "street and postal code can be emptied on edit", %{scope: scope} do
+      client = client_fixture(scope)
+
+      assert {:ok, client} =
+               Clients.update_client(scope, client, %{address_line1: "", postal_code: ""})
+
+      assert {client.address_line1, client.postal_code} == {nil, nil}
+    end
+
+    test "tax id, VAT id and billing email can be emptied", %{scope: scope} do
+      client =
+        client_fixture(scope, %{
+          tax_id: "CHE-123.456.789",
+          vat_id: "ATU12345678",
+          billing_email: "billing@example.com"
+        })
+
+      assert {:ok, client} =
+               Clients.update_client(scope, client, %{tax_id: "", vat_id: "", billing_email: ""})
+
+      assert {client.tax_id, client.vat_id, client.billing_email} == {nil, nil, nil}
     end
 
     test "refuses unknown countries and languages", %{scope: scope} do

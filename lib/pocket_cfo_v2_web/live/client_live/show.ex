@@ -94,7 +94,7 @@ defmodule PocketCfoV2Web.ClientLive.Show do
           <section id="client-address">
             <h3 class={panel_title()}>Address</h3>
             <address class="mt-3 not-italic leading-6">
-              <div>{@client.address_line1}</div>
+              <div :if={present?(@client.address_line1)}>{@client.address_line1}</div>
               <div :if={present?(@client.address_line2)}>{@client.address_line2}</div>
               <div>{@client.postal_code} {@client.city}</div>
               <div id="client-country">{Countries.name(@client.country_code)}</div>

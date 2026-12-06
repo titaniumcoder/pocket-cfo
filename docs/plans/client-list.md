@@ -1,6 +1,6 @@
 # Client list
 
-- **Status**: approved
+- **Status**: done
 - **Part**: `docs/plans/clients.md` (card 2)
 - **Card**: crd_01M936753K447TZXQFJJTGZCNC
 - **Pull request**: titaniumcoder/pocket-cfo#77
@@ -94,3 +94,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 9 · `Client` moduledoc line about `user_id` removed (owner, review)
 - 2026-12-06 · subtask 10 · back to review
 - 2026-12-06 · subtask 10 · approved by the owner; squash-merge next
+- 2026-12-06 · done · squash-merged as 8259d42

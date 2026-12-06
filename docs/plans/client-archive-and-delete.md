@@ -1,6 +1,6 @@
 # Client archive and delete
 
-- **Status**: in review
+- **Status**: approved
 - **Part**: `docs/plans/clients.md` (card 3)
 - **Card**: crd_01M9358T0YGW62CATEBVHBXGW2
 - **Pull request**: titaniumcoder/pocket-cfo#79
@@ -83,3 +83,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 5 · pull request titaniumcoder/pocket-cfo#79 and guided review; review server on localhost:4000 from this branch
 - 2026-12-06 · subtask 6 · index on `(user_id, archived_at, lower(legal_name), inserted_at)` replaces the `user_id` index; checked with EXPLAIN on 10,000 test rows: both lists use it
 - 2026-12-06 · subtask 7 · back to review
+- 2026-12-06 · subtask 7 · approved by the owner; squash-merge next

@@ -1,6 +1,6 @@
 # Client archive and delete
 
-- **Status**: in progress
+- **Status**: in review
 - **Part**: `docs/plans/clients.md` (card 3)
 - **Card**: crd_01M9358T0YGW62CATEBVHBXGW2
 - **Pull request**: titaniumcoder/pocket-cfo#79
@@ -49,7 +49,7 @@ Review feedback (owner, 2026-12-06):
 
 - [x] 6. An index for the list now that it filters on `archived_at`; it replaces the
   plain `user_id` index.
-- [ ] 7. Back to review.
+- [x] 7. Back to review.
 
 ## Done when
 
@@ -82,3 +82,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 4 · client list: Active and Archived switch patched as `?show=archived`, loaded in `handle_params`; its own empty line for no archived clients; 3 new LiveView tests
 - 2026-12-06 · subtask 5 · pull request titaniumcoder/pocket-cfo#79 and guided review; review server on localhost:4000 from this branch
 - 2026-12-06 · subtask 6 · index on `(user_id, archived_at, lower(legal_name), inserted_at)` replaces the `user_id` index; checked with EXPLAIN on 10,000 test rows: both lists use it
+- 2026-12-06 · subtask 7 · back to review

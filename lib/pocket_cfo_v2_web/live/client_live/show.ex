@@ -2,8 +2,9 @@ defmodule PocketCfoV2Web.ClientLive.Show do
   @moduledoc """
   One client's page (`/clients/:id`). The page itself keeps to what matters day to day:
   the email addresses and the place their invoices will appear. Invoicing settings,
-  address and tax ids sit in a details sidebar opened from the header. Another
-  company's client, or an unknown id, is "not found".
+  address and tax ids sit in a details sidebar opened from the header, next to Edit,
+  Archive (or Restore) and Delete. Another company's client, or an unknown id, is
+  "not found".
   """
   use PocketCfoV2Web, :live_view
 
@@ -20,8 +21,15 @@ defmodule PocketCfoV2Web.ClientLive.Show do
         </.link>
         <.header>
           <span id="client-name">{@client.legal_name}</span>
+          <span
+            :if={@client.archived_at}
+            id="client-archived"
+            class="ml-2 rounded-full bg-well px-2.5 py-0.5 align-middle text-xs font-semibold text-muted"
+          >
+            Archived
+          </span>
           <:actions>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <.button
                 id="open-client-details"
                 phx-click={show_sidebar("client-details")}
@@ -32,6 +40,21 @@ defmodule PocketCfoV2Web.ClientLive.Show do
               </.button>
               <.button id="edit-client" navigate={~p"/clients/#{@client}/edit"}>
                 <.icon name="hero-pencil-square" class="size-4" /> Edit
+              </.button>
+              <.button :if={!@client.archived_at} id="archive-client" phx-click="archive">
+                <.icon name="hero-archive-box" class="size-4" /> Archive
+              </.button>
+              <.button :if={@client.archived_at} id="restore-client" phx-click="restore">
+                <.icon name="hero-arrow-uturn-left" class="size-4" /> Restore
+              </.button>
+              <.button
+                id="delete-client"
+                variant="ghost"
+                class="text-danger hover:text-danger"
+                phx-click="delete"
+                data-confirm={"Delete #{@client.legal_name}? This cannot be undone."}
+              >
+                <.icon name="hero-trash" class="size-4" /> Delete
               </.button>
             </div>
           </:actions>
@@ -137,6 +160,55 @@ defmodule PocketCfoV2Web.ClientLive.Show do
         raise Ecto.NoResultsError, queryable: Client
 
     {:ok, assign(socket, client: client, page_title: client.legal_name)}
+  end
+
+  @impl true
+  def handle_event("archive", _params, socket) do
+    scope = socket.assigns.current_scope
+
+    case Clients.archive_client(scope, socket.assigns.client) do
+      {:ok, client} ->
+        {:noreply,
+         socket |> assign(client: client) |> put_flash(:info, "#{client.legal_name} archived.")}
+
+      {:error, :not_found} ->
+        {:noreply, gone(socket)}
+    end
+  end
+
+  def handle_event("restore", _params, socket) do
+    scope = socket.assigns.current_scope
+
+    case Clients.restore_client(scope, socket.assigns.client) do
+      {:ok, client} ->
+        {:noreply,
+         socket |> assign(client: client) |> put_flash(:info, "#{client.legal_name} restored.")}
+
+      {:error, :not_found} ->
+        {:noreply, gone(socket)}
+    end
+  end
+
+  def handle_event("delete", _params, socket) do
+    client = socket.assigns.client
+
+    case Clients.delete_client(socket.assigns.current_scope, client) do
+      :ok ->
+        {:noreply,
+         socket
+         |> put_flash(:info, "#{client.legal_name} deleted.")
+         |> push_navigate(to: ~p"/clients")}
+
+      {:error, :not_found} ->
+        {:noreply, gone(socket)}
+    end
+  end
+
+  # The client was deleted meanwhile, for example in another tab.
+  defp gone(socket) do
+    socket
+    |> put_flash(:error, "This client no longer exists.")
+    |> push_navigate(to: ~p"/clients")
   end
 
   defp back_link,

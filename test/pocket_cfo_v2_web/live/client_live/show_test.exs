@@ -6,6 +6,7 @@ defmodule PocketCfoV2Web.ClientLive.ShowTest do
   import PocketCfoV2.ClientsFixtures
 
   alias PocketCfoV2.Accounts.Scope
+  alias PocketCfoV2.Clients
 
   test "signed out sends you to sign in", %{conn: conn} do
     assert {:error, {:redirect, %{to: "/users/log-in"}}} =
@@ -104,6 +105,57 @@ defmodule PocketCfoV2Web.ClientLive.ShowTest do
 
       assert has_element?(show, "#client-name", "Renamed AG")
       assert has_element?(show, "#flash-info", "Changes saved.")
+    end
+
+    test "Archive archives the client and offers Restore", %{conn: conn, scope: scope} do
+      client = client_fixture(scope)
+      {:ok, lv, _html} = live(conn, ~p"/clients/#{client}")
+      refute has_element?(lv, "#client-archived")
+
+      lv |> element("#archive-client") |> render_click()
+
+      assert has_element?(lv, "#client-archived", "Archived")
+      assert has_element?(lv, "#restore-client")
+      refute has_element?(lv, "#archive-client")
+      assert Clients.get_client(scope, client.id).archived_at
+    end
+
+    test "Restore brings an archived client back", %{conn: conn, scope: scope} do
+      {:ok, client} = Clients.archive_client(scope, client_fixture(scope))
+      {:ok, lv, _html} = live(conn, ~p"/clients/#{client}")
+
+      lv |> element("#restore-client") |> render_click()
+
+      refute has_element?(lv, "#client-archived")
+      assert has_element?(lv, "#archive-client")
+      assert Clients.get_client(scope, client.id).archived_at == nil
+    end
+
+    test "Delete asks first, deletes and goes to the list", %{conn: conn, scope: scope} do
+      client = client_fixture(scope, %{legal_name: "Globex AG"})
+      {:ok, lv, _html} = live(conn, ~p"/clients/#{client}")
+
+      assert has_element?(
+               lv,
+               ~s|#delete-client[data-confirm="Delete Globex AG? This cannot be undone."]|
+             )
+
+      lv |> element("#delete-client") |> render_click()
+
+      flash = assert_redirect(lv, ~p"/clients")
+      assert flash["info"] == "Globex AG deleted."
+      assert Clients.get_client(scope, client.id) == nil
+    end
+
+    test "a client deleted meanwhile goes back to the list", %{conn: conn, scope: scope} do
+      client = client_fixture(scope)
+      {:ok, lv, _html} = live(conn, ~p"/clients/#{client}")
+      :ok = Clients.delete_client(scope, client)
+
+      lv |> element("#archive-client") |> render_click()
+
+      flash = assert_redirect(lv, ~p"/clients")
+      assert flash["error"] == "This client no longer exists."
     end
 
     test "links back to the clients", %{conn: conn, scope: scope} do

@@ -42,6 +42,7 @@ defmodule PocketCfoV2.Clients.Client do
     field :billing_email, :string
     field :tax_id, :string
     field :vat_id, :string
+    field :archived_at, :utc_datetime
 
     belongs_to :user, PocketCfoV2.Accounts.User
 

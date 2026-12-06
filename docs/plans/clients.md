@@ -85,7 +85,7 @@ graph TD
 |---|---|---|---|---|
 | 1 | Client form | done (#71) | — | create and edit one client with v1 §4.2 fields; contact email unique per company; validation; tenancy test |
 | 2 | Client list | done (#77) | 1 | the company's clients in a table, each opening its page; empty state; tenancy test |
-| 3 | Archive and delete | backlog | 2 | archive, restore, delete; archived ones behind a filter; any client can be deleted until real invoices exist |
+| 3 | Archive and delete | approved (#79) | 2 | archive, restore, delete; archived ones behind a filter; any client can be deleted until real invoices exist |
 | 4 | Client detail page | done (#72) | 2 | opened from the list: the record and the empty "Invoices" card; needs only the list, so QA can test it alone |
 | 5 | Clients dashboard panel | backlog | 1 | client count, recently changed clients, New client, the empty "Invoices" card |
 | 6 | Portal invitation | backlog | 1, 2, 15 | portal off by default; from the client form and the client list the owner sends an invitation (mail with a magic link), which turns it on; inviting again turns it back on |
@@ -98,7 +98,7 @@ graph TD
 | 13 | Card component | done (#73) | — | one `<.card>` for every titled card, optionally collapsible; the client page, client form and settings use it |
 | 14 | Sidebar component | done (#74) | — | one sidebar opened from a trigger (focus in, Escape, backdrop and close button close it); the client Details sidebar uses it |
 | 15 | UUID ids everywhere | done (#75) | — | users, login tokens, connected logins and clients get random UUID ids, written the way Phoenix generates binary ids; must land before Portal invitation |
-| 16 | Client without address | approved (#78) | 1 | a client without street and postal code is valid and can be saved; city, country and the contact email stay required |
+| 16 | Client without address | done (#78) | 1 | a client without street and postal code is valid and can be saved; city, country and the contact email stay required |
 | — | Tax regime per client | blocked | 4, REF-3 | v1 §6 resolver shown on the client page |
 | — | Client invoice mail | much later | 4 | per-client subject, body, Cc |
 
@@ -190,3 +190,10 @@ One line per change, newest last.
 - 2026-12-06 · card 16 · third review: a plain star in the client form's required labels, no component change
 - 2026-12-06 · card 16 · fourth review: `.input` adds the star to a required input's label
 - 2026-12-06 · card 16 · approved; squash-merge next
+- 2026-12-06 · card 16 · squash-merged as f7057e6
+- 2026-12-06 · card 3 · Archive and delete started
+- 2026-12-06 · card 3 · Archive and delete in review
+- 2026-12-06 · card 3 · review: an index for the client list
+- 2026-12-06 · card 3 · approved; squash-merge next
+- 2026-12-06 · card 3 · owner: the migration gets explicit up and down
+- 2026-12-06 · card 3 · approved again after the migration changes; squash-merge next

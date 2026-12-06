@@ -1,9 +1,9 @@
 # Portal invitation
 
-- **Status**: in progress
+- **Status**: in review
 - **Part**: `docs/plans/clients.md` (card 6)
 - **Card**: crd_01M93B5JCX2REM9D6QTGDTFWRT
-- **Pull request**: <link, once opened>
+- **Pull request**: titaniumcoder/pocket-cfo#80
 - **Needs**: cards 1, 2 and 15, done
 
 ## Goal
@@ -53,7 +53,7 @@ into one commit on `v2`.
 - [x] 5. Sign-in from the link, the client session, the placeholder `/portal` page and
   Sign out.
 - [x] 6. The invitation mail, sent by `invite_client/3`.
-- [ ] 7. Pull request and guided review.
+- [x] 7. Pull request and guided review.
 
 ## Done when
 
@@ -90,3 +90,4 @@ One line per commit, newest last.
 - 2026-12-06 · plan · sign-in (now 5) before the mail (now 6), so the mail's link points at a route that exists
 - 2026-12-06 · subtask 5 · `ClientAuth` keeps the client session under its own key next to an owner's; `/portal/log-in/:token` shows the client, its POST signs in once; placeholder `/portal` with Sign out; portal pages send `x-robots-tag: noindex`; 12 new controller tests, 1 context test
 - 2026-12-06 · subtask 6 · `invite_client/3` makes the invitation token and has `ClientNotifier` mail the link in the owner's name, replies to the owner; a failed mail shows "could not be sent"; mail assertions in the context, form, list and sign-in tests, 3 new
+- 2026-12-06 · subtask 7 · pull request titaniumcoder/pocket-cfo#80 and guided review; flow checked by hand on localhost:4000, which runs from this branch

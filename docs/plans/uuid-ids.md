@@ -1,6 +1,6 @@
 # UUID ids everywhere
 
-- **Status**: approved, waiting for the squash-merge
+- **Status**: done (squash-merged as 00d7ae1)
 - **Part**: `docs/plans/clients.md` (card 15)
 - **Card**: crd_01M93K9A1AMSPSCTAF66PNT3Y4
 - **Pull request**: titaniumcoder/pocket-cfo#75

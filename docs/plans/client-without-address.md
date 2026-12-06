@@ -1,6 +1,6 @@
 # Client without address
 
-- **Status**: in progress
+- **Status**: in review
 - **Part**: `docs/plans/clients.md` (card 16)
 - **Card**: crd_01M94FQWP4ZY98XFEXZT72817H
 - **Pull request**: titaniumcoder/pocket-cfo#78
@@ -52,7 +52,7 @@ Third review (owner, 2026-12-06):
 
 - [x] 9. The star in `.input` goes again; the client form's required labels end in a
   plain " *" instead.
-- [ ] 10. Back to review.
+- [x] 10. Back to review.
 
 ## Done when
 
@@ -88,3 +88,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 7 · Address subtitle removed; `.input` stars the label of required text, select and textarea inputs; 3 component tests
 - 2026-12-06 · subtask 8 · back to review
 - 2026-12-06 · subtask 9 · `.input` star and its tests reverted; required labels on the client form end in " *"
+- 2026-12-06 · subtask 10 · back to review

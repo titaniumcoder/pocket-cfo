@@ -1,7 +1,6 @@
 defmodule PocketCfoV2.Clients.ClientNotifier do
   @moduledoc """
-  Mails to a company's clients, sent in the company's name: the portal invitation and
-  a new sign-in link the client asked for. Replies go to the owner.
+  Mails to a company's clients, sent in the company's name: the portal invitation.
   """
   import Swoosh.Email
 
@@ -10,52 +9,31 @@ defmodule PocketCfoV2.Clients.ClientNotifier do
   alias PocketCfoV2.Mailer
   alias PocketCfoV2.Portal.ClientToken
 
-  @doc "The invitation to the client's portal, with its sign-in link."
+  @doc """
+  The invitation to the client's portal, with its sign-in link, to the contact email.
+  Replies go to the owner.
+  """
   def deliver_portal_invitation(%Client{} = client, %User{} = owner, url) do
-    sender = sender(owner)
+    sender = owner.name || owner.email
 
-    deliver(client, owner, "#{sender} invites you to your portal", """
-    Hello #{client.legal_name},
-
-    #{sender} invites you to your portal.
-    Open it with this link:
-
-    #{url}
-
-    This link is valid for #{ClientToken.invite_validity_in_days()} days.
-    Later you can ask for a new one.
-    If you did not expect this mail, you can ignore it.
-    """)
-  end
-
-  @doc "A new sign-in link the client asked for on the portal's sign-in page."
-  def deliver_portal_link(%Client{} = client, %User{} = owner, url) do
-    sender = sender(owner)
-
-    deliver(client, owner, "Your link to #{sender}'s portal", """
-    Hello #{client.legal_name},
-
-    Here is your new link to #{sender}'s portal:
-
-    #{url}
-
-    This link is valid for #{ClientToken.invite_validity_in_days()} days.
-    If you did not ask for it, you can ignore this mail.
-    """)
-  end
-
-  defp sender(%User{} = owner), do: owner.name || owner.email
-
-  defp deliver(client, owner, subject, body) do
     email =
       new()
       |> to(client.email)
-      |> from(
-        {sender(owner), Application.get_env(:pocket_cfo_v2, :mail_from, "noreply@example.com")}
-      )
+      |> from({sender, Application.get_env(:pocket_cfo_v2, :mail_from, "noreply@example.com")})
       |> reply_to(owner.email)
-      |> subject(subject)
-      |> text_body(body)
+      |> subject("#{sender} invites you to your portal")
+      |> text_body("""
+      Hello #{client.legal_name},
+
+      #{sender} invites you to your portal.
+      Open it with this link:
+
+      #{url}
+
+      This link is valid for #{ClientToken.invite_validity_in_days()} days.
+      When it stops working, ask #{sender} to invite you again.
+      If you did not expect this mail, you can ignore it.
+      """)
 
     with {:ok, _metadata} <- Mailer.deliver(email) do
       {:ok, email}

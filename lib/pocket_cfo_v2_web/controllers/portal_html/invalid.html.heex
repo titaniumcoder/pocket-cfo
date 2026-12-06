@@ -2,11 +2,8 @@
   <div class="mx-auto mt-6 w-full max-w-[420px] sm:mt-14">
     <.card title="This link no longer works" level={1} class="sm:p-8">
       <p id="portal-link-invalid" class="text-center text-sm text-muted">
-        Invitation links work for {PocketCfoV2.Portal.ClientToken.invite_validity_in_days()} days, and a new link replaces the old one.
+        Invitation links work for {PocketCfoV2.Portal.ClientToken.invite_validity_in_days()} days, and a new invitation replaces the old link. Ask whoever invited you to invite you again.
       </p>
-      <.button id="ask-new-link" href={~p"/portal/log-in"} variant="primary" class="mt-6 w-full">
-        Get a new link
-      </.button>
     </.card>
   </div>
 </Layouts.app>

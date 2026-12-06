@@ -75,6 +75,7 @@ defmodule PocketCfoV2.ClientsTest do
       assert email.reply_to == {"", scope.user.email}
       assert email.text_body =~ "Hello Globex Ltd"
       assert email.text_body =~ "This link is valid for 14 days."
+      assert email.text_body =~ "ask #{scope.user.email} to invite you again"
       [_, token] = Regex.run(~r{https://cfo.test/portal/log-in/([\w-]+)}, email.text_body)
       assert Portal.get_client_by_invite_token(token).id == client.id
       refute_received {:email, %{to: [{"", "ap@globex.example"}]}}

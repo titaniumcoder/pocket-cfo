@@ -49,9 +49,6 @@ defmodule PocketCfoV2Web.Router do
   scope "/portal", PocketCfoV2Web do
     pipe_through [:browser, :portal]
 
-    # asking for a new link needs no session: the client may have none yet
-    get "/log-in", PortalSessionController, :ask
-    post "/log-in", PortalSessionController, :send_link
     get "/log-in/:token", PortalSessionController, :new
     post "/log-in/:token", PortalSessionController, :create
     delete "/log-out", PortalSessionController, :delete

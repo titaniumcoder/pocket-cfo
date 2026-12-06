@@ -1,10 +1,14 @@
 # Client login by magic link
 
-- **Status**: in review
+- **Status**: dropped
 - **Part**: `docs/plans/clients.md` (card 7)
 - **Card**: crd_01M93595F53B0Q1AK4XDXCHQMX
 - **Pull request**: titaniumcoder/pocket-cfo#81
 - **Needs**: card 6 (Portal invitation), done
+
+> Dropped on 2026-12-06 in review (owner): clients ask the owner for a new link,
+> who invites again. The code below was built and then removed again; the pull
+> request only keeps the wording that tells clients to ask the owner.
 
 ## Goal
 
@@ -47,6 +51,13 @@ into one commit on `v2`.
   without a session and Sign out lead there; controller tests.
 - [x] 4. Pull request and guided review.
 
+Review feedback (owner, 2026-12-06):
+
+- [x] 5. Remove asking for a new link completely: the page, `deliver_login_links/2`,
+  its mail and the `clients.email` index go; the invitation mail and the dead link
+  page tell the client to ask the owner to invite them again.
+- [ ] 6. Back to review.
+
 ## Done when
 
 - Asking with an invited client's email mails a working link; with any other email
@@ -61,6 +72,9 @@ into one commit on `v2`.
 - 2026-12-06 One mail per company for the same address; the same answer for every
   address; at most one link per client per minute (Claude).
 
+- 2026-12-06 Asking for a new link is dropped: no inflow of client emails, too
+  risky; clients ask the owner (owner, review).
+
 ## Open questions
 
 - none
@@ -73,3 +87,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 2 · `Portal.deliver_login_links/2` mails one link per company to invited, active clients with that email, at most one per minute; `ClientNotifier.deliver_portal_link/3`; index on `clients.email` (up and down; EXPLAIN on 10,000 test rows uses it); 6 new tests
 - 2026-12-06 · subtask 3 · `/portal/log-in` asks for the email and answers the same for every address; the dead link page offers "Get a new link"; `/portal` without a session and Sign out go to `/portal/log-in`; 5 new controller tests, 4 changed
 - 2026-12-06 · subtask 4 · pull request titaniumcoder/pocket-cfo#81 and guided review; checked on localhost:4000, which runs from this branch
+- 2026-12-06 · subtask 5 · everything from subtasks 2 and 3 removed again (code back to v2, index rolled back in dev and test); invitation mail and dead link page say to ask the owner to invite again; card dropped in the part plan, card 8 needs card 6

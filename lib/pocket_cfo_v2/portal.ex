@@ -9,7 +9,7 @@ defmodule PocketCfoV2.Portal do
 
   import Ecto.Query, warn: false
 
-  alias PocketCfoV2.Clients.{Client, ClientNotifier}
+  alias PocketCfoV2.Clients.Client
   alias PocketCfoV2.Portal.ClientToken
   alias PocketCfoV2.Repo
 
@@ -46,34 +46,6 @@ defmodule PocketCfoV2.Portal do
       {:ok, query} -> Repo.one(query)
       :error -> nil
     end
-  end
-
-  @doc """
-  Mails a new sign-in link to every client with this contact email whose portal is on
-  and who is not archived: one mail per company, since the address is unique per
-  company only. A client who got a link in the last minute gets none. Always `:ok`, so
-  the caller cannot tell whether the address belongs to a client.
-  """
-  def deliver_login_links(email, url_fun) when is_binary(email) and is_function(url_fun, 1) do
-    email = String.trim(email)
-
-    from(c in Client,
-      as: :client,
-      where: c.email == ^email and not is_nil(c.portal_invited_at) and is_nil(c.archived_at),
-      where:
-        not exists(
-          from t in ClientToken,
-            where:
-              t.client_id == parent_as(:client).id and t.context == "invite" and
-                t.inserted_at > ago(1, "minute")
-        ),
-      preload: :user
-    )
-    |> Repo.all()
-    |> Enum.each(fn client ->
-      url = url_fun.(create_invite_token(client))
-      ClientNotifier.deliver_portal_link(client, client.user, url)
-    end)
   end
 
   @doc "Starts a client session and returns its token."

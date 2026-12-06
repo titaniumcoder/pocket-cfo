@@ -1,7 +1,9 @@
 defmodule PocketCfoV2Web.ClientLive.Index do
   @moduledoc """
   The company's clients (`/clients`): a table ordered by name, each row
-  opening the client's page. With no clients yet, an empty state offers New client.
+  opening the client's page. A switch shows the active clients or, at
+  `/clients?show=archived`, the archived ones. With no clients yet, an empty state
+  offers New client.
   """
   use PocketCfoV2Web, :live_view
 
@@ -22,8 +24,34 @@ defmodule PocketCfoV2Web.ClientLive.Index do
           </:actions>
         </.header>
 
+        <nav id="clients-filter" class="flex gap-1 text-sm" aria-label="Which clients">
+          <.link
+            :for={{show, label} <- [{:active, "Active"}, {:archived, "Archived"}]}
+            id={"clients-filter-#{show}"}
+            patch={filter_path(show)}
+            aria-current={if(@show == show, do: "page")}
+            class={[
+              "rounded-field px-3 py-1.5 font-medium transition",
+              if(@show == show,
+                do: "bg-well text-ink",
+                else: "text-muted hover:bg-well hover:text-ink"
+              )
+            ]}
+          >
+            {label}
+          </.link>
+        </nav>
+
+        <p
+          :if={@clients_empty? and @show == :archived}
+          id="clients-archived-empty"
+          class="rounded-panel border border-dashed border-hairline px-6 py-12 text-center text-sm text-muted"
+        >
+          No archived clients.
+        </p>
+
         <div
-          :if={@clients_empty?}
+          :if={@clients_empty? and @show == :active}
           id="clients-empty"
           class="rounded-panel border border-dashed border-hairline px-6 py-12 text-center"
         >
@@ -74,11 +102,20 @@ defmodule PocketCfoV2Web.ClientLive.Index do
 
   @impl true
   def mount(_params, _session, socket) do
-    clients = Clients.list_clients(socket.assigns.current_scope)
-
-    {:ok,
-     socket
-     |> assign(page_title: "Clients", clients_empty?: clients == [])
-     |> stream(:clients, clients)}
+    {:ok, assign(socket, page_title: "Clients")}
   end
+
+  @impl true
+  def handle_params(params, _url, socket) do
+    show = if params["show"] == "archived", do: :archived, else: :active
+    clients = Clients.list_clients(socket.assigns.current_scope, archived: show == :archived)
+
+    {:noreply,
+     socket
+     |> assign(show: show, clients_empty?: clients == [])
+     |> stream(:clients, clients, reset: true)}
+  end
+
+  defp filter_path(:active), do: ~p"/clients"
+  defp filter_path(:archived), do: ~p"/clients?show=archived"
 end

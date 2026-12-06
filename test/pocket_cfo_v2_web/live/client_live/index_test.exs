@@ -6,6 +6,7 @@ defmodule PocketCfoV2Web.ClientLive.IndexTest do
   import PocketCfoV2.ClientsFixtures
 
   alias PocketCfoV2.Accounts.Scope
+  alias PocketCfoV2.Clients
 
   test "signed out sends you to sign in", %{conn: conn} do
     assert {:error, {:redirect, %{to: "/users/log-in"}}} = live(conn, ~p"/clients")
@@ -74,6 +75,43 @@ defmodule PocketCfoV2Web.ClientLive.IndexTest do
         |> follow_redirect(conn, ~p"/clients/new")
 
       assert has_element?(form, "#client-form")
+    end
+
+    test "archived clients sit behind the Archived switch", %{conn: conn, scope: scope} do
+      active = client_fixture(scope, %{legal_name: "Active AG"})
+      {:ok, archived} = Clients.archive_client(scope, client_fixture(scope))
+
+      {:ok, lv, _html} = live(conn, ~p"/clients")
+      assert has_element?(lv, ~s|#clients-filter-active[aria-current="page"]|)
+      assert has_element?(lv, "#clients-#{active.id}")
+      refute has_element?(lv, "#clients-#{archived.id}")
+
+      lv |> element("#clients-filter-archived") |> render_click()
+      assert_patch(lv, ~p"/clients?show=archived")
+      assert has_element?(lv, ~s|#clients-filter-archived[aria-current="page"]|)
+      assert has_element?(lv, "#clients-#{archived.id}")
+      refute has_element?(lv, "#clients-#{active.id}")
+
+      lv |> element("#clients-filter-active") |> render_click()
+      assert_patch(lv, ~p"/clients")
+      assert has_element?(lv, "#clients-#{active.id}")
+    end
+
+    test "with no archived clients, the Archived view says so", %{conn: conn, scope: scope} do
+      client_fixture(scope)
+      {:ok, lv, _html} = live(conn, ~p"/clients?show=archived")
+
+      assert has_element?(lv, "#clients-archived-empty")
+      refute has_element?(lv, "#clients-empty")
+    end
+
+    test "another company's archived clients are not listed", %{conn: conn} do
+      other = Scope.for_user(user_fixture())
+      {:ok, foreign} = Clients.archive_client(other, client_fixture(other))
+
+      {:ok, lv, _html} = live(conn, ~p"/clients?show=archived")
+      refute has_element?(lv, "#clients-#{foreign.id}")
+      assert has_element?(lv, "#clients-archived-empty")
     end
 
     test "New client opens the form", %{conn: conn} do

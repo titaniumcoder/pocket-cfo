@@ -179,5 +179,14 @@ defmodule PocketCfoV2Web.UserLive.SettingsTest do
 
       assert [_] = Accounts.list_user_identities(Scope.for_user(user))
     end
+
+    test "an unknown or malformed id is not found", %{user: user} do
+      scope = Scope.for_user(user)
+
+      assert {:error, :not_found} = Accounts.delete_user_identity(scope, Ecto.UUID.generate())
+      assert {:error, :not_found} = Accounts.delete_user_identity(scope, "1")
+      assert {:error, :not_found} = Accounts.delete_user_identity(scope, "not-a-uuid")
+      assert [_] = Accounts.list_user_identities(scope)
+    end
   end
 end

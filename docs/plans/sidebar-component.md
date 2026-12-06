@@ -1,6 +1,6 @@
 # Sidebar component
 
-- **Status**: approved, waiting for the squash-merge
+- **Status**: done (squash-merged as 109315b)
 - **Part**: `docs/plans/clients.md` (card 14)
 - **Card**: crd_01M9438N4XGYPDTSYV3BEG3C5F
 - **Pull request**: titaniumcoder/pocket-cfo#74

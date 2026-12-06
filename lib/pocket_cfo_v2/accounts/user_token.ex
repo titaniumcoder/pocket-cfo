@@ -15,6 +15,9 @@ defmodule PocketCfoV2.Accounts.UserToken do
   @link_identity_validity_in_minutes 30
   @session_validity_in_days 14
 
+  @primary_key {:id, :binary_id, autogenerate: true}
+  @foreign_key_type :binary_id
+
   schema "users_tokens" do
     field :token, :binary
     field :context, :string

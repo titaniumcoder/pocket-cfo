@@ -8,6 +8,9 @@ defmodule PocketCfoV2.Accounts.UserIdentity do
   use Ecto.Schema
   import Ecto.Changeset
 
+  @primary_key {:id, :binary_id, autogenerate: true}
+  @foreign_key_type :binary_id
+
   schema "user_identities" do
     field :provider, :string
     field :provider_uid, :string

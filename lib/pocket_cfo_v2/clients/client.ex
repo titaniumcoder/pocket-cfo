@@ -27,7 +27,7 @@ defmodule PocketCfoV2.Clients.Client do
   @optional [:address_line2, :billing_email, :tax_id, :vat_id, :print_second_language]
 
   @primary_key {:id, :binary_id, autogenerate: true}
-  @foreign_key_type :id
+  @foreign_key_type :binary_id
 
   schema "clients" do
     # Not cast: `Clients.create_client/2` sets it to the company's highest number + 1.

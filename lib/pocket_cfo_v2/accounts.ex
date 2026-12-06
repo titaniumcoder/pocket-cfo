@@ -302,10 +302,10 @@ defmodule PocketCfoV2.Accounts do
   so the user can never lock themselves out this way.
 
   Returns `{:ok, identity}` or `{:error, :not_found}` (also for another
-  user's identity).
+  user's identity, an unknown id or one that is not a UUID).
   """
   def delete_user_identity(%Scope{user: %User{id: user_id}}, identity_id) do
-    with {id, ""} <- Integer.parse(to_string(identity_id)),
+    with {:ok, id} <- Ecto.UUID.cast(identity_id),
          %UserIdentity{} = identity <- Repo.get_by(UserIdentity, id: id, user_id: user_id) do
       Repo.delete(identity)
     else

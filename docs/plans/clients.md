@@ -53,6 +53,7 @@ graph TD
   RV["12 · Revoke portal access"]
   CC["13 · Card component"]
   SC["14 · Sidebar component"]
+  UU["15 · UUID ids everywhere"]
   T["Tax regime per client (blocked)"]
   R3["Tax regimes and note templates (REF-3), not in this part"]
   M["Client invoice mail (much later)"]
@@ -63,6 +64,7 @@ graph TD
   F --> DB
   F --> PI
   L --> PI
+  UU --> PI
   PI --> ML
   ML --> PP
   PP --> LA
@@ -86,7 +88,7 @@ graph TD
 | 3 | Archive and delete | backlog | 2 | archive, restore, delete; archived ones behind a filter; any client can be deleted until real invoices exist |
 | 4 | Client detail page | done (#72) | 2 | opened from the list: the record and the empty "Invoices" card; needs only the list, so QA can test it alone |
 | 5 | Clients dashboard panel | backlog | 1 | client count, recently changed clients, New client, the empty "Invoices" card |
-| 6 | Portal invitation | backlog | 1, 2 | portal off by default; from the client form and the client list the owner sends an invitation (mail with a magic link), which turns it on; inviting again turns it back on |
+| 6 | Portal invitation | backlog | 1, 2, 15 | portal off by default; from the client form and the client list the owner sends an invitation (mail with a magic link), which turns it on; inviting again turns it back on |
 | 7 | Client login by magic link | backlog | 6 | an invited client asks for a new magic link with their contact email; it opens a client-only session for that client's portal; not invited or revoked: no link |
 | 8 | Client portal page | backlog | 7 | the client's own page at one company: the details the owner keeps about them, read only, and the empty "Invoices" card |
 | 9 | Link own account in portal | backlog | 8 | from the portal the client links their own account, confirmed by mailed link, never automatic |
@@ -94,7 +96,8 @@ graph TD
 | 11 | Unlink own account | backlog | 9 | the client unlinks their account from a company's portal; access through it ends at once |
 | 12 | Revoke portal access | backlog | 6 | from the client form and the client list the owner turns a portal off; sessions and linked accounts lose access at once; back on only by inviting again |
 | 13 | Card component | done (#73) | — | one `<.card>` for every titled card, optionally collapsible; the client page, client form and settings use it |
-| 14 | Sidebar component | approved (#74) | — | one sidebar opened from a trigger (focus in, Escape, backdrop and close button close it); the client Details sidebar uses it |
+| 14 | Sidebar component | done (#74) | — | one sidebar opened from a trigger (focus in, Escape, backdrop and close button close it); the client Details sidebar uses it |
+| 15 | UUID ids everywhere | approved (#75) | — | users, login tokens, connected logins and clients get random UUID ids through one shared schema module; new tables follow by default; must land before Portal invitation |
 | — | Tax regime per client | blocked | 4, REF-3 | v1 §6 resolver shown on the client page |
 | — | Client invoice mail | much later | 4 | per-client subject, body, Cc |
 
@@ -167,3 +170,7 @@ One line per change, newest last.
 - 2026-12-06 · card 14 · Sidebar component started
 - 2026-12-06 · card 14 · Sidebar component in review
 - 2026-12-06 · card 14 · approved; waiting for the squash-merge of #74
+- 2026-12-06 · card 14 · squash-merged as 109315b
+- 2026-12-06 · card 15 · UUID ids everywhere added (owner's card) and started; Portal invitation needs it
+- 2026-12-06 · card 15 · UUID ids everywhere in review
+- 2026-12-06 · card 15 · approved; production database emptied; waiting for the squash-merge of #75

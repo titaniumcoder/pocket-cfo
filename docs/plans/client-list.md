@@ -1,6 +1,6 @@
 # Client list
 
-- **Status**: in progress
+- **Status**: in review
 - **Part**: `docs/plans/clients.md` (card 2)
 - **Card**: crd_01M936753K447TZXQFJJTGZCNC
 - **Pull request**: titaniumcoder/pocket-cfo#77
@@ -44,7 +44,7 @@ Review feedback (owner, 2026-12-06):
 - [x] 5. Ordered by name instead of number; the country's flag next to the city; the
   review server runs on this branch. A client without an address is a separate
   backlog card (card 16).
-- [ ] 6. Back to review.
+- [x] 6. Back to review.
 
 ## Done when
 
@@ -74,3 +74,4 @@ One line per commit, newest last.
 - 2026-12-06 · subtask 3 · `/clients` lists the clients in a table (number, name, city, contact email) from a stream; the name links to the client page and the row opens it; empty state with New client; 4 new LiveView tests (order, link, tenancy, empty state)
 - 2026-12-06 · subtask 4 · pull request titaniumcoder/pocket-cfo#77 and guided review
 - 2026-12-06 · subtask 5 · ordered by name ignoring case, then number; `Countries.flag/1` and the flag next to the city (tooltip and screen-reader name); card 16 Client without address added to the backlog; dev server running on this branch
+- 2026-12-06 · subtask 6 · back to review

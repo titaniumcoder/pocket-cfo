@@ -1,7 +1,7 @@
 # Phone trial
 
 - **Status**: planned, not started; waits for the owner's go
-- **Part**: `docs/plans/v2.md`, card 1
+- **Card**: TIT-4 in Linear
 - **Needs**: nothing
 
 ## Goal

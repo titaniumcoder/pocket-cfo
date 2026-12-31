@@ -13,8 +13,9 @@ in `docs/plans/v2.md`, the design in `DESIGN.md`.
 6. The owner decides when it is merged. One pull request per card, squash-merged into one
    commit on `v2`.
 
-GitHub accepts changes to `v2` only through a pull request. Every merge into `v2` is deployed
-to https://pocket-cfo.titaniumcoder.com.
+GitHub accepts changes to `v2` only through a pull request whose checks are green: formatting
+(`gofmt`), linting (`golangci-lint`) and all tests. Every merge into `v2` runs them again and
+is then deployed to https://pocket-cfo.titaniumcoder.com.
 
 Nothing is added that the plan does not name. If the work shows that something is missing,
 the agent asks.

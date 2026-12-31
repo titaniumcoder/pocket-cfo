@@ -42,7 +42,9 @@ span { display: block; width: 40px; height: 4px; margin: 0 auto 20px; border-rad
 
 func home(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	io.WriteString(w, page)
+	if _, err := io.WriteString(w, page); err != nil {
+		log.Printf("write page: %v", err)
+	}
 }
 
 func main() {

@@ -1,7 +1,8 @@
 # Working rules for Pocket CFO v2
 
 v2 is a durable application. The owner is involved in every step. The plan as a whole is
-in `docs/plans/v2.md`, the design in `DESIGN.md`.
+in `docs/plans/v2.md`, the design in `DESIGN.md`. The cards and their status are in Linear,
+project [Pocket CFO](https://linear.app/titaniumcoder/project/pocket-cfo-f978c5824df3).
 
 ## How a card is built
 
@@ -40,7 +41,7 @@ the agent asks.
   > **Expected:** 5 January shows 1 h for Acme.
   > **Must not happen:** The entries themselves change.
 
-- Exception: the phone trial (card 1) has a checklist for the owner instead of tests.
+- Exception: the phone trial (TIT-4) has a checklist for the owner instead of tests.
 - Tests go through the app the way a user does, against a real Postgres
   database. Only outside services (WorkOS, AI, mail) are replaced.
 - A failing test is never changed to make it pass. Either the code is wrong,

@@ -39,7 +39,7 @@ text.
 - **Code**: on the branch `phone-trial`, never merged. Only this plan with its results goes
   to `v2`.
 - **Address**: https://pocket-cfo.titaniumcoder.com, on the existing Fly app
-  `pocket-cfo-v2` (owner). The trial replaces the "Will come soon" page, and the real app
+  `pocket-cfo-v2` (owner). The trial replaces the login page, and the real app
   replaces the trial later. The Elixir database was emptied on 2026-12-31 (owner).
 - One server stays running, so the first start of the day does not wait.
 - The trial's stored page must give way to the real app by itself. This is built in from
@@ -47,10 +47,7 @@ text.
 
 ## Needed from the owner
 
-- The OK to change the WorkOS sandbox: email code on, password off, public sign-up off,
-  Google, Microsoft and Apple off, the trial's address allowed, the owner added as user.
-- Three secrets set on Fly from a separate terminal: the WorkOS API key, the WorkOS client
-  id and a random session secret.
+- Nothing for the login: WorkOS and its keys on Fly are set up since 2027-01-01.
 
 ## Checklist
 

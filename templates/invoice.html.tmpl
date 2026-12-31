@@ -178,7 +178,8 @@ if (window.Paged) {
     margin-top: 18px; margin-left: auto; width: 340px;
     border: 1px solid var(--border); border-radius: 8px; padding: 16px 20px;
   }
-  .summary .row { display: flex; justify-content: space-between; padding: 4px 0; }
+  .summary .row { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; }
+  .summary .row > :last-child { white-space: nowrap; }
   .summary .row.discount { color: var(--muted); }
   .summary .row.total {
     font-weight: 700; font-size: 14px;
@@ -314,7 +315,7 @@ if (window.Paged) {
     <div class="row"><span>{{.Labels.Subtotal}}</span><span>{{money .Totals.Subtotal}}</span></div>
     {{range .Totals.Discounts}}
     {{$b := bilingual .Label $.Invoice.Language}}
-    <div class="row discount"><span>{{$b.Primary}}{{with $b.Secondary}} / {{.}}{{end}}{{with percent .Percent}} ({{.}} %){{end}}</span><span>&minus;{{money .Amount}}</span></div>
+    <div class="row discount"><div><div>{{$b.Primary}}{{with percent .Percent}} ({{.}} %){{end}}</div>{{with $b.Secondary}}<div class="desc-bg">{{.}}</div>{{end}}</div><span>&minus;{{money .Amount}}</span></div>
     {{end}}
     {{if .Totals.Discounts}}<div class="row"><span>{{.Labels.Net}}</span><span>{{money .Totals.Net}}</span></div>{{end}}
     {{range .Totals.VATGroups}}{{if ne .Rate 0}}

@@ -8,6 +8,10 @@ Before 1.0.0 a minor bump was used for breaking changes as well; those are marke
 
 ## [Unreleased]
 
+### Fixed
+
+- On an invoice with a discount, the amount and its currency sign stay on one line, and the Bulgarian label sits on its own line below the original.
+
 ## [7.3.0] - 2026-12-04
 
 ### Added

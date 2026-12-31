@@ -1,6 +1,6 @@
 # Clients · the first part of v2
 
-- **Status**: in progress
+- **Status**: stopped on 2026-12-31; replaced by `docs/plans/v2.md` on the new `v2` branch (v2 is rewritten in Go)
 - **Initiative**: "v2 Clients" on the Board
 - **Asked in**: Inbox thread "v2 clients backlog"
 
@@ -207,3 +207,4 @@ One line per change, newest last.
 - 2026-12-06 · card 6 · Portal invitation started, before card 7 (owner)
 - 2026-12-06 · cards 6, 7 · the client session moves from card 7 to card 6 (owner)
 - 2026-12-06 · card 7 · dropped: clients ask the owner for a new link (owner, review of #81)
+- 2026-12-31 · plan · stopped: v2 is rewritten in Go; the open cards are planned anew in `docs/plans/v2.md` on the new `v2` branch (owner)

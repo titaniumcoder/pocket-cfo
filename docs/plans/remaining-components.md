@@ -305,3 +305,5 @@ neither the top bar nor anything I can use", which no longer fits floating messa
   with the text at 200 %. The space at the sides of a field no longer grows with the text there
 - 2027-01-01 · merge · the fix approved by the owner; merged and live (#95)
 - 2027-01-01 · closed with TIT-5
+- 2027-01-02 · TIT-48 · the tests now check all of four cases: signs, tables on the phone, closing on the
+  phone, and the Tab key

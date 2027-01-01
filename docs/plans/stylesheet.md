@@ -126,12 +126,6 @@ Confirmed by the owner on 2027-01-01. No second company, because there is no rea
 
 Added by the owner in the review on 2027-01-01:
 
-> **Title:** Without login, the component page does not open
-> **Situation:** I am not logged in.
-> **Action:** I open the component page.
-> **Expected:** I see the login page instead.
-> **Must not happen:** Anything of the component page is shown.
-
 > **Title:** The component page shows light and dark, whatever the system setting is
 > **Situation:** I am logged in. My system is set to light, or to dark.
 > **Action:** I open the component page.
@@ -184,3 +178,5 @@ review.
 - 2027-01-01 · review · the owner's remark: text without a card now lines up with the text inside the
   cards; the rule is in `DESIGN.md`
 - 2027-01-01 · merge · approved by the owner, merged and deployed (#86)
+- 2027-01-02 · TIT-48 · the owner removed "Without login, the component page does not open", because
+  "Every address needs a login, unless it is public" covers it

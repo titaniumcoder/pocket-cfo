@@ -248,6 +248,14 @@ func TestMessages(t *testing.T) {
 		expect("on a phone", atTheBottom)
 		testkit.Value[bool](b, `scrollTo(0, 1500), true`)
 		expect("further down on a phone", atTheBottom)
+		testkit.Value[bool](b, `scrollTo(0, 0), true`)
+		for _, kind := range []string{"warning", "success", "failure"} {
+			b.Do(chromedp.Click(chromedp.CSS(".messages ." + kind + " button")))
+			if with := title(); with != without {
+				t.Errorf("on a phone, after closing the %s the page starts at %v, before at %v", kind, with, without)
+			}
+		}
+		expectShown(t, b, "after closing each on a phone", "")
 
 		b.Do(
 			chromedp.EmulateViewport(testkit.PhoneWidth, 640),
@@ -350,17 +358,43 @@ func TestMessages(t *testing.T) {
 		b.LogIn()
 		b.Visit(realMessages)
 		const target = `document.querySelector(".mode.light .field input")`
+		const shown = `(() => { const e = document.activeElement, r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) })()`
+		tabUntil := func(reached string) {
+			t.Helper()
+			for range 100 {
+				if testkit.Value[bool](b, reached) {
+					return
+				}
+				b.Do(chromedp.KeyEvent(kb.Tab))
+			}
+			t.Fatalf("the Tab key does not lead to %s", reached)
+		}
+		// One before the field, so that the next Tab leads into it.
+		tabUntil(`(() => {
+			const all = [...document.querySelectorAll("a[href], button:enabled, input:enabled")];
+			return all[all.indexOf(document.activeElement) + 1] === ` + target + `;
+		})()`)
 		// The field lies behind the warning.
 		testkit.Value[bool](b, `scrollTo(0, `+target+`.getBoundingClientRect().top + scrollY - document.querySelector(".messages .warning").getBoundingClientRect().top - 10), true`)
 		if testkit.Value[bool](b, `(() => { const e = `+target+`, r = e.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === e })()`) {
 			t.Fatal("no message is over the field, so nothing is proven")
 		}
-		testkit.Value[bool](b, target+`.focus(), true`)
-		if !testkit.Value[bool](b, `(() => { const e = `+target+`, r = e.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === e })()`) {
+		b.Do(chromedp.KeyEvent(kb.Tab))
+		if !testkit.Value[bool](b, `document.activeElement === `+target) {
+			t.Fatal("the Tab key does not lead into the field")
+		}
+		if !testkit.Value[bool](b, shown) {
 			t.Error("the field I am in is hidden under a message")
 		}
+
+		b.Visit(realMessages)
+		tabUntil(`document.activeElement === document.querySelector("main a")`)
+		testkit.Value[bool](b, `scrollTo(0, 1500), true`)
 		before := testkit.Value[float64](b, `scrollY`)
-		testkit.Value[bool](b, `document.querySelector(".messages .warning button").focus(), true`)
+		b.Do(chromedp.KeyEvent(kb.Tab, chromedp.KeyModifiers(chromedp.ModifierShift)))
+		if !testkit.Value[bool](b, `document.activeElement.closest(".message.failure") !== null`) {
+			t.Fatal("Shift+Tab does not lead to the last message")
+		}
 		if got := testkit.Value[float64](b, `scrollY`); got != before {
 			t.Errorf("reaching the button of a message scrolled the page from %v to %v", before, got)
 		}

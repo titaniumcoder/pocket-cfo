@@ -60,16 +60,6 @@ func TestLook(t *testing.T) {
 		both("home page", "Hello Ada")
 	})
 
-	t.Run("Without login, the component page does not open", func(t *testing.T) {
-		t.Parallel()
-		b := testkit.Open(t)
-		b.Do(chromedp.Navigate(b.URL + "/components"))
-		b.ExpectText("Log in")
-		if testkit.Value[bool](b, `document.body.innerText.includes("Components") || document.querySelector(".mode") !== null`) {
-			t.Error("the component page is shown without login")
-		}
-	})
-
 	t.Run("The component page shows light and dark, whatever the system setting is", func(t *testing.T) {
 		t.Parallel()
 		b := testkit.Open(t)

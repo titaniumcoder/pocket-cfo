@@ -1,6 +1,6 @@
 # HTTPS only
 
-- **Status**: built, waiting for the owner's review
+- **Status**: done, live since 2027-01-01 (#92)
 - **Card**: TIT-33 in Linear, part of TIT-5
 - **Needs**: nothing. TIT-34 adds the other security headers in the same place.
 
@@ -75,13 +75,17 @@ tested here.
 ## Subtasks
 
 - [x] 1. The header, with the proposed tests
-- [ ] 2. Owner's review of this plan, the test spec and the code
+- [x] 2. Owner's review of this plan, the test spec and the code
 
 ## Open questions
 
-- Is one year right, or two?
+None. The owner chose one year on 2027-01-01.
 
 ## Progress log
 
 - 2027-01-01 · plan and build · written and built together, as the owner asked for the whole of
   TIT-5. Each test fails when a fault is built in on purpose
+- 2027-01-01 · review · approved by the owner. At the owner's wish the settings of Fly were compared
+  with its documentation: `force_https` is still the documented way, and the live app sends every HTTP
+  address that was tried on to HTTPS
+- 2027-01-01 · live · merged (#92); the live app sends the rule

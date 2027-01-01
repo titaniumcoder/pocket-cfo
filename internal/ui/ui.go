@@ -2,7 +2,9 @@ package ui
 
 import (
 	"crypto/sha256"
+	"crypto/sha512"
 	_ "embed"
+	"encoding/base64"
 	"encoding/hex"
 	"html/template"
 	"log"
@@ -19,9 +21,15 @@ var stylesheetVersion = func() string {
 	return hex.EncodeToString(sum[:6])
 }()
 
+var stylesheetIntegrity = func() string {
+	sum := sha512.Sum384(web.Stylesheet)
+	return "sha384-" + base64.StdEncoding.EncodeToString(sum[:])
+}()
+
 var components = template.Must(template.New("").Funcs(template.FuncMap{
 	// The version is part of the address, so a browser never shows an old stylesheet.
 	"stylesheet": func() string { return "/app.css?v=" + stylesheetVersion },
+	"integrity":  func() string { return stylesheetIntegrity },
 	"kinds": func() []button {
 		return []button{{Kind: "primary", Label: "Main"}, {Kind: "secondary", Label: "Secondary"}, {Kind: "danger", Label: "Dangerous"}}
 	},

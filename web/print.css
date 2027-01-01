@@ -1,0 +1,83 @@
+/* The look on paper. Only this file may use fixed sizes. Its rules stand outside the layers of
+   app.css, so they win without repeating the selectors there. */
+@page {
+  size: A4;
+  margin: 15mm 14mm;
+}
+
+/* Wins over every way to choose dark mode, whatever selector it uses. */
+* { color-scheme: only light !important; }
+
+html {
+  /* 10 points at the usual text size. */
+  font-size: 83.333%;
+  background: #ffffff;
+}
+
+body {
+  display: block;
+  min-block-size: 0;
+}
+
+/* Chrome prints grids that break across pages on top of each other. */
+.page, .stack, .modes { display: block; }
+
+:is(.page, .stack) > * + * { margin-block-start: var(--space-4); }
+.page > * + * { margin-block-start: var(--space-7); }
+.stack.loose > * + * { margin-block-start: var(--space-6); }
+.stack.close > * + * { margin-block-start: var(--space-label); }
+
+.page, .page.narrow {
+  max-inline-size: none;
+  /* Chrome cuts off half of a line that lies on the edge, such as the frame of a field. */
+  padding: 0 1mm;
+}
+
+/* Boxes would be left open where a page ends. */
+.panel, .mode {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.plain, .modes-title { padding-inline: 0; }
+
+h1, h2, h3, caption { break-after: avoid; }
+
+.field, .message, .colours li { break-inside: avoid; }
+
+/* On the screen messages float, and would hide the text below them. */
+.messages {
+  position: static;
+  block-size: auto;
+}
+
+.message-stack {
+  max-block-size: none;
+  overflow: visible;
+  padding-inline: 1mm;
+}
+
+.message-stack > .message { box-shadow: none; }
+
+/* Browsers usually leave backgrounds out. */
+.badge { border-color: currentColor; }
+.data { border: var(--line) solid var(--outline-variant); }
+
+/* Chrome repeats the headings on each page only if they cannot break. */
+.table thead {
+  break-inside: avoid;
+  break-after: avoid;
+}
+
+.table tr { break-inside: avoid; }
+
+/* As a footer group the total would be repeated on each page. Chrome keeps it with the last row only
+   if both are in the same group, and without tbody and tfoot all rows are. */
+.table :is(tbody, tfoot) { display: contents; }
+.table tfoot tr { break-before: avoid; }
+
+.screen-only, .bar, button, .tip { display: none; }
+
+/* The dark side of the component page would repeat the light one. */
+.mode.dark { display: none; }

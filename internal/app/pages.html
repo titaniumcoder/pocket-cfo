@@ -22,7 +22,7 @@
 <div class="panel stack centred">
 <h1 class="title">Page not found</h1>
 <p class="muted">There is nothing at this address. Check it for typing errors, or go back to the start.</p>
-{{template "link" link "/" "Back to the start"}}
+<span class="screen-only">{{template "link" link "/" "Back to the start"}}</span>
 </div>
 </main>
 {{template "end"}}{{end}}
@@ -32,7 +32,7 @@
 <div class="panel stack centred">
 <h1 class="title">Form not accepted</h1>
 <p class="muted">It did not come from Pocket CFO itself, so nothing was done.</p>
-{{template "link" link "/" "Back to the start"}}
+<span class="screen-only">{{template "link" link "/" "Back to the start"}}</span>
 </div>
 </main>
 {{template "end"}}{{end}}

@@ -302,3 +302,4 @@ neither the top bar nor anything I can use", which no longer fits floating messa
 - 2027-01-01 · review · floating messages approved by the owner, with the three new cases
 - 2027-01-01 · fix · GitHub's wider font showed that an email address did not fit its field on a phone
   with the text at 200 %. The space at the sides of a field no longer grows with the text there
+- 2027-01-01 · merge · the fix approved by the owner; merged and live (#95)

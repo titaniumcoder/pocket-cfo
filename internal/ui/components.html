@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>{{.}}</title>
-<link rel="stylesheet" href="{{stylesheet}}" integrity="{{integrity}}" crossorigin="anonymous">
-<script src="{{script}}" integrity="{{scriptIntegrity}}" crossorigin="anonymous" defer></script>
+{{with stylesheet}}<link rel="stylesheet" href="{{.Address}}" integrity="{{.Integrity}}" crossorigin="anonymous">{{end}}
+{{with printStylesheet}}<link rel="stylesheet" href="{{.Address}}" media="print" integrity="{{.Integrity}}" crossorigin="anonymous">{{end}}
+{{with script}}<script src="{{.Address}}" integrity="{{.Integrity}}" crossorigin="anonymous" defer></script>{{end}}
 </head>
 <body>
 {{end}}

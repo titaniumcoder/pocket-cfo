@@ -4,14 +4,14 @@
 <main class="page">
 <div class="modes-title stack">
 <h1 class="title">Components</h1>
-<p class="muted">Everything Pocket CFO is made of, in light and in dark mode. {{template "link" link "/" "Back to the start"}}</p>
+<p class="muted">Everything Pocket CFO is made of<span class="screen-only">, in light and in dark mode</span>. <span class="screen-only">{{template "link" link "/" "Back to the start"}}</span></p>
 </div>
 <div class="modes">
 {{range .Modes}}
 <section class="mode stack {{.Class}}" aria-labelledby="{{.Class}}">
 <h2 class="plain panel-title" id="{{.Class}}">{{.Name}}</h2>
 
-<h3 class="plain section-label">Top bar</h3>
+<h3 class="plain section-label screen-only">Top bar</h3>
 {{template "bar" barExample "AD"}}
 
 <div class="panel stack">
@@ -27,7 +27,7 @@
 {{template "error" "Something did not work. Please try again."}}
 </div>
 
-<div class="panel stack">
+<div class="panel stack screen-only">
 <h3 class="section-label">Buttons</h3>
 {{range kinds}}
 <div class="row">
@@ -69,7 +69,7 @@
 
 <div class="panel stack">
 <h3 class="section-label">Messages</h3>
-<p class="muted">These stay in the page. {{template "link" link "/components?messages" "Show real messages"}}: they float over the page, and the success disappears.</p>
+<p class="muted screen-only">These stay in the page. {{template "link" link "/components?messages" "Show real messages"}}: they float over the page, and the success disappears.</p>
 {{template "message" message "success" "Saved."}}
 {{template "message" message "warning" "Your access token expires in three days."}}
 {{template "message" message "failure" "Not saved. Please try again."}}

@@ -236,6 +236,14 @@ is shown by colour alone.
 - Mobile-first breakpoints at 37.5rem and 56.25rem. Tables collapse into stacked
   rows below 37.5rem; touch targets at least 2.5rem tall.
 
+### Paper
+- Printing has its own stylesheet, the only one with fixed sizes. A4 with 15mm margins, text about
+  10 points.
+- Always light on white. Nothing depends on a background colour.
+- No bar, buttons or other controls, and no boxes around panels. Link addresses are not printed.
+- A table repeats its headings on each page and keeps rows whole. The total stays with the last row,
+  a heading with what follows it.
+
 ## 6. Design System Notes for Stitch Generation
 
 ### Language to Use

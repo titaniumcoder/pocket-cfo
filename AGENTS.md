@@ -67,7 +67,10 @@ the agent asks.
 
 ## Structure
 
-- One folder per business area, such as hours, clients and invoices. Not by technical layer.
+- Programs are in `cmd/`, the code of the app in `internal/`, and files that all areas share, such as
+  the stylesheet and icons, in `web/`.
+- One folder per business area in `internal/`, such as hours, clients and invoices. Not by technical
+  layer.
 - An area holds everything it needs: rules, database access, pages and tests.
   It uses another area only through what that area offers, never through its tables.
 

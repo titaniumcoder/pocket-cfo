@@ -1,70 +1,27 @@
-package main
+package ui
 
 import (
-	"crypto/sha256"
 	_ "embed"
-	"encoding/hex"
 	"fmt"
-	"html/template"
-	"log"
 	"math"
 	"net/http"
 	"regexp"
 	"strconv"
+
+	"github.com/titaniumcoder/pocket-cfo/web"
 )
 
-//go:embed app.css
-var stylesheet []byte
+//go:embed component-page.html
+var componentPageText string
 
-//go:embed templates.html
-var templateText string
+var componentPage = NewPages(componentPageText)
 
-var stylesheetVersion = func() string {
-	sum := sha256.Sum256(stylesheet)
-	return hex.EncodeToString(sum[:6])
-}()
-
-var templates = template.Must(template.New("").Funcs(template.FuncMap{
-	// The version is part of the address, so a browser never shows an old stylesheet.
-	"stylesheet": func() string { return "/app.css?v=" + stylesheetVersion },
-	"kinds": func() []button {
-		return []button{{Kind: "primary", Label: "Main"}, {Kind: "secondary", Label: "Secondary"}, {Kind: "danger", Label: "Dangerous"}}
-	},
-	"button":     func(kind, label string) button { return button{Kind: kind, Label: label} },
-	"buttonIn":   func(state, kind, label string) button { return button{Kind: kind, Label: label, State: state} },
-	"buttonOff":  func(kind, label string) button { return button{Kind: kind, Label: label, Off: true} },
-	"link":       func(to, label string) link { return link{To: to, Label: label} },
-	"bar":        func(initials string) bar { return bar{Initials: initials} },
-	"barExample": func(initials string) bar { return bar{Initials: initials, Example: true} },
-	"linkIn":     func(state, label string) link { return link{To: "#", Label: label, State: state} },
-}).Parse(templateText))
-
-// State shows a button or link as hover, pressed or focus. Only the component page sets it.
-type button struct {
-	Kind, Label, State string
-	Off                bool
-}
-
-type link struct {
-	To, Label, State string
-}
-
-// Example is a bar that only shows how it looks: its button does not log out.
-type bar struct {
-	Initials string
-	Example  bool
-}
-
-func serveStylesheet(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "text/css; charset=utf-8")
-	if r.URL.Query().Get("v") == stylesheetVersion {
-		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-	} else {
-		w.Header().Set("Cache-Control", "no-cache")
-	}
-	if _, err := w.Write(stylesheet); err != nil {
-		log.Printf("write stylesheet: %v", err)
-	}
+// ShowComponents shows the page with every component. The initials are for the top bar.
+func ShowComponents(w http.ResponseWriter, initials string) {
+	componentPage.Show(w, http.StatusOK, "components", struct {
+		Initials string
+		Modes    []mode
+	}{initials, modes})
 }
 
 type mode struct {
@@ -106,7 +63,7 @@ var palette = []struct {
 // modes reads the colours from the stylesheet, so the component page cannot differ from it.
 var modes = func() []mode {
 	light, dark := map[string]string{}, map[string]string{}
-	for _, m := range regexp.MustCompile(`--([\w-]+): light-dark\((#\w{6}), (#\w{6})\);`).FindAllStringSubmatch(string(stylesheet), -1) {
+	for _, m := range regexp.MustCompile(`--([\w-]+): light-dark\((#\w{6}), (#\w{6})\);`).FindAllStringSubmatch(string(web.Stylesheet), -1) {
 		light[m[1]], dark[m[1]] = m[2], m[3]
 	}
 	describe := func(values map[string]string) []colour {
@@ -147,11 +104,4 @@ func luminance(hex string) float64 {
 		return math.Pow((v+0.055)/1.055, 2.4)
 	}
 	return 0.2126*part(16) + 0.7152*part(8) + 0.0722*part(0)
-}
-
-func (a *app) components(w http.ResponseWriter, r *http.Request) {
-	show(w, http.StatusOK, "components", struct {
-		Session *session
-		Modes   []mode
-	}{sessionOf(r), modes})
 }

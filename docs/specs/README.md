@@ -11,8 +11,8 @@ same title.
 | [Components](components.md) | readable, accessible, sizes, form fields, tables, status badges, messages |
 | [Printing](printing.md) | what is on paper, page size and page breaks |
 
-How a case is written is in [AGENTS.md](../../AGENTS.md), "Tests". `go run ./cmd/checkspecs` checks the format
-and compares the titles with the tests. It also runs on every pull request.
+How a case is written is in [AGENTS.md](../../AGENTS.md), "Tests". The skill `/check-specs` compares the cases with
+the tests and sends a report.
 
 ## Known gaps
 

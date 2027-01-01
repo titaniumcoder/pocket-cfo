@@ -100,3 +100,6 @@ app. The 76 remaining cases are the spec. No second company, because there is no
 - 2027-01-01 · report · the owner removed the duplicate case; the gaps in the tests are fixed separately
 - 2027-01-02 · plan · approved by the owner, and built
 - 2027-01-02 · review · the owner confirmed the rules and the 12 wordings
+- 2027-01-02 · done · merged and live (#100)
+- 2027-01-02 · the owner removed the program `cmd/checkspecs`, as it is more code and one more step on each pull
+  request. The skill `/check-specs` compares the titles and the format instead

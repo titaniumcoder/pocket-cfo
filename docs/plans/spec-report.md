@@ -89,3 +89,5 @@ hand before the merge, in a throwaway copy:
 - 2027-01-02 · trial · a fresh agent followed the skill in a copy with one hidden gap and one hidden contradiction,
   and found both. It also proved many gaps with unlikely mistakes, so the skill now asks for realistic mistakes and
   separates gaps worth fixing from small ones. The changed text has not been run again
+- 2027-01-02 · done · merged and live (#101)
+- 2027-01-02 · `cmd/checkspecs` is removed, so the skill also compares the titles and the format

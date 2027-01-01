@@ -56,55 +56,9 @@ Confirmed by the owner. There is no such form yet, so this is the rule for later
 
 ## Test spec
 
-Confirmed by the owner on 2027-01-01. No second company, because there is no real data yet. As in the other tests, WorkOS is replaced; the real one is in the checklist below.
-
-> **Title:** After logging in I am on the page I wanted
-> **Situation:** I am not logged in.
-> **Action:** I open the component page with `?from=mail` at the end, click "Log in" and log in.
-> **Expected:** I first see the login page, then the component page, still with `?from=mail`.
-
-> **Title:** When my login has expired, I log in and go on
-> **Situation:** I logged in more than 24 hours ago.
-> **Action:** I open the component page and log in again.
-> **Expected:** I first see the login page, then the component page.
-
-> **Title:** The way back never leads to another site
-> **Situation:** Somebody prepares a login that should lead to example.com afterwards, written in
-> different ways, such as `https://example.com`, `//example.com` and `/\example.com`.
-> **Action:** I log in with it.
-> **Expected:** I am on the home page of Pocket CFO.
-> **Must not happen:** I am on another site.
-
-> **Title:** Every address needs a login, unless it is public
-> **Situation:** I am not logged in.
-> **Action:** I open the component page, and an address that does not exist.
-> **Expected:** Each shows the login page. The start page and the stylesheet open without a login.
-
-> **Title:** When the login fails, I can try again and still get to my page
-> **Situation:** I opened the component page and clicked "Log in", but WorkOS refuses the login.
-> **Action:** I come back, see "The login did not work. Please try again." and log in again.
-> **Expected:** I am on the component page.
-> **Must not happen:** I am logged in after the refused attempt.
-
-> **Title:** A login that was not started in this browser is refused
-> **Situation:** I am not logged in, and I did not click "Log in".
-> **Action:** I open a link that ends a login, such as one that somebody sent me.
-> **Expected:** I see the login page with "This login has expired. Please log in again."
-> **Must not happen:** I am logged in.
-
-> **Title:** A form sent without a login does nothing
-> **Situation:** I am not logged in.
-> **Action:** A form is sent to a page that needs a login.
-> **Expected:** I see the login page. After logging in, I am on the home page.
-> **Must not happen:** The form is carried out, now or after the login.
-
-One more, chosen by the owner on 2027-01-01 after the review:
-
-> **Title:** After opening /login or /logout directly, I log in and am on the start page
-> **Situation:** I am not logged in.
-> **Action:** I open `/login`, or `/logout`, as if it were a page, and log in.
-> **Expected:** I first see the login page, then the start page.
-> **Must not happen:** "Not found" is shown.
+The cases are in the [auth spec](../specs/auth.md). The eight cases of this card were
+confirmed by the owner on 2027-01-01. No second company, because there is no real data yet. As in the
+other tests, WorkOS is replaced; the real one is in the checklist below.
 
 ## Checklist with the real WorkOS
 

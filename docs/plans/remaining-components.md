@@ -149,119 +149,12 @@ Each one is open to change by the owner.
 
 ## Test spec
 
-Proposed by the agent. The owner approved the first 14 cases in the review on 2027-01-01. No second
+The cases are in the [components spec](../specs/components.md).
+Proposed by the agent. The owner approved them in the review on 2027-01-01. No second
 company, because there is no real data yet.
 
 The cases of TIT-29 also cover the new components: readable, accessible, keyboard, large text and no
 fixed distances.
-
-> **Title:** A screen reader says what a field is for and what is wrong with it
-> **Situation:** I am logged in and use a screen reader. A field has a help text and an error.
-> **Action:** I go to the field.
-> **Expected:** I hear its label, the help text, the error and that the value is wrong. I see the
-> error with a sign below the field.
-> **Must not happen:** A field without an error is announced as wrong.
-
-> **Title:** A click on a label puts the cursor into its field
-> **Situation:** I am logged in and on the component page.
-> **Action:** I click the label of a field.
-> **Expected:** I can type into that field.
-> **Must not happen:** The cursor lands in the field of the other mode.
-
-> **Title:** On a desktop, amounts stand under their heading and line up on the right
-> **Situation:** I am logged in on a desktop.
-> **Action:** I look at a table with amounts.
-> **Expected:** All amounts and the heading "Amount" end at the same place.
-
-> **Title:** On a phone, each row of a table is a block that names its values
-> **Situation:** I am logged in on a phone.
-> **Action:** I look at a table of invoices.
-> **Expected:** Each invoice is a block. Every value has the name of its column beside it. I do not
-> have to scroll sideways.
-
-> **Title:** A status badge says its status in words
-> **Situation:** I am logged in. There are invoices that are draft, issued, paid and overdue.
-> **Action:** I look at the table.
-> **Expected:** I read "Draft", "Issued", "Paid" and "Overdue".
-> **Must not happen:** Only the colour tells them apart.
-
-> **Title:** A message says what kind it is, also to a screen reader
-> **Situation:** I am logged in. I see the page, or I use a screen reader.
-> **Action:** I read a message.
-> **Expected:** I see its sign and its text. A screen reader finds the kind by name: success, warning
-> or error. An error is marked as an alert.
-
-> **Title:** I close a message with its button
-> **Situation:** I am logged in. A success, a warning and an error are shown.
-> **Action:** I click the close button of each.
-> **Expected:** That message is gone, the others stay. The button is at least 2.5rem high and wide
-> and is called "Close message". A success still disappears after I closed the others.
-> **Must not happen:** A double-click closes two messages.
-
-> **Title:** After I close a message by keyboard, I go on from where it was
-> **Situation:** I use the app without a mouse.
-> **Action:** I close the middle message, then the others. Another time I hold Enter, and another
-> time I close after the success has disappeared.
-> **Expected:** I am on the button of the next message, or of the one before, and it can be seen.
-> After the last one I am at the start of the content, and Tab leads to the first link there.
-> **Must not happen:** Holding Enter closes more than one message.
-
-> **Title:** A success message disappears by itself, warnings and errors stay
-> **Situation:** A success, a warning and an error are shown.
-> **Action:** I wait 10 seconds.
-> **Expected:** After 5 seconds all are there. After 10 seconds the success is gone.
-> **Must not happen:** A warning or an error disappears.
-
-> **Title:** A message does not disappear while I am on it
-> **Situation:** A success message is shown.
-> **Action:** I keep the mouse on it, or the keyboard focus in it, longer than its time. Then I
-> leave it.
-> **Expected:** It stays while I am on it, and disappears afterwards.
-
-> **Title:** With less motion asked for, a message is just there and still goes away
-> **Situation:** My system asks for less motion.
-> **Action:** A page with messages appears.
-> **Expected:** They do not fade in. The success still disappears.
-
-> **Title:** Without JavaScript, or when the script does not arrive, a message has no button that does nothing
-> **Situation:** JavaScript is off in my browser, or the browser refuses the script.
-> **Action:** A page with messages appears.
-> **Expected:** I see the messages without a close button. The success still disappears.
-
-**Proposed by the agent, confirmed by the owner on 2027-01-01.** Replaces the approved case "A message covers
-neither the top bar nor anything I can use", which no longer fits floating messages.
-
-> **Title:** Messages float over the page and move nothing in it
-> **Situation:** I am on a desktop, or on a phone, also with the text set to 200 %.
-> **Action:** A page with messages appears. I scroll, and I close them.
-> **Expected:** On the desktop the messages are at the top right, below the top bar. On the phone
-> they are at the bottom, as wide as the screen. One lies below the other, and they stay on the screen
-> when I scroll. The top bar and every message can be used. On the desktop I can click the page beside
-> a message. A tooltip of the top bar lies above the messages.
-> **Must not happen:** Something in the page moves when a message comes or goes.
-
-> **Title:** A field with an error has a red border, also when reached by keyboard
-> **Situation:** A field has an error, in light or dark mode.
-> **Action:** I look at it, then go into it.
-> **Expected:** Its border is red. With the keyboard ring around it, I still see the red border.
-> **Must not happen:** A field without an error has a red border.
-
-**Two more, proposed by the agent, confirmed by the owner on 2027-01-01.**
-
-> **Title:** A success that has disappeared leaves no gap, and nothing moves while I am on a message
-> **Situation:** A success, a warning and an error are shown.
-> **Action:** I keep the mouse or the keyboard on the warning until the success has disappeared.
-> Then I leave. Another time, on a phone, the success is below the warning.
-> **Expected:** The warning stays where it is. After I left, it moves up to where the success was, on
-> the phone down.
-> **Must not happen:** A message moves under my mouse or my keyboard.
-
-> **Title:** What I reach by keyboard further down is not hidden under a message
-> **Situation:** I have scrolled down, and a field lies behind a message.
-> **Action:** I go to the field by keyboard. Another time I go back through the messages with
-> Shift+Tab, and I type into a field that I clicked near a message, on a desktop and on a phone.
-> **Expected:** I can see the field, and the button of each message I am on.
-> **Must not happen:** Going to the button of a message scrolls the page. Typing makes it jump.
 
 ## Subtasks
 

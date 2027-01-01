@@ -47,50 +47,9 @@ without a way back.
 
 ## Test spec
 
-Confirmed by the owner on 2027-01-01. No second company, because there is no real data yet.
-
-> **Title:** An address that does not exist shows our own page
-> **Situation:** I am logged in as Ada Dunn.
-> **Action:** I open `/does/not/exist`.
-> **Expected:** I see "Page not found" and the top bar with my initials "AD". The browser is told
-> "not found" (404).
-
-> **Title:** From the not found page I get back to the start
-> **Situation:** I am logged in and on the not found page.
-> **Action:** I click "Back to the start".
-> **Expected:** I am on the home page.
-
-> **Title:** Without a login, an address that does not exist shows the login page first
-> **Situation:** I am not logged in.
-> **Action:** I open `/does/not/exist` and log in.
-> **Expected:** I first see the login page, then "Page not found".
-> **Must not happen:** I can tell before the login that the address does not exist.
-
-> **Title:** The not found page is readable, accessible and usable by keyboard
-> **Situation:** I am logged in, on a desktop or a phone, in light or dark mode.
-> **Action:** I open `/does/not/exist`.
-> **Expected:** It passes the same checks for contrast, accessibility and keyboard as the other
-> pages, and nothing is cut off with large text.
-
-Two more, chosen by the owner on 2027-01-01 after the review:
-
-> **Title:** The not found page fits on the screen without scrolling
-> **Situation:** I am logged in, on a desktop or a phone.
-> **Action:** I open `/does/not/exist`.
-> **Expected:** I see the whole page at once, without scrolling.
-
-> **Title:** A form sent to an address that does not accept one shows the not found page
-> **Situation:** I am logged in.
-> **Action:** A form is sent to the component page, which accepts none.
-> **Expected:** I see "Page not found" with the top bar.
-
-One more, chosen by the owner on 2027-01-01 before the merge:
-
-> **Title:** When I am logged in and open /login, I am on the start page
-> **Situation:** I am logged in.
-> **Action:** I open `/login`.
-> **Expected:** I see the start page with my data.
-> **Must not happen:** "Page not found" or the login page is shown.
+The cases are in the [pages spec](../specs/pages.md) and the [auth spec](../specs/auth.md).
+Confirmed by the owner on 2027-01-01. No second company, because there is no
+real data yet.
 
 ## Subtasks
 

@@ -18,7 +18,7 @@ import (
 	"github.com/titaniumcoder/pocket-cfo/internal/testkit"
 )
 
-// The test spec is in docs/plans/security-headers.md. Each test has the title of its case.
+// The test spec is in docs/specs/security.md and auth.md. Each test has the title of its case.
 
 func TestSecurityHeaders(t *testing.T) {
 	const (

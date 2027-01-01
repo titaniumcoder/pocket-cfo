@@ -15,7 +15,7 @@ import (
 	"github.com/titaniumcoder/pocket-cfo/internal/testkit"
 )
 
-// The test spec is in docs/plans/remaining-components.md. Each test has the title of its case.
+// The test spec is in docs/specs/components.md. Each test has the title of its case.
 
 const realMessages = "/components?messages"
 

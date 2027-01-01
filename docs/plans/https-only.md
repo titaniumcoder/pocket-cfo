@@ -48,29 +48,12 @@ Each point is open to change by the owner.
 
 ## Test spec
 
-Proposed by the agent. The owner confirms or changes them in the review; nothing is merged before.
-No second company, because there is no real data yet.
+The cases are in the [security spec](../specs/security.md).
+Approved by the owner with the merge on 2027-01-01. No second company, because there is no
+real data yet.
 
 The tests run the app with its live address. The step from HTTP to HTTPS is done by Fly and is not
 tested here.
-
-> **Title:** The live app tells my browser to use only HTTPS for one year
-> **Situation:** The app runs with its https address.
-> **Action:** I open the start page, the component page, an address that does not exist and the
-> stylesheet, also without a login, I log in and out, and a login fails.
-> **Expected:** Every answer tells the browser to use only HTTPS for one year.
-
-> **Title:** The rule is only for the address of the app
-> **Situation:** The app runs with its https address.
-> **Action:** The same as above.
-> **Expected:** The rule is for this address only.
-> **Must not happen:** The rule reaches other addresses (`includeSubDomains`) or asks to be built
-> into browsers (`preload`).
-
-> **Title:** On my own computer the app stays on HTTP
-> **Situation:** The app runs with an http address.
-> **Action:** The same as above.
-> **Expected:** No answer tells the browser to use HTTPS.
 
 ## Subtasks
 

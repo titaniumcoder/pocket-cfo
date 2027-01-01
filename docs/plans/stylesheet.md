@@ -86,55 +86,9 @@ the focus ring. Our test puts the components into these states and measures thos
 
 ## Test spec
 
-Confirmed by the owner on 2027-01-01. No second company, because there is no real data yet.
-
-> **Title:** Everything on the component page is readable
-> **Situation:** I am logged in.
-> **Action:** I open the component page.
-> **Expected:** All text has a contrast of at least 4.5:1, large text at least 3:1, and borders
-> of controls and the focus ring at least 3:1. This holds in light and in dark mode, and for
-> every state of every component.
-> **Must not happen:** A text whose contrast cannot be measured counts as passed.
-
-> **Title:** The component page is accessible
-> **Situation:** I am logged in.
-> **Action:** I open the component page, in light and in dark mode.
-> **Expected:** The automatic accessibility check finds no problem.
-> **Must not happen:** A rule is switched off to make the check pass.
-
-> **Title:** The app's own pages are readable and accessible too
-> **Situation:** I use the app in light or in dark mode.
-> **Action:** I open the login page, and the home page after logging in.
-> **Expected:** Both pass the same two checks as the component page.
-
-> **Title:** Everything can be used by keyboard
-> **Situation:** I use the app without a mouse.
-> **Action:** I go through a page with the Tab key.
-> **Expected:** I reach every link and button, and always see where I am.
-
-> **Title:** Large text breaks nothing
-> **Situation:** I use a phone and have set the text to 200 %.
-> **Action:** I open a page.
-> **Expected:** Nothing is cut off, and I do not have to scroll sideways.
-
-> **Title:** No fixed distances
-> **Situation:** The web stylesheet is finished.
-> **Action:** It is checked for fixed sizes.
-> **Expected:** They appear only where a variable gets its value, or in the condition for a screen
-> width. Such a width is relative and is one of those named in `DESIGN.md`. (Changed by the owner on
-> 2027-01-01 for TIT-31.)
-
-Added by the owner in the review on 2027-01-01:
-
-> **Title:** The component page shows light and dark, whatever the system setting is
-> **Situation:** I am logged in. My system is set to light, or to dark.
-> **Action:** I open the component page.
-> **Expected:** I see one part in light mode and one in dark mode, the same with both settings.
-
-> **Title:** The login page with an error message is readable and accessible too
-> **Situation:** My login did not work. I use light or dark mode.
-> **Action:** I am sent back to the login page, which shows an error message.
-> **Expected:** It passes the same two checks as the component page.
+The cases are in the [components spec](../specs/components.md).
+Confirmed by the owner on 2027-01-01. No second company, because there is no
+real data yet.
 
 An automatic check finds only part of all accessibility problems. The rest is looked at in the
 review.

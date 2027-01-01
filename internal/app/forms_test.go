@@ -17,7 +17,7 @@ import (
 	"github.com/titaniumcoder/pocket-cfo/internal/testkit"
 )
 
-// The test spec is in docs/plans/safe-forms-and-cookies.md. Each test has the title of its case.
+// The test spec is in docs/specs/security.md and auth.md. Each test has the title of its case.
 
 func TestSafeFormsAndCookies(t *testing.T) {
 	const (

@@ -80,63 +80,12 @@ Checked on 2027-01-01 with MDN's browser data, and tested only in Chrome.
 
 ## Test spec
 
-Proposed by the agent. The owner confirms or changes them in the review; nothing is merged before.
-No second company, because there is no real data yet.
+The cases are in the [printing spec](../specs/printing.md).
+Approved by the owner with the merge on 2027-01-01. No second company, because there is no
+real data yet.
 
 The tests print with Chrome. Where they need a long table, they repeat a row of the table on the
 component page in the browser. The app has nothing only for the tests.
-
-> **Title:** On paper everything is light, whatever mode the app is in
-> **Situation:** My system is in dark mode, or I chose dark mode.
-> **Action:** I print a page of the app.
-> **Expected:** Dark text on white paper, on every page.
-
-> **Title:** On paper there are no menus and no buttons
-> **Situation:** I am on any page, before or after the login.
-> **Action:** I print it.
-> **Expected:** I see the content of the page.
-> **Must not happen:** The top bar, a button, a tooltip or "Back to the start" is printed.
-
-> **Title:** The component page prints each component once
-> **Situation:** I am logged in.
-> **Action:** I print the component page.
-> **Expected:** Each component is there once.
-
-> **Title:** A status, a total and a message are clear without colours
-> **Situation:** I print in black and white, without background colours.
-> **Action:** I read the page.
-> **Expected:** Each status badge has its word and a frame. Each net row says what it is and has its
-> sign. The three kinds of message have three different signs.
-
-> **Title:** A printed page is A4 with a margin on all sides
-> **Situation:** A page with a long table.
-> **Action:** I print it.
-> **Expected:** Every page is A4, and nothing of the table is in the margin.
-
-> **Title:** A long table repeats its headings on each page and keeps every row whole
-> **Situation:** A table is longer than a page, and its rows have several lines.
-> **Action:** I print it.
-> **Expected:** Each page with rows of the table has the column headings. Each row is on one page.
-
-> **Title:** The total of a table is never alone on a page
-> **Situation:** A long table ends near the end of a page.
-> **Action:** I print it.
-> **Expected:** The total is on the same page as the last row.
-
-> **Title:** A heading is never left alone at the end of a page
-> **Situation:** A heading or the title of a table is near the end of a page.
-> **Action:** I print it.
-> **Expected:** What follows it is on the same page.
-
-> **Title:** A narrow screen or large text does not give the phone layout on paper
-> **Situation:** I use a phone and have set large text.
-> **Action:** I print a page with a table.
-> **Expected:** The table has its headings above and each row side by side.
-
-> **Title:** A print stylesheet that was changed on the way is not used
-> **Situation:** Somebody changes the print stylesheet between the app and my browser.
-> **Action:** I open the app.
-> **Expected:** The changed stylesheet has no effect.
 
 Not covered by a test:
 

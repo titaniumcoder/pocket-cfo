@@ -11,7 +11,7 @@ import (
 	"github.com/titaniumcoder/pocket-cfo/internal/testkit"
 )
 
-// The test spec is in docs/plans/login-redirect.md. Each test has the title of its case.
+// The test spec is in docs/specs/auth.md. Each test has the title of its case.
 
 func TestLogin(t *testing.T) {
 	const loggedIn, loginPage = "body > header", `form[action="/login"]`

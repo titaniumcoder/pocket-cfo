@@ -80,6 +80,7 @@ the agent asks.
 - The Elixir version (`v2-elixir-unused`) is a reference. Nothing is taken over unless the
   owner asks for it.
 
-## Not decided yet
+## Code style
 
-- Code style, including comments: decided when the first code is written.
+- Code explains itself: small functions and clear names. A comment only gives a reason that the code
+  cannot show, never what the code does.

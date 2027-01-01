@@ -36,7 +36,7 @@ func New(config auth.Config) (http.Handler, error) {
 	public.HandleFunc("GET /auth/callback", authenticator.Callback)
 	public.HandleFunc("POST /logout", authenticator.Logout)
 	public.Handle("/", authenticator.Require(private))
-	return public, nil
+	return withSecurityHeaders(config.BaseURL, public), nil
 }
 
 func (a *app) home(w http.ResponseWriter, r *http.Request) {

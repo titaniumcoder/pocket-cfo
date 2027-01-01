@@ -174,7 +174,12 @@ is shown by colour alone.
 
 ### Navigation
 - A top bar on every page after the login: product name left, which leads to the start; initials
-  (2rem circle, Deep Petrol on its container) and "Log out" right. It scrolls away with the page.
+  (2rem circle, Deep Petrol on its container), "Log out" and the colour mode switch right. It
+  scrolls away with the page. When they do not fit beside the name, they go to a second row, on the
+  right.
+- **Colour mode switch**: three secondary buttons with an icon only: sun (light), moon (dark) and
+  monitor (system setting). The chosen one is filled with the Petrol container, has a Petrol border
+  and a line below its icon.
 - **Log out** is a secondary button with icon and text. Below 37.5rem only the icon is shown, and
   the text comes as a tooltip: Panel White on Ink, 0.25rem corners.
 - The menu is in the bar on wide screens: **pill links**, Slate Muted; the active one gets Soft

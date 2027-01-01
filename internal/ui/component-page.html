@@ -1,5 +1,5 @@
 {{define "components"}}{{template "start" "Components · Pocket CFO"}}
-{{template "bar" bar .Initials}}
+{{template "bar" .Bar}}
 <main class="page">
 <div class="modes-title stack">
 <h1 class="title">Components</h1>
@@ -43,6 +43,18 @@
 {{template "log-out-button" "hover"}}
 {{template "log-out-button" "pressed"}}
 {{template "log-out-button" "focus"}}
+</div>
+<p class="caption muted">Colour mode. A line marks the choice.</p>
+{{template "color-switch" "light"}}
+<div class="row">
+{{template "color-choice" choiceIn "hover" "dark" false}}
+{{template "color-choice" choiceIn "pressed" "dark" false}}
+{{template "color-choice" choiceIn "focus" "dark" false}}
+</div>
+<div class="row">
+{{template "color-choice" choiceIn "hover" "dark" true}}
+{{template "color-choice" choiceIn "pressed" "dark" true}}
+{{template "color-choice" choiceIn "focus" "dark" true}}
 </div>
 </div>
 

@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"net/http/httputil"
 	"net/url"
+	"os"
 	"os/exec"
 	"strings"
 	"sync"
@@ -47,6 +48,8 @@ type Browser struct {
 	otherSites    *sync.Map
 	workos        *workosStub
 	clockAhead    *atomic.Int64
+	options       []chromedp.ExecAllocatorOption
+	close         func() error
 }
 
 var Ada = map[string]any{"id": "user_01TEST", "email": "ada.with.a.long.address@example.com", "first_name": "Ada", "last_name": "Dunn"}
@@ -70,7 +73,30 @@ func OpenLive(t *testing.T) *Browser {
 	return open(t, Ada, liveAddress)
 }
 
-func open(t *testing.T, user map[string]any, baseURL string) *Browser {
+func OpenToRestart(t *testing.T) *Browser {
+	t.Helper()
+	// The same folder for every start, so what the browser keeps is there again.
+	profile, err := os.MkdirTemp("", "chrome-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { remove(t, profile) })
+	return open(t, Ada, "", chromedp.UserDataDir(profile))
+}
+
+// Chrome's other processes can still write for a moment after it has closed.
+func remove(t *testing.T, folder string) {
+	err := os.RemoveAll(folder)
+	for tries := 0; err != nil && tries < 50; tries++ {
+		time.Sleep(100 * time.Millisecond)
+		err = os.RemoveAll(folder)
+	}
+	if err != nil {
+		t.Error(err)
+	}
+}
+
+func open(t *testing.T, user map[string]any, baseURL string, extra ...chromedp.ExecAllocatorOption) *Browser {
 	t.Helper()
 	stub, clockAhead := &workosStub{user: user}, &atomic.Int64{}
 	server := httptest.NewUnstartedServer(nil)
@@ -89,7 +115,7 @@ func open(t *testing.T, user map[string]any, baseURL string) *Browser {
 	server.Start()
 	t.Cleanup(server.Close)
 
-	options := chromedp.DefaultExecAllocatorOptions[:]
+	options := append(chromedp.DefaultExecAllocatorOptions[:], extra...)
 	browserAddress, sessionCookie, otherSites := address, "session", &sync.Map{}
 	if baseURL != "" {
 		browserAddress, sessionCookie = baseURL, "__Host-session"
@@ -99,17 +125,32 @@ func open(t *testing.T, user map[string]any, baseURL string) *Browser {
 	if chrome, err := exec.LookPath("google-chrome"); err == nil {
 		options = append(options, chromedp.ExecPath(chrome))
 	}
-	ctx, cancel := chromedp.NewExecAllocator(t.Context(), options...)
-	t.Cleanup(cancel)
+	b := &Browser{t: t, URL: browserAddress, Server: address, sessionCookie: sessionCookie, otherSites: otherSites, workos: stub, clockAhead: clockAhead, options: options}
+	b.start()
+	return b
+}
+
+func (b *Browser) start() {
+	b.t.Helper()
+	ctx, cancel := chromedp.NewExecAllocator(b.t.Context(), b.options...)
+	b.t.Cleanup(cancel)
 	ctx, cancel = chromedp.NewContext(ctx)
-	t.Cleanup(cancel)
+	b.t.Cleanup(cancel)
 	// The first call starts the browser and must not have a time limit.
 	if err := chromedp.Do(ctx); err != nil {
-		t.Fatalf("start Chrome: %v", err)
+		b.t.Fatalf("start Chrome: %v", err)
 	}
-	ctx, cancel = context.WithTimeout(ctx, 20*time.Second)
-	t.Cleanup(cancel)
-	return &Browser{t: t, Ctx: ctx, URL: browserAddress, Server: address, sessionCookie: sessionCookie, otherSites: otherSites, workos: stub, clockAhead: clockAhead}
+	b.close = func() error { return chromedp.Cancel(ctx) }
+	b.Ctx, cancel = context.WithTimeout(ctx, 20*time.Second)
+	b.t.Cleanup(cancel)
+}
+
+func (b *Browser) Restart() {
+	b.t.Helper()
+	if err := b.close(); err != nil {
+		b.t.Fatalf("close Chrome: %v", err)
+	}
+	b.start()
 }
 
 // Serve puts another site on the internet that the browser of OpenLive sees, below

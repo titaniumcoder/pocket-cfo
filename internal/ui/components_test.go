@@ -194,6 +194,7 @@ func nameStandsBeside(t *testing.T, b *testkit.Browser, cell string) bool {
 
 type spoken struct {
 	role, name, description string
+	pressed                 string
 	invalid                 bool
 }
 
@@ -220,6 +221,9 @@ func heard(t *testing.T, b *testkit.Browser, selector string) spoken {
 	}
 	result := spoken{role: text(node.Role), name: text(node.Name), description: text(node.Description)}
 	for _, p := range node.Properties {
+		if p.Name == "pressed" {
+			result.pressed = text(p.Value)
+		}
 		if p.Name == "invalid" {
 			result.invalid = text(p.Value) != "false"
 		}

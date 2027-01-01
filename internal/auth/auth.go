@@ -12,7 +12,6 @@ import (
 	"errors"
 	"log"
 	"net/http"
-	"net/url"
 	"strings"
 	"time"
 
@@ -98,7 +97,7 @@ func (a *Authenticator) Require(next http.Handler) http.Handler {
 			if r.Method == http.MethodGet {
 				to = r.URL.RequestURI()
 			}
-			ShowLoginPage(w, http.StatusUnauthorized, to, "")
+			ShowLoginPage(w, r, http.StatusUnauthorized, to, "")
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userKey{}, s.User)))
@@ -117,20 +116,6 @@ func (a *Authenticator) User(r *http.Request) (User, bool) {
 	return s.User, true
 }
 
-func ownPageOrStart(to string) string {
-	u, err := url.Parse(to)
-	path, _, _ := strings.Cut(to, "?")
-	// An address in this app starts with exactly one slash. Browsers read a backslash like a slash
-	// and remove characters such as tabs, which url.Parse refuses.
-	if err != nil || !strings.HasPrefix(to, "/") || strings.HasPrefix(to, "//") || strings.Contains(path, `\`) {
-		return "/"
-	}
-	if u.Path == "/login" || u.Path == "/logout" {
-		return "/"
-	}
-	return to
-}
-
 func (a *Authenticator) Start(w http.ResponseWriter, r *http.Request) {
 	state := rand.Text()
 	to := r.FormValue("to")
@@ -146,25 +131,25 @@ func (a *Authenticator) Callback(w http.ResponseWriter, r *http.Request) {
 	state, to := a.startedLogin(r)
 	a.deleteCookie(w, a.stateCookie)
 	if state == "" || state != query.Get("state") {
-		ShowLoginPage(w, http.StatusBadRequest, to, "This login has expired. Please log in again.")
+		ShowLoginPage(w, r, http.StatusBadRequest, to, "This login has expired. Please log in again.")
 		return
 	}
 	if query.Get("code") == "" {
 		log.Printf("login refused: %q", query.Get("error"))
-		ShowLoginPage(w, http.StatusBadRequest, to, "The login did not work. Please try again.")
+		ShowLoginPage(w, r, http.StatusBadRequest, to, "The login did not work. Please try again.")
 		return
 	}
 
 	s, err := a.authenticate(r.Context(), query.Get("code"))
 	if err != nil {
 		log.Printf("login: %v", err)
-		ShowLoginPage(w, http.StatusBadGateway, to, "The login did not work. Please try again.")
+		ShowLoginPage(w, r, http.StatusBadGateway, to, "The login did not work. Please try again.")
 		return
 	}
 	value, err := a.seal(s)
 	if err != nil {
 		log.Printf("login: %v", err)
-		ShowLoginPage(w, http.StatusInternalServerError, to, "The login did not work. Please try again.")
+		ShowLoginPage(w, r, http.StatusInternalServerError, to, "The login did not work. Please try again.")
 		return
 	}
 	a.setCookie(w, a.sessionCookie, value, sessionLength)
@@ -181,7 +166,7 @@ func (a *Authenticator) startedLogin(r *http.Request) (state, to string) {
 	if err != nil {
 		return state, "/"
 	}
-	return state, ownPageOrStart(string(decoded))
+	return state, ui.OwnPageOrStart(string(decoded))
 }
 
 func (a *Authenticator) Logout(w http.ResponseWriter, r *http.Request) {
@@ -255,6 +240,6 @@ func (a *Authenticator) deleteCookie(w http.ResponseWriter, name string) {
 	a.setCookie(w, name, "", -time.Second)
 }
 
-func ShowLoginPage(w http.ResponseWriter, status int, to, message string) {
-	pages.Show(w, status, "login", struct{ To, Error string }{to, message})
+func ShowLoginPage(w http.ResponseWriter, r *http.Request, status int, to, message string) {
+	pages.Show(w, r, status, "login", struct{ To, Error string }{to, message})
 }

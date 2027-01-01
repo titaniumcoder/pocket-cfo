@@ -16,11 +16,11 @@ var componentPageText string
 
 var componentPage = NewPages(componentPageText)
 
-func ShowComponents(w http.ResponseWriter, initials string) {
-	componentPage.Show(w, http.StatusOK, "components", struct {
-		Initials string
-		Modes    []mode
-	}{initials, modes})
+func ShowComponents(w http.ResponseWriter, r *http.Request, initials string) {
+	componentPage.Show(w, r, http.StatusOK, "components", struct {
+		Bar   Bar
+		Modes []mode
+	}{NewBar(r, initials), modes})
 }
 
 type mode struct {

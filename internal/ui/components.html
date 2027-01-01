@@ -1,9 +1,9 @@
 {{define "start"}}<!doctype html>
-<html lang="en">
+<html lang="en"{{with colorScheme}} data-color-scheme="{{.}}"{{end}}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="{{or colorScheme "light dark"}}">
 <title>{{.}}</title>
 <link rel="stylesheet" href="{{stylesheet}}" integrity="{{integrity}}" crossorigin="anonymous">
 </head>
@@ -57,12 +57,17 @@
 
 {{define "log-out-button"}}<span class="tipped"><button class="button secondary compact{{with .}} {{.}}{{end}}" aria-label="Log out">{{template "icon-log-out"}}<span class="label">Log out</span></button><span class="tip" aria-hidden="true">Log out</span></span>{{end}}
 
+{{define "color-switch"}}<div class="switch" role="group" aria-label="Colour mode">{{range choices .}}{{template "color-choice" .}}{{end}}</div>{{end}}
+
+{{define "color-choice"}}<button class="button secondary choice{{with .State}} {{.}}{{end}}" name="color-scheme" value="{{.Value}}" aria-pressed="{{.Chosen}}" aria-label="{{.Label}}" title="{{.Label}}">{{if eq .Value "light"}}{{template "icon-sun"}}{{else if eq .Value "dark"}}{{template "icon-moon"}}{{else}}{{template "icon-monitor"}}{{end}}</button>{{end}}
+
 {{define "bar"}}<header class="bar">
 <div class="bar-content plain">
 <a class="brand" href="/">Pocket CFO</a>
 <div class="row">
 <span class="initials" aria-hidden="true">{{.Initials}}</span>
 {{if .Example}}{{template "log-out-button" ""}}{{else}}<form method="post" action="/logout">{{template "log-out-button" ""}}</form>{{end}}
+{{if .Example}}{{template "color-switch" ""}}{{else}}<form method="post" action="/color-scheme?to={{.Path}}">{{template "color-switch" colorScheme}}</form>{{end}}
 </div>
 </div>
 </header>{{end}}

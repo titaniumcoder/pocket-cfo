@@ -1,5 +1,5 @@
 {{define "home"}}{{template "start" "Pocket CFO"}}
-{{template "bar" bar .User.Initials}}
+{{template "bar" .Bar}}
 <main class="page">
 <div class="plain stack close">
 <h1 class="title">Hello {{.User.Name}}</h1>
@@ -17,7 +17,7 @@
 {{template "end"}}{{end}}
 
 {{define "not-found"}}{{template "start" "Page not found · Pocket CFO"}}
-{{template "bar" bar .User.Initials}}
+{{template "bar" .}}
 <main class="page narrow">
 <div class="panel stack centred">
 <h1 class="title">Page not found</h1>

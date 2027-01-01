@@ -38,25 +38,38 @@ var components = template.Must(template.New("").Funcs(template.FuncMap{
 	"buttonIn":   func(state, kind, label string) button { return button{Kind: kind, Label: label, State: state} },
 	"buttonOff":  func(kind, label string) button { return button{Kind: kind, Label: label, Off: true} },
 	"link":       func(to, label string) link { return link{To: to, Label: label} },
-	"bar":        func(initials string) bar { return bar{Initials: initials} },
-	"barExample": func(initials string) bar { return bar{Initials: initials, Example: true} },
-	"message":    func(kind, text string) Message { return Message{Kind: kind, Text: text} },
-	"linkIn":     func(state, label string) link { return link{To: "#", Label: label, State: state} },
+	"barExample": func(initials string) Bar { return Bar{Initials: initials, Example: true} },
+	"choices":    choices,
+	"choiceIn": func(state string, value ColorScheme, chosen bool) choice {
+		c := choiceOf(value)
+		c.State, c.Chosen = state, chosen
+		return c
+	},
+	"colorScheme": func() string { return string(system) },
+	"message":     func(kind, text string) Message { return Message{Kind: kind, Text: text} },
+	"linkIn":      func(state, label string) link { return link{To: "#", Label: label, State: state} },
 }).Parse(web.Icons + componentsText))
 
+// Pages holds its templates once for each colour mode, because every page needs the mode, whatever
+// its data is.
 type Pages struct {
-	templates *template.Template
+	templates map[ColorScheme]*template.Template
 }
 
 func NewPages(text string) Pages {
-	return Pages{template.Must(template.Must(components.Clone()).Parse(text))}
+	pages := Pages{map[ColorScheme]*template.Template{}}
+	for _, scheme := range []ColorScheme{system, light, dark} {
+		set := template.Must(components.Clone()).Funcs(template.FuncMap{"colorScheme": func() string { return string(scheme) }})
+		pages.templates[scheme] = template.Must(set.Parse(text))
+	}
+	return pages
 }
 
-func (p Pages) Show(w http.ResponseWriter, status int, name string, data any) {
+func (p Pages) Show(w http.ResponseWriter, r *http.Request, status int, name string, data any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
-	if err := p.templates.ExecuteTemplate(w, name, data); err != nil {
+	if err := p.templates[chosenColorScheme(r)].ExecuteTemplate(w, name, data); err != nil {
 		log.Printf("write page: %v", err)
 	}
 }
@@ -124,9 +137,15 @@ type link struct {
 	To, Label, State string
 }
 
-type bar struct {
+type Bar struct {
 	Initials string
-	Example  bool
+	// Path is where the user is, to come back to after switching the colours.
+	Path    string
+	Example bool
+}
+
+func NewBar(r *http.Request, initials string) Bar {
+	return Bar{Initials: initials, Path: r.URL.RequestURI()}
 }
 
 func ServeStylesheet(w http.ResponseWriter, r *http.Request) {

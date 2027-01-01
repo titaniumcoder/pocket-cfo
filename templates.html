@@ -1,0 +1,122 @@
+{{define "start"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{.}}</title>
+<link rel="stylesheet" href="{{stylesheet}}">
+</head>
+<body>
+{{end}}
+
+{{define "end"}}</body>
+</html>
+{{end}}
+
+{{define "button"}}<button class="button {{.Kind}}{{with .State}} {{.}}{{end}}"{{if .Off}} type="button" disabled{{end}}>{{.Label}}</button>{{end}}
+
+{{define "link"}}<a class="link{{with .State}} {{.}}{{end}}" href="{{.To}}">{{.Label}}</a>{{end}}
+
+{{define "error"}}<p class="error">{{.}}</p>{{end}}
+
+{{define "data"}}<pre class="data">{{.}}</pre>{{end}}
+
+{{define "login"}}{{template "start" "Pocket CFO"}}
+<main class="page narrow">
+<div class="panel stack centred">
+<h1 class="title marked">Pocket CFO</h1>
+{{with .Error}}{{template "error" .}}{{end}}
+<form method="post" action="/login">{{template "button" button "primary" "Log in"}}</form>
+</div>
+</main>
+{{template "end"}}{{end}}
+
+{{define "home"}}{{template "start" "Pocket CFO"}}
+<main class="page medium">
+<div class="panel stack loose">
+<div class="stack centred">
+<h1 class="title marked">Hello {{.Session.Name}}</h1>
+<p class="muted">This is what WorkOS told us about you.</p>
+<form method="post" action="/logout">{{template "button" button "primary" "Log out"}}</form>
+</div>
+<div class="stack close">
+<h2 class="panel-title">Login</h2>
+{{template "data" .Session.Login}}
+</div>
+<div class="stack close">
+<h2 class="panel-title">Access token</h2>
+{{template "data" .Session.Token}}
+</div>
+</div>
+</main>
+{{template "end"}}{{end}}
+
+{{define "components"}}{{template "start" "Components · Pocket CFO"}}
+<main class="page">
+<div class="modes-title stack">
+<h1 class="title">Components</h1>
+<p class="muted">Everything Pocket CFO is made of, in light and in dark mode. {{template "link" link "/" "Back to the start"}}</p>
+</div>
+<div class="modes">
+{{range .}}
+<section class="mode stack {{.Class}}" aria-labelledby="{{.Class}}">
+<h2 class="plain panel-title" id="{{.Class}}">{{.Name}}</h2>
+
+<div class="panel stack">
+<h3 class="section-label">Text</h3>
+<p class="title">Page title</p>
+<p class="title marked">Page title with mark</p>
+<p class="panel-title">Panel title</p>
+<p class="section-label">Section label</p>
+<p>Normal text, with a {{template "link" link "#" "link"}}, a {{template "link" linkIn "hover" "hovered link"}}, a {{template "link" linkIn "pressed" "pressed link"}} and a {{template "link" linkIn "focus" "link reached by keyboard"}}.</p>
+<p class="muted">Secondary text</p>
+<p class="caption">Small text</p>
+<p class="figure">1,234.50 €</p>
+{{template "error" "Something did not work. Please try again."}}
+</div>
+
+<div class="panel stack">
+<h3 class="section-label">Buttons</h3>
+{{range kinds}}
+<div class="row">
+{{template "button" .}}
+{{template "button" buttonIn "hover" .Kind "Hovered"}}
+{{template "button" buttonIn "pressed" .Kind "Pressed"}}
+{{template "button" buttonIn "focus" .Kind "Keyboard"}}
+{{template "button" buttonOff .Kind "Off"}}
+</div>
+{{end}}
+</div>
+
+<div class="panel stack">
+<h3 class="section-label">Data</h3>
+{{template "data" "{\n  \"example\": \"Text exactly as it was received\"\n}"}}
+</div>
+
+<div class="plain stack">
+<h3 class="section-label">On the page background</h3>
+<p>Normal text and a {{template "link" link "#" "link"}}</p>
+<p class="muted">Secondary text</p>
+{{template "error" "An error"}}
+<div class="row">{{range kinds}}{{template "button" .}}{{end}}</div>
+</div>
+
+<div class="panel stack">
+<h3 class="section-label">Colours</h3>
+<ul class="colours">
+{{range .Colours}}
+<li>
+<svg class="swatch" aria-hidden="true"><rect width="100%" height="100%" fill="var(--{{.Name}})"/></svg>
+<p>{{.Name}}</p>
+<p class="caption muted">{{.Use}}</p>
+<p class="caption figure">{{.Value}}{{with .Contrast}} · contrast at least {{.}}{{end}}</p>
+</li>
+{{end}}
+</ul>
+</div>
+</section>
+{{end}}
+</div>
+</main>
+{{template "end"}}{{end}}

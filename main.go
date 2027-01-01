@@ -11,7 +11,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"html/template"
 	"log"
 	"net/http"
 	"net/url"
@@ -26,60 +25,6 @@ const (
 	sessionCookie = "session"
 	sessionLength = 24 * time.Hour
 )
-
-var page = template.Must(template.New("page").Parse(`<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<title>Pocket CFO</title>
-<style>
-:root { --bg: #f4f5f7; --panel: #ffffff; --line: #e3e5e9; --ink: #1a1a1a; --muted: #6b7684; --blue: #1a73e8; --on-blue: #ffffff; --red: #dd3333; }
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #15171a; --panel: #1c1f23; --line: #2a2e33; --ink: #eaeaea; --muted: #8b96a5; --blue: #8ab0f2; --on-blue: #0d1b33; --red: #f87171; }
-}
-* { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 20px;
-  background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
-main { width: 100%; min-width: 0; max-width: 420px; padding: 32px 24px; text-align: center;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
-main.wide { max-width: 720px; }
-h1 { margin: 0; font-size: 26px; line-height: 32px; letter-spacing: -0.01em; overflow-wrap: anywhere; }
-h2 { margin: 28px 0 8px; font-size: 17px; line-height: 24px; text-align: left; }
-p { margin: 8px 0 0; color: var(--muted); }
-p.error { color: var(--red); }
-pre { margin: 0; padding: 16px; overflow-x: auto; text-align: left; font-size: 13px;
-  background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
-form { margin: 24px 0 0; }
-button { min-height: 44px; padding: 0 24px; font: inherit; font-weight: 600; cursor: pointer;
-  color: var(--on-blue); background: var(--blue); border: 0; border-radius: 8px; }
-span { display: block; width: 40px; height: 4px; margin: 0 auto 20px; border-radius: 9999px; background: var(--blue); }
-</style>
-</head>
-<body>
-{{if .Session}}
-<main class="wide">
-<span></span>
-<h1>Hello {{.Session.Name}}</h1>
-<p>This is what WorkOS told us about you.</p>
-<form method="post" action="/logout"><button>Log out</button></form>
-<h2>Login</h2>
-<pre>{{.Session.Login}}</pre>
-<h2>Access token</h2>
-<pre>{{.Session.Token}}</pre>
-</main>
-{{else}}
-<main>
-<span></span>
-<h1>Pocket CFO</h1>
-{{if .Error}}<p class="error">{{.Error}}</p>{{end}}
-<form method="post" action="/login"><button>Log in</button></form>
-</main>
-{{end}}
-</body>
-</html>
-`))
 
 // session is what the browser keeps, encrypted, in its cookie.
 type session struct {
@@ -290,14 +235,21 @@ func (a *app) setCookie(w http.ResponseWriter, name, value string, length time.D
 }
 
 func render(w http.ResponseWriter, status int, s *session, message string) {
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(status)
-	err := page.Execute(w, struct {
+	name := "login"
+	if s != nil {
+		name = "home"
+	}
+	show(w, status, name, struct {
 		Session *session
 		Error   string
 	}{s, message})
-	if err != nil {
+}
+
+func show(w http.ResponseWriter, status int, name string, data any) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	if err := templates.ExecuteTemplate(w, name, data); err != nil {
 		log.Printf("write page: %v", err)
 	}
 }
@@ -325,6 +277,17 @@ func newApp(clientID, apiKey, baseURL string) (*app, error) {
 	}, nil
 }
 
+func (a *app) routes() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", a.home)
+	mux.HandleFunc("GET /app.css", serveStylesheet)
+	mux.HandleFunc("GET /components", a.components)
+	mux.HandleFunc("POST /login", a.login)
+	mux.HandleFunc("GET /auth/callback", a.callback)
+	mux.HandleFunc("POST /logout", a.logout)
+	return mux
+}
+
 func env(name, fallback string) string {
 	if value := os.Getenv(name); value != "" {
 		return value
@@ -339,15 +302,9 @@ func main() {
 		log.Fatal(err)
 	}
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{$}", a.home)
-	mux.HandleFunc("POST /login", a.login)
-	mux.HandleFunc("GET /auth/callback", a.callback)
-	mux.HandleFunc("POST /logout", a.logout)
-
 	server := &http.Server{
 		Addr:              ":" + port,
-		Handler:           mux,
+		Handler:           a.routes(),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	log.Printf("listening on port %s", port)

@@ -1,0 +1,308 @@
+/* The look of the web app. Values come from DESIGN.md. Sizes are written only where a variable
+   gets its value, and they are relative, so everything grows with the user's text size. */
+@layer variables, base, components;
+
+@layer variables {
+  :root {
+    /* Every colour follows color-scheme: changing it here or on a part of the page is enough. */
+    color-scheme: light dark;
+
+    --background: light-dark(#f3f6f6, #0f1719);
+    --surface: light-dark(#ffffff, #172124);
+    --on-surface: light-dark(#142124, #e8eff0);
+    --surface-container: light-dark(#e9efef, #212d31);
+    --on-surface-variant: light-dark(#4d6064, #9db0b4);
+    --outline: light-dark(#72868a, #708689);
+    --outline-variant: light-dark(#d9e2e2, #2b383c);
+    --primary: light-dark(#0b6175, #74cbe0);
+    --primary-hover: light-dark(#084d5e, #8fd8ea);
+    --primary-pressed: light-dark(#063c4a, #a8e2f0);
+    --on-primary: light-dark(#ffffff, #06252d);
+    --primary-container: light-dark(#d9edf2, #12343e);
+    --on-primary-container: light-dark(#0a4b5b, #9cdcec);
+    --success: light-dark(#2c6a12, #93d36e);
+    --success-container: light-dark(#e6f2dd, #20301a);
+    --error: light-dark(#b3261e, #ff9088);
+    --on-error: light-dark(#ffffff, #2b0b0b);
+    --error-container: light-dark(#fbe8e6, #3d1e1b);
+    --warning: light-dark(#815000, #e9c46e);
+    --warning-container: light-dark(#faf0d9, #342a18);
+
+    --font: system-ui, sans-serif;
+    --font-code: ui-monospace, monospace;
+    --text-title: 1.625rem;
+    --text-panel-title: 1.0625rem;
+    --text-body: 1rem;
+    --text-label: 0.8125rem;
+    --text-caption: 0.75rem;
+    --leading-small: 1rem;
+    --tracking-title: -0.01em;
+    --tracking-label: 0.06em;
+
+    --space-1: 0.25rem;
+    --space-label: 0.375rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.25rem;
+    --space-6: 1.5rem;
+    --space-7: 1.75rem;
+    --space-8: 2rem;
+
+    /* On narrow screens these shrink, so large text still has room. */
+    --page-space: min(1.25rem, 4vw);
+    --panel-space: min(1.5rem, 5vw);
+    --screen: 100dvb;
+
+    --corner: 0.5rem;
+    --corner-panel: 0.875rem;
+    --line: 0.0625rem;
+    --ring: 0.125rem;
+    --ring-strong: 0.25rem;
+    --mark: 2.5rem;
+    --mark-line: 0.25rem;
+    --touch: 2.75rem;
+
+    --width-narrow: 26.25rem;
+    --width-medium: 45rem;
+    --width-page: 77.5rem;
+    --column: 15rem;
+    --column-wide: 22rem;
+
+    --quick: 150ms;
+  }
+}
+
+@layer base {
+  html {
+    background: var(--background);
+    color: var(--on-surface);
+    font: var(--text-body) / 1.5 var(--font);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    padding: var(--page-space);
+    overflow-wrap: anywhere;
+  }
+
+  h1, h2, h3, p, ul, pre {
+    margin: 0;
+  }
+}
+
+@layer components {
+  /* Page: one narrow or medium column in the middle of the screen, or a wide one from the top. */
+  .page {
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: var(--width-page);
+    margin-inline: auto;
+    display: grid;
+    /* Without this, long words in a child would make the page wider than the screen. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-7);
+
+    &.narrow { max-inline-size: var(--width-narrow); }
+    &.medium { max-inline-size: var(--width-medium); }
+
+    &:is(.narrow, .medium) {
+      min-block-size: calc(var(--screen) - 2 * var(--page-space));
+      align-content: center;
+    }
+  }
+
+  .stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+
+    /* A title close to what it belongs to, and blocks further apart. */
+    &.close { gap: var(--space-label); }
+    &.loose { gap: var(--space-6); }
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .panel {
+    box-sizing: border-box;
+    padding: var(--panel-space);
+    background: var(--surface);
+    border: var(--line) solid var(--outline-variant);
+    border-radius: var(--corner-panel);
+  }
+
+  /* Text and controls without a panel start where the content of the panels starts. */
+  .plain { padding-inline: calc(var(--panel-space) + var(--line)); }
+
+  .centred {
+    justify-items: center;
+    text-align: center;
+  }
+
+  .title {
+    font-size: var(--text-title);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: var(--tracking-title);
+
+    /* A short line above the title, in the main colour. */
+    &.marked::before {
+      content: "";
+      display: block;
+      inline-size: var(--mark);
+      margin-block-end: var(--space-5);
+      border-block-start: var(--mark-line) solid var(--primary);
+      border-radius: var(--mark-line);
+    }
+
+    .centred > &.marked::before { margin-inline: auto; }
+  }
+
+  .panel-title {
+    font-size: var(--text-panel-title);
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .section-label {
+    color: var(--on-surface-variant);
+    font-size: var(--text-label);
+    font-weight: 600;
+    line-height: var(--leading-small);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+  }
+
+  .muted { color: var(--on-surface-variant); }
+  .caption { font-size: var(--text-caption); line-height: var(--leading-small); }
+  .figure { font-weight: 500; font-variant-numeric: tabular-nums; }
+
+  .error {
+    color: var(--error);
+
+    &::before {
+      content: "! ";
+      content: "! " / "";
+      font-weight: 700;
+    }
+  }
+
+  .data {
+    padding: var(--space-4);
+    background: var(--surface-container);
+    border-radius: var(--corner);
+    font: var(--text-label) / 1.5 var(--font-code);
+    text-align: start;
+    white-space: pre-wrap;
+  }
+
+  /* The component page shows the states with the classes hover, pressed and focus. They share
+     their rules with the real states, so the page cannot show something else than the app. */
+  .link {
+    color: var(--primary);
+    border-radius: var(--space-1);
+
+    &:is(:hover, .hover) { color: var(--primary-hover); }
+    &:is(:active, .pressed) { color: var(--primary-pressed); }
+  }
+
+  .button {
+    min-block-size: var(--touch);
+    padding: var(--space-2) var(--space-4);
+    font: inherit;
+    font-weight: 600;
+    border: var(--line) solid transparent;
+    border-radius: var(--corner);
+    cursor: pointer;
+    transition: background-color var(--quick), color var(--quick);
+
+    &.primary {
+      color: var(--on-primary);
+      background: var(--primary);
+
+      &:is(:hover, .hover) { background: var(--primary-hover); }
+      &:is(:active, .pressed) { background: var(--primary-pressed); }
+    }
+
+    &.secondary {
+      color: var(--on-surface);
+      background: var(--surface);
+      border-color: var(--outline);
+
+      &:is(:hover, .hover) { background: var(--surface-container); }
+      &:is(:active, .pressed) { background: var(--outline-variant); border-color: var(--on-surface-variant); box-shadow: inset 0 0 0 var(--ring) var(--on-surface-variant); }
+    }
+
+    &.danger {
+      color: var(--error);
+      background: var(--surface);
+      border-color: var(--error);
+
+      &:is(:hover, .hover) { background: var(--error-container); }
+      &:is(:active, .pressed) { background: var(--error-container); box-shadow: inset 0 0 0 var(--ring) var(--error); }
+    }
+
+    &:disabled {
+      color: var(--on-surface-variant);
+      background: var(--surface-container);
+      border: var(--line) dashed var(--on-surface-variant);
+      cursor: not-allowed;
+    }
+  }
+
+  :is(.link, .button):is(:focus-visible, .focus) {
+    outline: var(--ring) solid var(--primary);
+    outline-offset: var(--ring);
+  }
+
+  /* Only for the component page: its title lines up with the content of both modes. */
+  .modes-title { padding-inline: calc(var(--page-space) + var(--panel-space) + 2 * var(--line)); }
+
+  /* An example that always shows its ring needs a stronger one when
+     the keyboard really reaches it. */
+  .focus:focus-visible { outline-width: var(--ring-strong); }
+
+  .modes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column-wide)), 1fr));
+    gap: var(--space-7);
+  }
+
+  .mode {
+    padding: var(--page-space);
+    color: var(--on-surface);
+    background: var(--background);
+    border: var(--line) solid var(--outline-variant);
+    border-radius: var(--corner-panel);
+    align-content: start;
+
+    &.light { color-scheme: light; }
+    &.dark { color-scheme: dark; }
+  }
+
+  .colours {
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--column)), 1fr));
+    gap: var(--space-4);
+  }
+
+  .swatch {
+    display: block;
+    inline-size: 100%;
+    block-size: var(--space-8);
+    border: var(--line) solid var(--outline);
+    border-radius: var(--corner);
+    box-sizing: border-box;
+    forced-color-adjust: none;
+  }
+}

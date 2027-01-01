@@ -42,6 +42,8 @@ the agent asks.
   > **Must not happen:** The entries themselves change.
 
 - Exception: the phone trial (TIT-4) has a checklist for the owner instead of tests.
+- The look is tested on the component page, which shows every component: contrast and
+  accessibility are checked automatically, in light and dark mode.
 - Tests go through the app the way a user does, against a real Postgres
   database. Only outside services (WorkOS, AI, mail) are replaced.
 - A failing test is never changed to make it pass. Either the code is wrong,
@@ -52,7 +54,8 @@ the agent asks.
 - The company is the tenant. The rules are in `docs/plans/v2.md`, "How tenants are kept
   apart", and apply to every card.
 - Every test spec contains at least one case with a second company. If it is
-  missing, the agent asks for it.
+  missing, the agent asks for it. Not needed as long as there is no access to real data
+  (until TIT-6).
 
 ## Dependencies
 

@@ -1,8 +1,8 @@
 # Safe forms and cookies
 
-- **Status**: built, waiting for the owner's review
+- **Status**: done, live since 2027-01-01 (#94)
 - **Card**: TIT-35 in Linear, part of TIT-5
-- **Needs**: TIT-34 (built, not merged)
+- **Needs**: TIT-34 (done)
 
 ## Goal
 
@@ -128,7 +128,7 @@ No second company, because there is no real data yet.
 
 ## Checklist on the live app
 
-For the owner, after the merge.
+For the owner, after the merge. Points without a tick were not reported when the card was closed.
 
 - [ ] I am logged out once, and can log in again.
 - [ ] "Log out" works.
@@ -143,7 +143,7 @@ If "Log in" or "Log out" shows "Form not accepted": revert the merge.
 
 ## Open questions
 
-- Is it fine to be logged out once?
+- none
 
 ## Progress log
 
@@ -156,3 +156,4 @@ If "Log in" or "Log out" shows "Form not accepted": revert the merge.
   `titaniumcoder.test`, which cannot exist on the internet
 - 2027-01-01 · merge · approved by the owner, and merged after they had logged in on the live app with
   the headers of TIT-34 (#94)
+- 2027-01-01 · closed with TIT-5

@@ -1,8 +1,8 @@
 # Security headers
 
-- **Status**: built, waiting for the owner's review
+- **Status**: done, live since 2027-01-01 (#93)
 - **Card**: TIT-34 in Linear, part of TIT-5
-- **Needs**: TIT-33 (built, not merged)
+- **Needs**: TIT-33 (done)
 
 ## Goal
 
@@ -183,7 +183,7 @@ On 2027-01-01, with the real WorkOS addresses (Staging) and without logging in:
 
 ## Checklist with the real WorkOS
 
-For the owner.
+For the owner. Points without a tick were not reported when the card was closed.
 
 "Still known to WorkOS" means: in the browser's developer tools, delete only our cookie `session`,
 then click "Log in". WorkOS should send you straight back or ask again, and you end up logged in.
@@ -198,7 +198,8 @@ that WorkOS accepts.
 - [x] Log in again right after.
 - [ ] The component page looks as before, with its colour boxes.
 
-Right after the merge, on the live app, in Chrome, Safari, Safari on the iPhone and Firefox:
+Right after the merge, on the live app, in Chrome, Safari, Safari on the iPhone and Firefox. The owner
+logged in there once on 2027-01-01, and it worked; the browser was not noted.
 
 - [ ] Log in, by email code or GitHub.
 - [ ] Log in while still known to WorkOS (not on the iPhone).
@@ -211,14 +212,13 @@ If "Log in" or "Log out" does nothing or fails on the live app: revert the merge
 
 - [x] 1. The headers, the checksum, the logout, with the proposed tests
 - [x] 2. Owner's review of this plan, the test spec and the code
-- [ ] 3. The checklist
+- [x] 3. The checklist: login and logout on the computer, login on the live app
 
 ## Open questions
 
-- `*.authkit.app`, or only the two exact names?
-- Should browsers report what they block? It needs an address without a login.
-- OWASP also mentions `X-DNS-Prefetch-Control: off`. It is not a standard and not on the card, so it
-  is left out.
+- none. The owner decided on 2027-01-01: any address below `authkit.app`, and "Log out" clears only the
+  storage of the browser. Reports of what browsers block are not built, and `X-DNS-Prefetch-Control`,
+  which OWASP mentions, is left out: it is not a standard.
 
 ## Progress log
 
@@ -229,3 +229,4 @@ If "Log in" or "Log out" does nothing or fails on the live app: revert the merge
   wrong mode; checklist split into before and after the merge
 - 2027-01-01 · merge · the owner logged in, out and in again on their computer, "Login test worked";
   merged and live (#93). The lines of the checklist without a tick were not reported one by one
+- 2027-01-01 · closed with TIT-5

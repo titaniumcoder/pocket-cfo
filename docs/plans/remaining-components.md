@@ -1,6 +1,6 @@
 # Remaining components on the component page
 
-- **Status**: approved by the owner on 2027-01-01, with all 16 cases
+- **Status**: done, live since 2027-01-01 (#95); the owner confirmed all 16 cases
 - **Card**: TIT-38 in Linear, part of TIT-5
 - **Needs**: TIT-29 (done)
 
@@ -276,7 +276,8 @@ neither the top bar nor anything I can use", which no longer fits floating messa
 
 ## Open questions
 
-- Do the first forms need a list to choose from or a text area already now?
+- none for this card. A list to choose from and a text area are not built; the card of the first form
+  that needs one decides.
 
 ## Progress log
 
@@ -303,3 +304,4 @@ neither the top bar nor anything I can use", which no longer fits floating messa
 - 2027-01-01 · fix · GitHub's wider font showed that an email address did not fit its field on a phone
   with the text at 200 %. The space at the sides of a field no longer grows with the text there
 - 2027-01-01 · merge · the fix approved by the owner; merged and live (#95)
+- 2027-01-01 · closed with TIT-5

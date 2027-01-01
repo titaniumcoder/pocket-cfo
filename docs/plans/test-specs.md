@@ -88,7 +88,7 @@ app. The 76 remaining cases are the spec. No second company, because there is no
 
 - [x] 1. Owner's review of this plan
 - [x] 2. The five specs, the overview and the links
-- [ ] 3. The owner confirms the rules and the 12 new wordings
+- [x] 3. The owner confirms the rules and the 12 new wordings
 - [x] 4. The check, and the working rules
 - [ ] 5. Review against `REVIEW.md`, then the owner's review
 
@@ -99,3 +99,4 @@ app. The 76 remaining cases are the spec. No second company, because there is no
 - 2027-01-01 · plan · changed after the owner's review: area Auth, no OpenSpec, our own format check
 - 2027-01-01 · report · the owner removed the duplicate case; the gaps in the tests are fixed separately
 - 2027-01-02 · plan · approved by the owner, and built
+- 2027-01-02 · review · the owner confirmed the rules and the 12 wordings

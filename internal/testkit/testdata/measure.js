@@ -74,6 +74,12 @@
     }
   }
 
+  // What is typed into a field is no text node, so the walker above does not see it.
+  for (const e of document.querySelectorAll("input, select, textarea")) {
+    checkText(e, getComputedStyle(e), fill(e));
+    if (e.placeholder) problems.push(`placeholder is not measured: ${name(e)}`);
+  }
+
   for (const e of document.querySelectorAll("button, input, select, textarea")) {
     const style = getComputedStyle(e);
     const outside = fill(e.parentElement);

@@ -13,3 +13,15 @@ same title.
 
 How a case is written is in [AGENTS.md](../../AGENTS.md), "Tests". `go run ./cmd/checkspecs` checks the format
 and compares the titles with the tests. It also runs on every pull request.
+
+## Known gaps
+
+Here the owner has accepted that a test checks less than its case says. `/check-specs` reports all other gaps.
+
+- [A printed page is A4 with a margin on all sides](printing.md): the amounts on the right are not measured,
+  because Chrome shrinks a page that is too wide.
+- [Messages float over the page and move nothing in it](components.md): large text is tried only on the phone.
+- [A form sent without a login does nothing](auth.md): that the form is not carried out can be tested only when a
+  form saves something.
+- [On paper everything is light, whatever mode the app is in](printing.md): the test sets the dark mode itself until
+  the app has a switch (TIT-39).

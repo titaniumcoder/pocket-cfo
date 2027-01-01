@@ -186,7 +186,9 @@ is shown by colour alone.
 ### Inputs & Forms
 - 0.5rem radius, 0.0625rem Outline border, transparent background, 0.625rem × 0.75rem padding,
   1rem text (avoids iOS zoom). Focus: Petrol border plus a 0.1875rem ring.
+- The label is above the field in Slate Muted, a help text below it as a caption.
 - Errors: Loss Red text below the field with a small exclamation icon.
+- Switched off: Soft Well, dashed Slate Muted border, muted text, as for buttons.
 
 ### Ledger rows (domain-specific)
 - A three-column grid: label, plan/hours (muted), amount (tabular, right). Group
@@ -198,8 +200,10 @@ is shown by colour alone.
   issued (petrol), paid (green), overdue (red).
 
 ### Flash / toast
-- Top-right on desktop, top-centre on phones; panel surface with a 0.25rem left
-  accent in the semantic colour, an icon, and a close button. Fades in 150ms.
+- At the right on desktop, centred on phones; panel surface with a 0.25rem left
+  accent in the semantic colour and an icon. Fades in 150ms, unless the system asks for less motion.
+- It is part of the page and covers nothing. It has no close button, because the app has no scripts:
+  it is gone with the next page.
 
 ## 5. Layout Principles
 

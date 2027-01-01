@@ -22,6 +22,39 @@
 
 {{define "data"}}<pre class="data">{{.}}</pre>{{end}}
 
+{{define "field"}}<div class="field">
+<label for="{{.ID}}">{{.Label}}</label>
+<input class="input{{with .State}} {{.}}{{end}}" id="{{.ID}}" name="{{.Name}}" type="{{or .Type "text"}}" value="{{.Value}}"{{with .DescribedBy}} aria-describedby="{{.}}"{{end}}{{if .Error}} aria-invalid="true"{{end}}{{if .Off}} disabled{{end}}>
+{{with .Help}}<p class="caption muted" id="{{$.ID}}-help">{{.}}</p>{{end}}
+{{with .Error}}<p class="field-error" id="{{$.ID}}-error">{{template "icon-circle-alert"}}{{.}}</p>{{end}}
+</div>{{end}}
+
+{{define "table"}}<table class="table">
+<caption class="section-label">{{.Caption}}</caption>
+<thead>
+<tr>{{range .Columns}}<th scope="col"{{if .Numeric}} class="numeric"{{end}}>{{.Label}}</th>{{end}}</tr>
+</thead>
+<tbody>
+{{range .Rows}}<tr{{with .Tone}} class="{{.}}"{{end}}>{{range $.Named .}}{{template "cell" .}}{{end}}</tr>
+{{end}}</tbody>
+{{with .Totals}}<tfoot>
+{{range .}}<tr{{with .Tone}} class="{{.}}"{{end}}>{{range $.Named .}}{{template "cell" .}}{{end}}</tr>
+{{end}}</tfoot>{{end}}
+</table>{{end}}
+
+{{/* On phones the label in data-label is shown beside the value. An empty cell stays empty, so it can be hidden. */}}
+{{define "cell"}}{{if .Names}}<th scope="row">{{.Text}}</th>{{else}}<td{{if or .Text .Status}} data-label="{{.Label}}"{{end}}{{if or .Numeric .Muted}} class="{{if .Numeric}}numeric{{end}}{{if .Muted}} muted{{end}}"{{end}}>{{with .Status}}{{template "badge" .}}{{else}}{{.Text}}{{end}}</td>{{end}}{{end}}
+
+{{define "badge"}}<span class="badge {{.}}">{{.}}</span>{{end}}
+
+{{/* The roles say how urgent a message is. Without scripts it is already there when the page loads, so a screen reader may not speak it by itself. */}}
+{{define "message"}}<div class="message {{.Kind}}" role="{{if eq .Kind "failure"}}alert{{else}}status{{end}}">
+{{if eq .Kind "success"}}<span class="sign" role="img" aria-label="Success">{{template "icon-circle-check"}}</span>
+{{else if eq .Kind "warning"}}<span class="sign" role="img" aria-label="Warning">{{template "icon-triangle-alert"}}</span>
+{{else}}<span class="sign" role="img" aria-label="Error">{{template "icon-circle-alert"}}</span>
+{{end}}<p>{{.Text}}</p>
+</div>{{end}}
+
 {{define "log-out-button"}}<span class="tipped"><button class="button secondary compact{{with .}} {{.}}{{end}}" aria-label="Log out">{{template "icon-log-out"}}<span class="label">Log out</span></button><span class="tip" aria-hidden="true">Log out</span></span>{{end}}
 
 {{define "bar"}}<header class="bar">

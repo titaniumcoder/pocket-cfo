@@ -128,7 +128,7 @@ func TestSecurityHeaders(t *testing.T) {
 		b.Visit("/components")
 		b.ClickLogIn(loggedIn)
 		check("after logging in")
-		for _, path := range []string{"/", "/components", "/does/not/exist"} {
+		for _, path := range []string{"/", "/components", "/components?messages", "/does/not/exist"} {
 			b.Visit(path)
 			check(path)
 		}

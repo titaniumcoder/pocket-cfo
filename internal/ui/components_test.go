@@ -114,10 +114,19 @@ func TestComponents(t *testing.T) {
 		if got.Headings || !got.Stacked || got.EmptyCellShown || got.PageWidth > testkit.PhoneWidth {
 			t.Errorf("not one block for each row: %+v", got)
 		}
-		for i := 2; i <= 4; i++ {
-			cell := fmt.Sprintf("table tbody tr:first-child > :nth-child(%d)", i)
-			if !nameStandsBeside(t, b, cell) {
-				t.Errorf("the name of the column is not shown beside the value of %s", cell)
+		cells := testkit.Value[[]struct{ Name, Column, Value string }](b, `[...document.querySelectorAll("table")].flatMap(table =>
+			[...table.querySelectorAll("td")].filter(cell => cell.innerText).map(cell => ({
+				cell, column: table.tHead.rows[0].cells[cell.cellIndex].textContent,
+			}))).map(({ cell, column }, i) => {
+				cell.id = "cell-" + i;
+				return { name: getComputedStyle(cell, "::before").content.replaceAll('"', ""), column, value: cell.innerText };
+			})`)
+		if len(cells) == 0 {
+			t.Fatal("no values in the tables")
+		}
+		for i, cell := range cells {
+			if cell.Name != cell.Column || !nameStandsBeside(t, b, fmt.Sprintf("#cell-%d", i)) {
+				t.Errorf("beside %q I do not see %q, the name of its column", cell.Value, cell.Column)
 			}
 		}
 	})
@@ -148,6 +157,12 @@ func TestComponents(t *testing.T) {
 				}
 				if got := heard(t, b, message+" [role=img]").name; got != want.sign {
 					t.Errorf("%s: the sign of %s is called %q, want %q", mode, want.kind, got, want.sign)
+				}
+				if !testkit.Value[bool](b, `(() => {
+					const sign = document.querySelector("`+message+` [role=img] svg"), drawn = sign.getBoundingClientRect();
+					return sign.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && drawn.width > 0 && drawn.height > 0;
+				})()`) {
+					t.Errorf("%s: the sign of %s is not shown", mode, want.kind)
 				}
 				if got := testkit.Value[string](b, `document.querySelector("`+message+`").innerText.trim()`); got != want.text {
 					t.Errorf("%s: %s says %q, want %q", mode, want.kind, got, want.text)

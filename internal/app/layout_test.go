@@ -24,6 +24,15 @@ func TestLayout(t *testing.T) {
 			b.Open(path, "light")
 			b.ExpectBar(path, "Pocket CFO", "AD", "Log out")
 		}
+		phone := testkit.OpenPhone(t)
+		phone.LogIn()
+		for _, path := range []string{"/", "/components"} {
+			phone.Open(path, "light")
+			phone.ExpectBar(path+" on a phone", "Pocket CFO", "AD")
+			if !testkit.Value[bool](phone, `(() => { const r = document.querySelector("body > header button svg").getBoundingClientRect(); return r.width > 0 && r.height > 0 })()`) {
+				t.Errorf("%s on a phone: the icon to log out is missing", path)
+			}
+		}
 	})
 
 	t.Run("The product name leads to the start", func(t *testing.T) {
@@ -45,7 +54,7 @@ func TestLayout(t *testing.T) {
 	t.Run("I can log out from every page", func(t *testing.T) {
 		t.Parallel()
 		b := testkit.Open(t)
-		for _, path := range []string{"/", "/components"} {
+		for _, path := range []string{"/", "/components", "/does/not/exist"} {
 			b.LogIn()
 			b.Open(path, "light")
 			ended := b.LogOut()

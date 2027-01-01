@@ -72,7 +72,8 @@ data yet.
 > **Title:** Every page after the login has the top bar
 > **Situation:** I am logged in as Ada Dunn.
 > **Action:** I open the home page, and the component page.
-> **Expected:** Both show "Pocket CFO", my initials "AD" and "Log out" at the top.
+> **Expected:** Both show "Pocket CFO", my initials "AD" and the button to log out at the top. On a
+> phone, the button is only an icon.
 
 > **Title:** The product name leads to the start
 > **Situation:** I am logged in and on the component page.
@@ -80,9 +81,9 @@ data yet.
 > **Expected:** I am on the home page.
 
 > **Title:** I can log out from every page
-> **Situation:** I am logged in and on the component page.
+> **Situation:** I am logged in and on any page, also the not found page.
 > **Action:** I click "Log out" in the top bar.
-> **Expected:** I am logged out of Pocket CFO and of WorkOS. The home address shows the login page.
+> **Expected:** I am logged out of Pocket CFO and of WorkOS. The start page shows "Log in".
 
 > **Title:** The login page has no top bar
 > **Situation:** I am not logged in.
@@ -141,3 +142,4 @@ keyboard, and large text on a phone.
   tooltip does not close with the Escape key, because that would need JavaScript
 - 2027-01-01 · spec · the owner added three cases for the phone
 - 2027-01-01 · done · reviewed by the owner, merged and live (#87)
+- 2027-01-02 · TIT-48 · the owner approved clearer wording for the cases about the top bar and the log out

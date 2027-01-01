@@ -164,6 +164,19 @@ func TestPaper(t *testing.T) {
 				t.Errorf("%q is printed %d times", once, n)
 			}
 		}
+		for _, twice := range testkit.Value[[]string](b, `(() => {
+			const seen = new Set(), twice = [];
+			for (const e of document.querySelectorAll(".mode > * > *, .mode .row > *, .colours > li")) {
+				if (!e.checkVisibility()) continue;
+				const part = e.closest(".mode > *").querySelector("h3").textContent;
+				const component = [part, e.tagName, e.className, e.innerText].join(" | ");
+				if (seen.has(component)) twice.push(component);
+				seen.add(component);
+			}
+			return seen.size ? twice : ["nothing was found"];
+		})()`) {
+			t.Errorf("printed more than once: %s", twice)
+		}
 	})
 
 	t.Run("A status, a total and a message are clear without colours", func(t *testing.T) {
@@ -204,6 +217,7 @@ func TestPaper(t *testing.T) {
 			t.Fatalf("only %d pages", len(sheets))
 		}
 		const margin = 40 // 15 mm are 42.5 points
+		// The amounts are not marked: Chrome shrinks a page that is too wide, so they never reach the margin.
 		for i, sheet := range sheets {
 			if math.Abs(sheet.Width-595) > 1 || math.Abs(sheet.Height-842) > 1 {
 				t.Errorf("page %d is %v x %v points, not A4", i+1, sheet.Width, sheet.Height)

@@ -5,7 +5,7 @@ import (
 	_ "embed"
 	"net/http"
 
-	"github.com/titaniumcoder/pocket-cfo/internal/login"
+	"github.com/titaniumcoder/pocket-cfo/internal/auth"
 	"github.com/titaniumcoder/pocket-cfo/internal/ui"
 )
 
@@ -15,16 +15,16 @@ var pagesText string
 var pages = ui.NewPages(pagesText)
 
 type app struct {
-	login *login.Login
+	auth *auth.Auth
 }
 
 // New returns the whole app.
-func New(config login.Config) (http.Handler, error) {
-	l, err := login.New(config)
+func New(config auth.Config) (http.Handler, error) {
+	au, err := auth.New(config)
 	if err != nil {
 		return nil, err
 	}
-	a := &app{login: l}
+	a := &app{auth: au}
 
 	private := http.NewServeMux()
 	private.HandleFunc("GET /components", components)
@@ -35,27 +35,27 @@ func New(config login.Config) (http.Handler, error) {
 	public := http.NewServeMux()
 	public.HandleFunc("GET /{$}", a.home)
 	public.HandleFunc("GET /app.css", ui.ServeStylesheet)
-	public.HandleFunc("POST /login", l.Start)
-	public.HandleFunc("GET /auth/callback", l.Callback)
-	public.HandleFunc("POST /logout", l.Logout)
-	public.Handle("/", l.Require(private))
+	public.HandleFunc("POST /login", au.Start)
+	public.HandleFunc("GET /auth/callback", au.Callback)
+	public.HandleFunc("POST /logout", au.Logout)
+	public.Handle("/", au.Require(private))
 	return public, nil
 }
 
 func (a *app) home(w http.ResponseWriter, r *http.Request) {
-	user, ok := a.login.User(r)
+	user, ok := a.auth.User(r)
 	if !ok {
-		login.ShowPage(w, http.StatusOK, "/", "")
+		auth.ShowPage(w, http.StatusOK, "/", "")
 		return
 	}
-	pages.Show(w, http.StatusOK, "home", struct{ User login.User }{user})
+	pages.Show(w, http.StatusOK, "home", struct{ User auth.User }{user})
 }
 
 // notFound is also for a record of another company, so nobody can tell it from a missing one.
 func notFound(w http.ResponseWriter, r *http.Request) {
-	pages.Show(w, http.StatusNotFound, "not-found", struct{ User login.User }{login.CurrentUser(r)})
+	pages.Show(w, http.StatusNotFound, "not-found", struct{ User auth.User }{auth.CurrentUser(r)})
 }
 
 func components(w http.ResponseWriter, r *http.Request) {
-	ui.ShowComponents(w, login.CurrentUser(r).Initials)
+	ui.ShowComponents(w, auth.CurrentUser(r).Initials)
 }

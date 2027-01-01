@@ -24,7 +24,7 @@ import (
 	"github.com/chromedp/chromedp/kb"
 
 	"github.com/titaniumcoder/pocket-cfo/internal/app"
-	"github.com/titaniumcoder/pocket-cfo/internal/login"
+	"github.com/titaniumcoder/pocket-cfo/internal/auth"
 )
 
 //go:embed testdata/axe.min.js
@@ -60,7 +60,7 @@ func OpenAs(t *testing.T, user map[string]any) *Browser {
 	stub, later := &workosStub{user: user}, &atomic.Int64{}
 	server := httptest.NewUnstartedServer(nil)
 	address := "http://" + server.Listener.Addr().String()
-	handler, err := app.New(login.Config{
+	handler, err := app.New(auth.Config{
 		ClientID: "client_test",
 		APIKey:   "key_test",
 		BaseURL:  address,

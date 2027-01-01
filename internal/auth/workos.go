@@ -1,4 +1,4 @@
-package login
+package auth
 
 import (
 	"bytes"
@@ -15,10 +15,10 @@ import (
 const workosURL = "https://api.workos.com/user_management"
 
 // authorizeURL is the login page of WorkOS. It sends state back with the answer.
-func (l *Login) authorizeURL(state string) string {
+func (a *Auth) authorizeURL(state string) string {
 	return workosURL + "/authorize?" + url.Values{
-		"client_id":     {l.config.ClientID},
-		"redirect_uri":  {l.config.BaseURL + "/auth/callback"},
+		"client_id":     {a.config.ClientID},
+		"redirect_uri":  {a.config.BaseURL + "/auth/callback"},
 		"response_type": {"code"},
 		"provider":      {"authkit"},
 		"state":         {state},
@@ -26,18 +26,18 @@ func (l *Login) authorizeURL(state string) string {
 }
 
 // logoutURL ends the session at WorkOS and leads back to the start page.
-func (l *Login) logoutURL(sessionID string) string {
+func (a *Auth) logoutURL(sessionID string) string {
 	return workosURL + "/sessions/logout?" + url.Values{
 		"session_id": {sessionID},
-		"return_to":  {l.config.BaseURL + "/"},
+		"return_to":  {a.config.BaseURL + "/"},
 	}.Encode()
 }
 
 // authenticate exchanges the code from the callback for the user's data.
-func (l *Login) authenticate(ctx context.Context, code string) (*session, error) {
+func (a *Auth) authenticate(ctx context.Context, code string) (*session, error) {
 	body, err := json.Marshal(map[string]string{
-		"client_id":     l.config.ClientID,
-		"client_secret": l.config.APIKey,
+		"client_id":     a.config.ClientID,
+		"client_secret": a.config.APIKey,
 		"grant_type":    "authorization_code",
 		"code":          code,
 	})
@@ -49,7 +49,7 @@ func (l *Login) authenticate(ctx context.Context, code string) (*session, error)
 		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	res, err := l.config.Client.Do(req)
+	res, err := a.config.Client.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -70,6 +70,7 @@ func (l *Login) authenticate(ctx context.Context, code string) (*session, error)
 		Email     string `json:"email"`
 		FirstName string `json:"first_name"`
 		LastName  string `json:"last_name"`
+		Picture   string `json:"profile_picture_url"`
 	}
 	if err := json.Unmarshal(answer.User, &user); err != nil {
 		return nil, fmt.Errorf("read user: %w", err)
@@ -110,10 +111,11 @@ func (l *Login) authenticate(ctx context.Context, code string) (*session, error)
 		User: User{
 			Name:     name,
 			Initials: firstLetter(user.FirstName) + firstLetter(user.LastName),
+			Avatar:   user.Picture,
 			Login:    string(login),
 			Token:    prettyToken.String(),
 		},
 		ID:      claims.SessionID,
-		Expires: l.config.Now().Add(sessionLength),
+		Expires: a.config.Now().Add(sessionLength),
 	}, nil
 }

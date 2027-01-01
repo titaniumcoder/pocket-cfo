@@ -27,8 +27,9 @@ cmd/
 internal/
   app/             puts the areas together: the list of addresses, which of them are public,
                    the home page and the not found page
-  login/           log in, the way back, log out, the session cookie, the check in front of
-                   private pages, the login page. WorkOS has its own file in it
+  auth/            authentication, and later authorization: log in, the way back, log out, the
+                   session cookie, the check in front of private pages, the login page. WorkOS has
+                   its own file in it
   ui/              shared components such as buttons and the top bar, and the component page
   testkit/         only for tests: starts the app with a browser and a stub for WorkOS
 web/               what all areas share: the stylesheet and icons, later logos
@@ -45,15 +46,17 @@ docs/, go.mod, Dockerfile, fly.toml, DESIGN.md ...   stay at the top
 - **Not used**, although often seen: `pkg/`, which is for code that other projects may use.
 - **`AGENTS.md`**, "Structure", says that programs are in `cmd/`, areas in `internal/` and shared files
   in `web/`.
-- **Who may use whom**: `app` uses `login` and `ui`; `login` uses `ui`; `ui` uses neither. A
+- **Who may use whom**: `app` uses `auth` and `ui`; `auth` uses `ui`; `ui` uses neither. A
   later area such as clients is added in `app`.
 - **Pages** move into the folder they belong to. The shared components are in `ui`.
-- **Other areas learn from `login` only who is logged in.** How the cookie and WorkOS work stays
+- **Other areas learn from `auth` only who is logged in.** How the cookie and WorkOS work stays
   inside.
+- **The user has an `Avatar`** (owner): the address of the picture that WorkOS sends. It is only kept,
+  not shown yet. Whoever is logged in when this goes live gets it with the next login.
 - **The tests use a stub for WorkOS**: it gives fixed answers in place of the real one. The
   connection to WorkOS and the clock are handed to the app when it starts. The real start uses the
   real ones, the tests the stub and a clock they can set. There is no switch for it in the live app.
-- **Tests** move to their area: login tests to `internal/login/`, look tests to `internal/ui/`,
+- **Tests** move to their area: login tests to `internal/auth/`, look tests to `internal/ui/`,
   layout and not found tests to `internal/app/`. Titles, steps and expectations stay as they are;
   only how they start the app and call the shared helpers changes.
 - **`Dockerfile` and `.dockerignore`** have to include the new folders and build
@@ -110,3 +113,9 @@ and 7 in `not-found-page.md`.
   108 requests, also with a login cookie in the old format. The image was built with Podman
 - 2027-01-01 · review · a fresh reviewer found no change for the user and one misplaced comment about
   the cookie; fixed
+- 2027-01-01 · review · the owner's comments: `login` is now `auth`, the user has an `Avatar`, and the
+  check of the way back is simpler. The new check gave the same result as the old one for 5 million
+  random addresses
+- 2027-01-01 · review · session cookie checked (owner): none of 1,323 forged versions was accepted, nor
+  one with another key or after its 24 hours. Still open: it is not tied to exactly our address
+  (TIT-35), and a stolen cookie works until it expires, even after logging out (TIT-7)

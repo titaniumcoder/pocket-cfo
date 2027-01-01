@@ -1,4 +1,4 @@
-package login_test
+package auth_test
 
 import (
 	"fmt"

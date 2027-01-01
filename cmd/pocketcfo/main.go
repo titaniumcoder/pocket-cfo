@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/titaniumcoder/pocket-cfo/internal/app"
-	"github.com/titaniumcoder/pocket-cfo/internal/login"
+	"github.com/titaniumcoder/pocket-cfo/internal/auth"
 )
 
 func env(name, fallback string) string {
@@ -20,7 +20,7 @@ func env(name, fallback string) string {
 
 func main() {
 	port := env("PORT", "8080")
-	handler, err := app.New(login.Config{
+	handler, err := app.New(auth.Config{
 		ClientID: os.Getenv("WORKOS_CLIENT_ID"),
 		APIKey:   os.Getenv("WORKOS_API_KEY"),
 		BaseURL:  env("BASE_URL", "http://localhost:"+port),

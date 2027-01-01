@@ -192,8 +192,8 @@ that WorkOS accepts.
 - [ ] Log in by email code: I am on the page I wanted.
 - [ ] Log in with GitHub.
 - [ ] Log in while still known to WorkOS.
-- [ ] Log out: I am back on the login page, without a long wait.
-- [ ] Log in again right after.
+- [x] Log out: I am back on the login page, without a long wait.
+- [x] Log in again right after.
 - [ ] The component page looks as before, with its colour boxes.
 
 Right after the merge, on the live app, in Chrome, Safari, Safari on the iPhone and Firefox:
@@ -208,7 +208,7 @@ If "Log in" or "Log out" does nothing or fails on the live app: revert the merge
 ## Subtasks
 
 - [x] 1. The headers, the checksum, the logout, with the proposed tests
-- [ ] 2. Owner's review of this plan, the test spec and the code
+- [x] 2. Owner's review of this plan, the test spec and the code
 - [ ] 3. The checklist
 
 ## Open questions
@@ -225,3 +225,5 @@ If "Log in" or "Log out" does nothing or fails on the live app: revert the merge
 - 2027-01-01 · review · a fresh reviewer's findings fixed: "Log out" clears only storage; the end of
   a login is covered; the tests notice a broken permissions list and a stylesheet asked for in the
   wrong mode; checklist split into before and after the merge
+- 2027-01-01 · merge · the owner logged in, out and in again on their computer, "Login test worked";
+  merged and live (#93). The lines of the checklist without a tick were not reported one by one

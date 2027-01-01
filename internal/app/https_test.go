@@ -70,7 +70,7 @@ func answers(t *testing.T, b *testkit.Browser) map[string]http.Header {
 		{"an address with a double slash", "GET", "//components", false, 307},
 		{"the stylesheet", "GET", "/app.css", false, 200},
 	} {
-		request, err := http.NewRequestWithContext(t.Context(), ask.method, b.URL+ask.path, nil)
+		request, err := http.NewRequestWithContext(t.Context(), ask.method, b.Server+ask.path, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -94,7 +94,7 @@ func answers(t *testing.T, b *testkit.Browser) map[string]http.Header {
 		refuses bool
 		status  int
 	}{{"the end of a login", false, 303}, {"a login that WorkOS refuses", true, 502}} {
-		start, err := client.Post(b.URL+"/login", "", nil)
+		start, err := client.Post(b.Server+"/login", "", nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -103,7 +103,7 @@ func answers(t *testing.T, b *testkit.Browser) map[string]http.Header {
 		if err != nil {
 			t.Fatal(err)
 		}
-		request, err := http.NewRequestWithContext(t.Context(), "GET", b.URL+"/auth/callback?"+url.Values{"code": {"code"}, "state": {to.Query().Get("state")}}.Encode(), nil)
+		request, err := http.NewRequestWithContext(t.Context(), "GET", b.Server+"/auth/callback?"+url.Values{"code": {"code"}, "state": {to.Query().Get("state")}}.Encode(), nil)
 		if err != nil {
 			t.Fatal(err)
 		}

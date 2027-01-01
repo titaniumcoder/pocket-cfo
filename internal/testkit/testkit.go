@@ -8,9 +8,11 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
+	"net/http/httputil"
 	"net/url"
 	"os/exec"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -36,11 +38,15 @@ var measure string
 const PhoneWidth = 360
 
 type Browser struct {
-	t          *testing.T
-	Ctx        context.Context
-	URL        string
-	workos     *workosStub
-	clockAhead *atomic.Int64
+	t   *testing.T
+	Ctx context.Context
+	// URL is what the browser opens. Server is where the app itself listens, for a plain HTTP
+	// client: the same, unless a proxy is in front.
+	URL, Server   string
+	sessionCookie string
+	otherSites    *sync.Map
+	workos        *workosStub
+	clockAhead    *atomic.Int64
 }
 
 var Ada = map[string]any{"id": "user_01TEST", "email": "ada.with.a.long.address@example.com", "first_name": "Ada", "last_name": "Dunn"}
@@ -55,11 +61,13 @@ func OpenAs(t *testing.T, user map[string]any) *Browser {
 	return open(t, user, "")
 }
 
-// OpenLive runs the app as it runs live: it knows its https address, and speaks HTTP to the proxy
-// in front of it, which here is the test.
+const liveAddress = "https://pocket-cfo.titaniumcoder.test"
+
+// OpenLive runs the app as it runs live: the browser opens its https address, and the app speaks
+// HTTP to the proxy in front of it, which here is part of the test.
 func OpenLive(t *testing.T) *Browser {
 	t.Helper()
-	return open(t, Ada, "https://pocket-cfo.titaniumcoder.com")
+	return open(t, Ada, liveAddress)
 }
 
 func open(t *testing.T, user map[string]any, baseURL string) *Browser {
@@ -82,6 +90,11 @@ func open(t *testing.T, user map[string]any, baseURL string) *Browser {
 	t.Cleanup(server.Close)
 
 	options := chromedp.DefaultExecAllocatorOptions[:]
+	browserAddress, sessionCookie, otherSites := address, "session", &sync.Map{}
+	if baseURL != "" {
+		browserAddress, sessionCookie = baseURL, "__Host-session"
+		options = append(options, behindProxy(t, baseURL, server.URL, otherSites)...)
+	}
 	// On GitHub there is also a Chromium, which may not use its sandbox and does not start.
 	if chrome, err := exec.LookPath("google-chrome"); err == nil {
 		options = append(options, chromedp.ExecPath(chrome))
@@ -96,7 +109,48 @@ func open(t *testing.T, user map[string]any, baseURL string) *Browser {
 	}
 	ctx, cancel = context.WithTimeout(ctx, 20*time.Second)
 	t.Cleanup(cancel)
-	return &Browser{t: t, Ctx: ctx, URL: address, workos: stub, clockAhead: clockAhead}
+	return &Browser{t: t, Ctx: ctx, URL: browserAddress, Server: address, sessionCookie: sessionCookie, otherSites: otherSites, workos: stub, clockAhead: clockAhead}
+}
+
+// Serve puts another site on the internet that the browser of OpenLive sees, below
+// titaniumcoder.test or example.
+func (b *Browser) Serve(host string, site http.HandlerFunc) {
+	b.otherSites.Store(host, site)
+}
+
+// behindProxy takes HTTPS and passes the Host header on unchanged, as the proxy of Fly does. Chrome
+// reaches it under the real name, and never a real server.
+func behindProxy(t *testing.T, address, app string, otherSites *sync.Map) []chromedp.ExecAllocatorOption {
+	t.Helper()
+	public, err := url.Parse(address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	target, err := url.Parse(app)
+	if err != nil {
+		t.Fatal(err)
+	}
+	toApp := &httputil.ReverseProxy{Rewrite: func(r *httputil.ProxyRequest) {
+		r.SetURL(target)
+		r.Out.Host = r.In.Host
+	}}
+	proxy := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Host == public.Host {
+			toApp.ServeHTTP(w, r)
+			return
+		}
+		if site, ok := otherSites.Load(r.Host); ok {
+			site.(http.HandlerFunc)(w, r)
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	t.Cleanup(proxy.Close)
+	front := proxy.Listener.Addr().String()
+	return []chromedp.ExecAllocatorOption{
+		chromedp.Flag("host-resolver-rules", "MAP *.titaniumcoder.test "+front+", MAP *.example "+front+", MAP api.workos.com ~NOTFOUND"),
+		chromedp.IgnoreCertErrors,
+	}
 }
 
 func (b *Browser) SetClockAhead(by time.Duration) {
@@ -114,7 +168,7 @@ func (b *Browser) LogIn() *http.Cookie {
 		b.t.Fatal(err)
 	}
 	client := &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	res, err := client.Post(b.URL+"/login", "", nil)
+	res, err := client.Post(b.Server+"/login", "", nil)
 	if err != nil {
 		b.t.Fatal(err)
 	}
@@ -123,14 +177,14 @@ func (b *Browser) LogIn() *http.Cookie {
 	if err != nil {
 		b.t.Fatal(err)
 	}
-	res, err = client.Get(b.URL + "/auth/callback?" + url.Values{"code": {"code"}, "state": {to.Query().Get("state")}}.Encode())
+	res, err = client.Get(b.Server + "/auth/callback?" + url.Values{"code": {"code"}, "state": {to.Query().Get("state")}}.Encode())
 	if err != nil {
 		b.t.Fatal(err)
 	}
 	_ = res.Body.Close()
 	for _, c := range res.Cookies() {
-		if c.Name == "session" {
-			b.Do(Send(network.SetCookie, network.SetCookieParams{Name: c.Name, Value: c.Value, URL: b.URL}))
+		if c.Name == b.sessionCookie {
+			b.Do(Send(network.SetCookie, network.SetCookieParams{Name: c.Name, Value: c.Value, URL: b.URL, Path: c.Path, Secure: &c.Secure, HTTPOnly: &c.HttpOnly}))
 			return c
 		}
 	}
@@ -161,6 +215,17 @@ func (b *Browser) ExpectText(text string) {
 
 func (b *Browser) ExpectReadable(where string) {
 	b.t.Helper()
+	b.expectReadable(where, true)
+}
+
+// ExpectReadableLinks is for a page whose only controls are links, which have no border to measure.
+func (b *Browser) ExpectReadableLinks(where string) {
+	b.t.Helper()
+	b.expectReadable(where, false)
+}
+
+func (b *Browser) expectReadable(where string, buttons bool) {
+	b.t.Helper()
 	const look = `[...document.querySelectorAll("a, button")].map(e => { const s = getComputedStyle(e); return s.color + s.backgroundColor + s.outline }).join()`
 	normal := Value[string](b, look)
 	for _, state := range []struct {
@@ -184,7 +249,7 @@ func (b *Browser) ExpectReadable(where string) {
 		for _, p := range got.Problems {
 			b.t.Errorf("%s, %s: %s", where, state.name, p)
 		}
-		if got.Texts == 0 || got.Edges == 0 || state.name == "keyboard" && got.Rings == 0 {
+		if got.Texts == 0 || (got.Edges > 0) != buttons || state.name == "keyboard" && got.Rings == 0 {
 			b.t.Errorf("%s, %s: nothing was measured: %+v", where, state.name, got)
 		}
 	}

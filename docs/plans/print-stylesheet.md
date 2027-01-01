@@ -1,8 +1,8 @@
 # Print stylesheet
 
-- **Status**: approved by the owner on 2027-01-01; what changed after that waits for a second look
+- **Status**: done, live since 2027-01-01 (#97)
 - **Card**: TIT-40 in Linear, part of TIT-5
-- **Needs**: TIT-38 (built, not merged)
+- **Needs**: TIT-38 (done)
 
 ## Goal
 
@@ -148,12 +148,12 @@ Not covered by a test:
 
 - [x] 1. The stylesheet and the proposed tests
 - [x] 2. Owner's review of this plan, the test spec and the code
-- [ ] 3. The owner prints the component page once, on paper
+- [ ] 3. The owner prints the component page once, on paper (not reported when the card was closed)
 
 ## Open questions
 
-- Is it enough that headings and totals are kept in place in Chrome only?
-- Should the component page print "Light mode" as its heading, as it does now?
+- none. The card was approved as built: headings and totals are kept in place in Chrome only, and the
+  component page prints "Light mode" as its heading.
 
 ## Progress log
 
@@ -170,3 +170,5 @@ Not covered by a test:
   code. A close button is not printed, and a success message that has disappeared stays away on paper
 - 2027-01-01 · on top of the floating messages of TIT-38 · on paper messages stand above the content, so
   they hide nothing
+- 2027-01-01 · merge · the changes after the first approval approved by the owner; merged and live (#97)
+- 2027-01-01 · closed with TIT-5

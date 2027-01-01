@@ -20,8 +20,6 @@ import (
 )
 
 const (
-	stateCookie   = "login_state"
-	sessionCookie = "session"
 	sessionLength = 24 * time.Hour
 
 	// A cookie holds about 4000 characters.
@@ -58,8 +56,11 @@ type Config struct {
 }
 
 type Authenticator struct {
-	config  Config
-	cookies cipher.AEAD
+	config        Config
+	cookies       cipher.AEAD
+	secure        bool
+	sessionCookie string
+	stateCookie   string
 }
 
 func New(config Config) (*Authenticator, error) {
@@ -76,7 +77,15 @@ func New(config Config) (*Authenticator, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Authenticator{config: config, cookies: cookies}, nil
+	a := &Authenticator{config: config, cookies: cookies, sessionCookie: "session", stateCookie: "login_state"}
+	// Another app under titaniumcoder.com can set cookies for all of it. A browser takes a __Host-
+	// cookie only from this very address over HTTPS. Not on localhost: not every browser accepts
+	// Secure cookies there.
+	if strings.HasPrefix(config.BaseURL, "https://") {
+		a.secure = true
+		a.sessionCookie, a.stateCookie = "__Host-"+a.sessionCookie, "__Host-"+a.stateCookie
+	}
+	return a, nil
 }
 
 type userKey struct{}
@@ -128,14 +137,14 @@ func (a *Authenticator) Start(w http.ResponseWriter, r *http.Request) {
 	if len(to) > maxPathInCookie {
 		to = "/"
 	}
-	a.setCookie(w, stateCookie, state+"."+base64.RawURLEncoding.EncodeToString([]byte(to)), 10*time.Minute)
+	a.setCookie(w, a.stateCookie, state+"."+base64.RawURLEncoding.EncodeToString([]byte(to)), 10*time.Minute)
 	http.Redirect(w, r, a.authorizeURL(state), http.StatusSeeOther)
 }
 
 func (a *Authenticator) Callback(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
-	state, to := startedLogin(r)
-	a.deleteCookie(w, stateCookie)
+	state, to := a.startedLogin(r)
+	a.deleteCookie(w, a.stateCookie)
 	if state == "" || state != query.Get("state") {
 		ShowLoginPage(w, http.StatusBadRequest, to, "This login has expired. Please log in again.")
 		return
@@ -158,12 +167,12 @@ func (a *Authenticator) Callback(w http.ResponseWriter, r *http.Request) {
 		ShowLoginPage(w, http.StatusInternalServerError, to, "The login did not work. Please try again.")
 		return
 	}
-	a.setCookie(w, sessionCookie, value, sessionLength)
+	a.setCookie(w, a.sessionCookie, value, sessionLength)
 	http.Redirect(w, r, to, http.StatusSeeOther)
 }
 
-func startedLogin(r *http.Request) (state, to string) {
-	cookie, err := r.Cookie(stateCookie)
+func (a *Authenticator) startedLogin(r *http.Request) (state, to string) {
+	cookie, err := r.Cookie(a.stateCookie)
 	if err != nil {
 		return "", "/"
 	}
@@ -177,7 +186,7 @@ func startedLogin(r *http.Request) (state, to string) {
 
 func (a *Authenticator) Logout(w http.ResponseWriter, r *http.Request) {
 	s, err := a.readSession(r)
-	a.deleteCookie(w, sessionCookie)
+	a.deleteCookie(w, a.sessionCookie)
 	// Never "cookies": that would delete the cookies of all of titaniumcoder.com. Not "cache": it can
 	// hold up the logout for seconds, and our pages are never cached.
 	w.Header().Set("Clear-Site-Data", `"storage"`)
@@ -198,7 +207,7 @@ func (a *Authenticator) seal(s *session) (string, error) {
 }
 
 func (a *Authenticator) readSession(r *http.Request) (*session, error) {
-	cookie, err := r.Cookie(sessionCookie)
+	cookie, err := r.Cookie(a.sessionCookie)
 	if err != nil {
 		return nil, err
 	}
@@ -237,7 +246,7 @@ func (a *Authenticator) setCookie(w http.ResponseWriter, name, value string, len
 		Path:     "/",
 		MaxAge:   int(length.Seconds()),
 		HttpOnly: true,
-		Secure:   strings.HasPrefix(a.config.BaseURL, "https://"),
+		Secure:   a.secure,
 		SameSite: http.SameSiteLaxMode,
 	})
 }

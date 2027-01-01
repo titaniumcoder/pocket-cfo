@@ -226,8 +226,11 @@ func (b *Browser) ExpectReadableLinks(where string) {
 
 func (b *Browser) expectReadable(where string, buttons bool) {
 	b.t.Helper()
-	const look = `[...document.querySelectorAll("a, button")].map(e => { const s = getComputedStyle(e); return s.color + s.backgroundColor + s.outline }).join()`
-	normal := Value[string](b, look)
+	const look = `[...document.querySelectorAll("a, button, input, select, textarea")].map(e => { const s = getComputedStyle(e); return s.color + s.backgroundColor + s.borderColor + s.outline }).join()`
+	// Buttons that change would hide fields that do not, so each field is compared on its own.
+	const fields = `[...document.querySelectorAll("input:enabled:not(.focus), select:enabled:not(.focus), textarea:enabled:not(.focus)")].map(e => { const s = getComputedStyle(e); return { name: e.outerHTML.slice(0, 120), look: s.borderColor + s.outline } })`
+	type field struct{ Name, Look string }
+	normal, normalFields := Value[string](b, look), Value[[]field](b, fields)
 	for _, state := range []struct {
 		name    string
 		classes []string
@@ -241,6 +244,13 @@ func (b *Browser) expectReadable(where string, buttons bool) {
 		Value[bool](b, `document.body.offsetWidth, document.getAnimations().forEach(a => a.finish()), true`)
 		if state.classes != nil && Value[string](b, look) == normal {
 			b.t.Fatalf("%s: nothing looks different when %s", where, state.name)
+		}
+		if state.name == "keyboard" {
+			for i, f := range Value[[]field](b, fields) {
+				if f.Look == normalFields[i].Look {
+					b.t.Errorf("%s: the field looks the same when reached by keyboard: %s", where, f.Name)
+				}
+			}
 		}
 		got := Value[struct {
 			Problems            []string
@@ -258,6 +268,19 @@ func (b *Browser) expectReadable(where string, buttons bool) {
 
 func (b *Browser) ExpectAccessible(where string) {
 	b.t.Helper()
+	b.expectAccessible("document", where)
+}
+
+// ExpectAccessiblePart is for what floats: axe-core cannot tell the contrast of what lies below it.
+func (b *Browser) ExpectAccessiblePart(selector, where string) {
+	b.t.Helper()
+	b.expectAccessible(fmt.Sprintf("%q", selector), where)
+}
+
+func (b *Browser) expectAccessible(context, where string) {
+	b.t.Helper()
+	// A message that still fades in would be measured half transparent.
+	Value[bool](b, `document.getAnimations().forEach(a => a.finish()), true`)
 	Value[bool](b, axe+"\n;true")
 	type finding struct {
 		ID, Help string
@@ -266,7 +289,7 @@ func (b *Browser) ExpectAccessible(where string) {
 			FailureSummary string
 		}
 	}
-	got := Value[struct{ Violations, Incomplete, Passes []finding }](b, `axe.run(document)`, chromedp.EvalAwaitPromise)
+	got := Value[struct{ Violations, Incomplete, Passes []finding }](b, "axe.run("+context+")", chromedp.EvalAwaitPromise)
 	if len(got.Passes) == 0 {
 		b.t.Errorf("%s: nothing was checked", where)
 	}
@@ -345,7 +368,7 @@ func (b *Browser) ExpectNothingCutOff(where string, width int) {
 			const r = e.getBoundingClientRect(), name = e.outerHTML.slice(0, 120);
 			if (r.left < 0 || r.right > width + 0.5) problems.push("outside the screen: " + name);
 			if (getComputedStyle(e).display === "inline") continue;
-			if (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1) problems.push("does not fit: " + name);
+			if (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1) problems.push(`+"`does not fit, ${e.scrollWidth} x ${e.scrollHeight} in ${e.clientWidth} x ${e.clientHeight}: ${name}`"+`);
 		}
 		return problems;
 	})()`, width)) {
@@ -383,7 +406,7 @@ func forcePseudoClasses(classes []string) chromedp.Action[chromedp.Void] {
 	return func(ctx context.Context, t *chromedp.Target) (done chromedp.Void, err error) {
 		// chromedp reads the document itself after each page load, which makes all earlier node
 		// ids invalid. Only the nodes that it knows are safe to use.
-		nodes, err := chromedp.Nodes(chromedp.CSSAll("a, button:enabled"))(ctx, t)
+		nodes, err := chromedp.Nodes(chromedp.CSSAll("a, button:enabled, input:enabled, select:enabled, textarea:enabled"))(ctx, t)
 		if err != nil {
 			return
 		}

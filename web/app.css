@@ -36,12 +36,14 @@
     --text-label: 0.8125rem;
     --text-caption: 0.75rem;
     --leading-small: 1rem;
+    --leading-body: 1.5rem;
     --tracking-title: -0.01em;
     --tracking-label: 0.06em;
 
     --space-1: 0.25rem;
     --space-label: 0.375rem;
     --space-2: 0.5rem;
+    --space-field: 0.625rem;
     --space-3: 0.75rem;
     --space-4: 1rem;
     --space-5: 1.25rem;
@@ -53,6 +55,7 @@
     --page-space: min(1.25rem, 4vw);
     --page-top: min(2rem, 4vw);
     --panel-space: min(1.5rem, 5vw);
+    --field-space: min(0.75rem, 3vw);
     --screen: 100dvb;
 
     --corner: 0.5rem;
@@ -61,6 +64,7 @@
     --icon: 1.125em;
     --line: 0.0625rem;
     --ring: 0.125rem;
+    --ring-field: 0.1875rem;
     --ring-strong: 0.25rem;
     --mark: 2.5rem;
     --mark-line: 0.25rem;
@@ -69,9 +73,16 @@
     --width-narrow: 26.25rem;
     --width-page: 77.5rem;
     --column: 15rem;
-    --column-wide: 22rem;
+    --column-wide: 28rem;
+
+    /* Black on a dark page needs much more of it to be seen. */
+    --shadow-floating: 0 0.25rem 1rem light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.6));
 
     --quick: 150ms;
+    /* Long enough to read a short sentence twice. */
+    --message-time: 8s;
+    /* Less than the screen, so the stack ends on it also below a high top bar. */
+    --messages-height: 60dvb;
   }
 }
 
@@ -322,6 +333,266 @@
     outline-offset: var(--ring);
   }
 
+  .field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-label);
+
+    label { color: var(--on-surface-variant); font-weight: 600; }
+  }
+
+  .input {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: var(--touch);
+    padding: var(--space-field) var(--field-space);
+    font: inherit;
+    color: var(--on-surface);
+    background: transparent;
+    border: var(--line) solid var(--outline);
+    border-radius: var(--corner);
+
+    &:is(:focus-visible, .focus) {
+      border-color: var(--primary);
+      outline: var(--ring-field) solid var(--primary);
+    }
+
+    &:disabled {
+      color: var(--on-surface-variant);
+      background: var(--surface-container);
+      border: var(--line) dashed var(--on-surface-variant);
+      cursor: not-allowed;
+    }
+
+    &[aria-invalid="true"] {
+      border-color: var(--error);
+
+      /* A gap, so the keyboard ring does not hide that the field is wrong. */
+      &:is(:focus-visible, .focus) { outline-offset: var(--ring); }
+    }
+  }
+
+  .field-error {
+    display: flex;
+    gap: var(--space-2);
+    color: var(--error);
+  }
+
+  :is(.field-error, .message) .icon { block-size: var(--leading-body); }
+
+  .table {
+    inline-size: 100%;
+    border-collapse: collapse;
+
+    caption { padding-block-end: var(--space-2); text-align: start; }
+
+    :is(th, td) {
+      padding: var(--space-2);
+      text-align: start;
+      vertical-align: baseline;
+      border-block-end: var(--line) solid var(--outline-variant);
+    }
+
+    thead th {
+      color: var(--on-surface-variant);
+      font-size: var(--text-label);
+      font-weight: 600;
+    }
+
+    tbody th { font-weight: 400; }
+    tfoot :is(th, td) { font-weight: 700; }
+
+    .numeric {
+      text-align: end;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    tr.positive { background: var(--success-container); }
+    tr.negative { background: var(--error-container); }
+  }
+
+  /* On phones each row is a block, and every value has the name of its column beside it. */
+  @media (width < 37.5rem) {
+    .table {
+      &, :is(caption, tbody, tfoot, tr, th) { display: block; }
+
+      thead { display: none; }
+      tr { padding-block: var(--space-2); border-block-end: var(--line) solid var(--outline-variant); }
+      :is(th, td) { padding-block: var(--space-1); border: 0; }
+      tbody th { font-weight: 700; }
+
+      td {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: var(--space-1) var(--space-4);
+
+        &::before {
+          content: attr(data-label);
+          color: var(--on-surface-variant);
+          font-weight: 400;
+        }
+
+        &:empty { display: none; }
+      }
+    }
+  }
+
+  .badge {
+    display: inline-block;
+    padding-inline: var(--space-2);
+    /* Keeps the pill visible with the high contrast colours of the system. */
+    border: var(--line) solid transparent;
+    border-radius: var(--corner-full);
+    font-size: var(--text-caption);
+    font-weight: 600;
+    line-height: var(--leading-body);
+    text-transform: capitalize;
+    white-space: nowrap;
+
+    &.draft { color: var(--on-surface-variant); background: var(--surface-container); }
+    &.issued { color: var(--on-primary-container); background: var(--primary-container); }
+    &.paid { color: var(--success); background: var(--success-container); }
+    &.overdue { color: var(--error); background: var(--error-container); }
+  }
+
+  /* Takes no place, so nothing in the page moves when a message comes or goes. The empty area
+     beside the messages belongs to the page below. */
+  .messages {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    block-size: 0;
+    pointer-events: none;
+
+    /* At the top of a narrow screen a message would hide the title of the page. */
+    @media (width < 37.5rem) {
+      position: fixed;
+      inset: auto 0 0;
+      block-size: auto;
+    }
+  }
+
+  .message-stack {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    margin-inline-start: auto;
+    max-block-size: var(--messages-height);
+    overflow-y: auto;
+    /* A scrolling box cuts off what leaves it, so the shadows get room inside. */
+    padding: var(--space-2) var(--page-space) var(--space-3);
+
+    > .message {
+      flex: none;
+      margin-block-end: var(--space-2);
+      box-shadow: var(--shadow-floating);
+      pointer-events: auto;
+    }
+
+    @media (width < 37.5rem) {
+      inline-size: auto;
+      margin-inline-start: 0;
+      /* The second part is the home bar of a phone, once the page may reach below it. */
+      padding: var(--space-3) var(--space-2) calc(var(--space-1) + env(safe-area-inset-bottom));
+    }
+  }
+
+  /* What the keyboard reaches is scrolled out from under the messages. Not scroll-padding on the
+     page: that also moves it while somebody types. */
+  :root:has(.message-stack > .message) main :is(a, button, input, select, textarea) {
+    scroll-margin-block-start: var(--messages-height);
+
+    @media (width < 37.5rem) { scroll-margin-block: 0 var(--messages-height); }
+  }
+
+  .message {
+    justify-self: end;
+    align-self: flex-end;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    box-sizing: border-box;
+    max-inline-size: min(100%, var(--width-narrow));
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface);
+    border: var(--line) solid var(--outline-variant);
+    border-inline-start: var(--mark-line) solid var(--tone);
+    border-radius: var(--corner);
+
+    .sign { display: flex; color: var(--tone); }
+    /* With "anywhere", large text would split words beside the button. */
+    p {
+      flex: 1 1 0;
+      max-inline-size: 100%;
+      overflow-wrap: break-word;
+    }
+
+    .close {
+      flex: none;
+      margin-inline-start: auto;
+      min-inline-size: var(--touch);
+      padding: 0;
+
+      /* Its place is kept, so nothing jumps when the script shows it. */
+      &[hidden] { visibility: hidden; }
+
+      @media (width < 37.5rem) {
+        background: transparent;
+        border-color: transparent;
+      }
+    }
+
+    &.success { --tone: var(--success); }
+    &.warning { --tone: var(--warning); }
+    &.failure { --tone: var(--error); }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: opacity var(--quick);
+
+      @starting-style { opacity: 0; }
+    }
+
+    @media (width < 37.5rem) {
+      justify-self: stretch;
+      align-self: stretch;
+      max-inline-size: none;
+      padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+    }
+  }
+
+  /* Two clocks: one hides a success, one gives up its place. The second also stands still while any
+     message is used, so nothing moves under the pointer or the focus. */
+  .message-stack > .message.success {
+    animation: leave 0s var(--message-time) forwards, collapse 0s var(--message-time) forwards;
+  }
+
+  .message-stack:is(:hover, :focus-within) > .message.success { animation-play-state: running, paused; }
+  .message-stack > .message.success:is(:hover, :focus-within) { animation-play-state: paused; }
+
+  @keyframes leave {
+    to { visibility: hidden; }
+  }
+
+  @keyframes collapse {
+    to {
+      max-block-size: 0;
+      margin-block: 0;
+      padding-block: 0;
+      border-block-width: 0;
+      overflow: hidden;
+    }
+  }
+
+  main:focus-visible {
+    outline: var(--ring) solid var(--primary);
+    outline-offset: calc(-1 * var(--ring));
+  }
+
   .tipped {
     position: relative;
     display: inline-grid;
@@ -337,12 +608,15 @@
 
       .label { display: none; }
 
+      /* Above the floating messages. A sample that always shows its tooltip stays under them. */
+      &:is(:hover, :focus-visible) + .tip,
+      & + .tip:hover { z-index: 3; }
+
       /* The invisible border joins it to the button, so the mouse can move onto it. */
       &:is(:hover, .hover, :focus-visible, .focus) + .tip,
       & + .tip:hover {
         display: block;
         position: absolute;
-        z-index: 1;
         inset-block-start: 100%;
         border-block-start: var(--space-2) solid transparent;
         background-clip: padding-box;

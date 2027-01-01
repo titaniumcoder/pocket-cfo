@@ -74,15 +74,26 @@
     }
   }
 
+  // What is typed into a field is no text node, so the walker above does not see it.
+  for (const e of document.querySelectorAll("input, select, textarea")) {
+    checkText(e, getComputedStyle(e), fill(e));
+    if (e.placeholder) problems.push(`placeholder is not measured: ${name(e)}`);
+  }
+
   for (const e of document.querySelectorAll("button, input, select, textarea")) {
     const style = getComputedStyle(e);
     const outside = fill(e.parentElement);
     const border = parse(style.borderTopColor);
     const inside = fill(e);
     const visible = parseFloat(style.borderTopWidth) > 0 && border && border.alpha > 0;
-    // A filled button is seen by its fill, the others by their border.
-    const edge = visible ? border : inside;
-    check("edge", e, edge, outside, 3);
+    const icon = e.querySelector("svg");
+    // A button that is only a sign, without a border and without a fill that stands out, is seen by
+    // its sign. A filled button is seen by its fill, the others by their border.
+    if (!visible && icon?.checkVisibility() && !e.innerText.trim() && inside && outside && contrast(inside, outside) < 3) {
+      check("sign", e, parse(getComputedStyle(icon).color), inside, 3);
+    } else {
+      check("edge", e, visible ? border : inside, outside, 3);
+    }
     edges++;
   }
 

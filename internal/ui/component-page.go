@@ -16,16 +16,29 @@ var componentPageText string
 
 var componentPage = NewPages(componentPageText)
 
-func ShowComponents(w http.ResponseWriter, initials string) {
+// ShowComponents shows every state for good. A message that disappears cannot be one of them, so
+// real ones are shown only when asked for.
+func ShowComponents(w http.ResponseWriter, initials string, withMessages bool) {
+	var messages []Message
+	if withMessages {
+		messages = []Message{
+			{Kind: "success", Text: "Saved."},
+			{Kind: "warning", Text: "Your access token expires in three days."},
+			{Kind: "failure", Text: "Not saved. Please try again."},
+		}
+	}
 	componentPage.Show(w, http.StatusOK, "components", struct {
 		Initials string
 		Modes    []mode
-	}{initials, modes})
+		Messages []Message
+	}{initials, modes, messages})
 }
 
 type mode struct {
 	Name, Class string
 	Colours     []colour
+	Fields      []Field
+	Tables      []Table
 }
 
 type colour struct {
@@ -79,8 +92,66 @@ var modes = func() []mode {
 		}
 		return colours
 	}
-	return []mode{{"Light mode", "light", describe(light)}, {"Dark mode", "dark", describe(dark)}}
+	example := func(name, class string, values map[string]string) mode {
+		return mode{name, class, describe(values), exampleFields(class), exampleTables()}
+	}
+	return []mode{example("Light mode", "light", light), example("Dark mode", "dark", dark)}
 }()
+
+// The page shows everything twice, so each id starts with its mode.
+func exampleFields(mode string) []Field {
+	fields := []Field{
+		{Name: "client", Label: "Client name", Help: "As it is on invoices."},
+		{Name: "email", Label: "Email", Type: "email", Value: "ada@acme.ch"},
+		{Name: "keyboard", Label: "Reached by keyboard", Value: "Acme", State: "focus"},
+		{Name: "rate", Label: "Hourly rate", Value: "ninety", Help: "In euros.", Error: "Enter a number, such as 95."},
+		{Name: "fee", Label: "Wrong, reached by keyboard", Value: "-5", Error: "Enter more than zero.", State: "focus"},
+		{Name: "number", Label: "Switched off", Value: "2027-001", Off: true},
+	}
+	for i := range fields {
+		fields[i].ID = mode + "-" + fields[i].Name
+	}
+	return fields
+}
+
+func exampleTables() []Table {
+	row := func(texts ...string) Row {
+		var r Row
+		for _, text := range texts {
+			r.Cells = append(r.Cells, Cell{Text: text})
+		}
+		return r
+	}
+	invoice := func(number, client, status, amount string) Row {
+		return Row{Cells: []Cell{{Text: number}, {Text: client}, {Status: status}, {Text: amount}}}
+	}
+	net := func(tone string, r Row) Row {
+		r.Tone = tone
+		return r
+	}
+	return []Table{
+		{
+			Caption: "Invoices",
+			Columns: []Column{{Label: "Invoice"}, {Label: "Client"}, {Label: "Status"}, {Label: "Amount", Numeric: true}},
+			Rows: []Row{
+				invoice("2027-004", "Acme", "draft", "950.00 €"),
+				invoice("2027-003", "Birch", "issued", "1,234.50 €"),
+				invoice("2027-002", "Acme", "paid", "12,400.00 €"),
+				invoice("2027-001", "Cedar", "overdue", "80.00 €"),
+			},
+			Totals: []Row{row("Total", "", "", "14,664.50 €")},
+		},
+		{
+			Caption: "Profit and loss",
+			Columns: []Column{{Label: "Item"}, {Label: "Hours", Numeric: true, Muted: true}, {Label: "Amount", Numeric: true}},
+			Rows:    []Row{row("Income", "96 h", "9,120.00 €"), row("Expenses", "", "−1,310.40 €")},
+			Totals: []Row{
+				net("positive", row("Net, January", "96 h", "7,809.60 €")),
+				net("negative", row("Net, February", "8 h", "−550.40 €")),
+			},
+		},
+	}
+}
 
 // contrast follows the definition in WCAG 2.
 func contrast(a, b string) float64 {

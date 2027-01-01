@@ -1,5 +1,6 @@
 {{define "components"}}{{template "start" "Components · Pocket CFO"}}
 {{template "bar" bar .Initials}}
+{{with .Messages}}{{template "messages" .}}{{end}}
 <main class="page">
 <div class="modes-title stack">
 <h1 class="title">Components</h1>
@@ -44,6 +45,34 @@
 {{template "log-out-button" "pressed"}}
 {{template "log-out-button" "focus"}}
 </div>
+</div>
+
+<div class="panel stack">
+<h3 class="section-label">Form fields</h3>
+{{range .Fields}}{{template "field" .}}{{end}}
+</div>
+
+<div class="panel stack">
+<h3 class="section-label">Tables</h3>
+{{range .Tables}}{{template "table" .}}{{end}}
+</div>
+
+<div class="panel stack">
+<h3 class="section-label">Status badges</h3>
+<div class="row">
+{{template "badge" "draft"}}
+{{template "badge" "issued"}}
+{{template "badge" "paid"}}
+{{template "badge" "overdue"}}
+</div>
+</div>
+
+<div class="panel stack">
+<h3 class="section-label">Messages</h3>
+<p class="muted">These stay in the page. {{template "link" link "/components?messages" "Show real messages"}}: they float over the page, and the success disappears.</p>
+{{template "message" message "success" "Saved."}}
+{{template "message" message "warning" "Your access token expires in three days."}}
+{{template "message" message "failure" "Not saved. Please try again."}}
 </div>
 
 <div class="panel stack">

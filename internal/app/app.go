@@ -32,6 +32,7 @@ func New(config auth.Config) (http.Handler, error) {
 	public := http.NewServeMux()
 	public.HandleFunc("GET /{$}", a.home)
 	public.HandleFunc("GET /app.css", ui.ServeStylesheet)
+	public.HandleFunc("GET /app.js", ui.ServeScript)
 	public.HandleFunc("POST /login", authenticator.Start)
 	public.HandleFunc("GET /auth/callback", authenticator.Callback)
 	public.HandleFunc("POST /logout", authenticator.Logout)
@@ -63,5 +64,5 @@ func refused(w http.ResponseWriter, _ *http.Request) {
 }
 
 func components(w http.ResponseWriter, r *http.Request) {
-	ui.ShowComponents(w, auth.CurrentUser(r).Initials)
+	ui.ShowComponents(w, auth.CurrentUser(r).Initials, r.URL.Query().Has("messages"))
 }

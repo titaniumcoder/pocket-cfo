@@ -55,6 +55,7 @@
     --page-space: min(1.25rem, 4vw);
     --page-top: min(2rem, 4vw);
     --panel-space: min(1.5rem, 5vw);
+    --field-space: min(0.75rem, 3vw);
     --screen: 100dvb;
 
     --corner: 0.5rem;
@@ -344,7 +345,7 @@
     box-sizing: border-box;
     inline-size: 100%;
     min-block-size: var(--touch);
-    padding: var(--space-field) var(--space-3);
+    padding: var(--space-field) var(--field-space);
     font: inherit;
     color: var(--on-surface);
     background: transparent;

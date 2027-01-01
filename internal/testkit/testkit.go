@@ -368,7 +368,7 @@ func (b *Browser) ExpectNothingCutOff(where string, width int) {
 			const r = e.getBoundingClientRect(), name = e.outerHTML.slice(0, 120);
 			if (r.left < 0 || r.right > width + 0.5) problems.push("outside the screen: " + name);
 			if (getComputedStyle(e).display === "inline") continue;
-			if (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1) problems.push("does not fit: " + name);
+			if (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1) problems.push(`+"`does not fit, ${e.scrollWidth} x ${e.scrollHeight} in ${e.clientWidth} x ${e.clientHeight}: ${name}`"+`);
 		}
 		return problems;
 	})()`, width)) {

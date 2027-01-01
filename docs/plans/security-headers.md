@@ -34,10 +34,12 @@ data (version 8.1.14).
 
 The content security policy:
 
-    default-src 'none'; style-src 'self'; img-src 'self'; connect-src 'self';
+    default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self';
     form-action 'self' https://api.workos.com https://*.authkit.app;
     base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'
 
+- `script-src 'self'` came with TIT-38, for the close button of messages. Only our own script file
+  runs. Script written into a page is still blocked.
 - The stylesheet link has a checksum (`integrity`), made from the file itself.
 - "Log out" also sends `Clear-Site-Data: "storage"`. Never `"cookies"`: that would delete
   the cookies of all of titaniumcoder.com. Our login cookie is deleted as before.
@@ -69,8 +71,8 @@ Each point is open to change by the owner.
   can be changed in WorkOS. A wrong name locks everyone out. The cost: a form on our pages could
   also be sent to the login page of another WorkOS customer. An attacker would first have to put a
   form into our page. The exact names are the stricter choice.
-- **`connect-src 'self'`.** Pages may ask our own app. Only a script can do that, and there are
-  none. Without it, a test of the login card that asks for the start page from inside a page cannot
+- **`connect-src 'self'`.** Pages may ask our own app. Only a script can do that, and none does
+  yet. Without it, a test of the login card that asks for the start page from inside a page cannot
   run. htmx will need it too.
 - **`img-src 'self'`.** There are no pictures, but browsers ask for `/favicon.ico` by themselves.
 - **No reporting.** Browsers do not tell us what they block. It needs an address that takes
@@ -89,7 +91,7 @@ not match, so the browser refuses it, and the page has no styles until it is loa
 
 ## What later cards must know
 
-- No script runs until the policy allows it. Each script then also needs a checksum.
+- Only script files of the app run. Each needs a checksum in its tag, as `app.js` has.
 - htmx puts HTML into the page. With Trusted Types a browser refuses that unless htmx gets a rule
   for it. Check this before htmx is added.
 - `style="..."` in a page does nothing. Styles go into `app.css`.

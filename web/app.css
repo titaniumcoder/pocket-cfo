@@ -75,6 +75,8 @@
     --column-wide: 28rem;
 
     --quick: 150ms;
+    /* Long enough to read a short sentence twice. */
+    --message-time: 8s;
   }
 }
 
@@ -355,6 +357,13 @@
       border: var(--line) dashed var(--on-surface-variant);
       cursor: not-allowed;
     }
+
+    &[aria-invalid="true"] {
+      border-color: var(--error);
+
+      /* A gap, so the keyboard ring does not hide that the field is wrong. */
+      &:is(:focus-visible, .focus) { outline-offset: var(--ring); }
+    }
   }
 
   .field-error {
@@ -442,9 +451,18 @@
     &.overdue { color: var(--error); background: var(--error-container); }
   }
 
+  /* They are part of the page: floating ones would cover the main button or what has the focus. */
+  .messages {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
   .message {
     justify-self: end;
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-3);
     box-sizing: border-box;
     max-inline-size: min(100%, var(--width-narrow));
@@ -455,22 +473,52 @@
     border-radius: var(--corner);
 
     .sign { display: flex; color: var(--tone); }
+    /* With "anywhere", large text would split words beside the button. */
+    p {
+      flex: 1 1 0;
+      max-inline-size: 100%;
+      overflow-wrap: break-word;
+    }
+
+    .close {
+      flex: none;
+      margin-inline-start: auto;
+      min-inline-size: var(--touch);
+      padding: 0;
+
+      /* Its place is kept, so nothing jumps when the script shows it. */
+      &[hidden] { visibility: hidden; }
+    }
 
     &.success { --tone: var(--success); }
     &.warning { --tone: var(--warning); }
     &.failure { --tone: var(--error); }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: opacity var(--quick);
+
+      @starting-style { opacity: 0; }
+    }
   }
 
   @media (width < 37.5rem) {
     .message { justify-self: center; }
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .message { animation: appear var(--quick); }
+  /* It keeps its place, so nothing moves under the pointer. */
+  .messages > .message.success {
+    animation: leave 0s var(--message-time) forwards;
+
+    &:is(:hover, :focus-within) { animation-play-state: paused; }
   }
 
-  @keyframes appear {
-    from { opacity: 0; }
+  @keyframes leave {
+    to { visibility: hidden; }
+  }
+
+  main:focus-visible {
+    outline: var(--ring) solid var(--primary);
+    outline-offset: calc(-1 * var(--ring));
   }
 
   .tipped {

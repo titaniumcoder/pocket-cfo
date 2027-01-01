@@ -16,11 +16,22 @@ var componentPageText string
 
 var componentPage = NewPages(componentPageText)
 
-func ShowComponents(w http.ResponseWriter, initials string) {
+// ShowComponents shows every state for good. A message that disappears cannot be one of them, so
+// real ones are shown only when asked for.
+func ShowComponents(w http.ResponseWriter, initials string, withMessages bool) {
+	var messages []Message
+	if withMessages {
+		messages = []Message{
+			{Kind: "success", Text: "Saved."},
+			{Kind: "warning", Text: "Your access token expires in three days."},
+			{Kind: "failure", Text: "Not saved. Please try again."},
+		}
+	}
 	componentPage.Show(w, http.StatusOK, "components", struct {
 		Initials string
 		Modes    []mode
-	}{initials, modes})
+		Messages []Message
+	}{initials, modes, messages})
 }
 
 type mode struct {
@@ -94,6 +105,7 @@ func exampleFields(mode string) []Field {
 		{Name: "email", Label: "Email", Type: "email", Value: "ada@acme.ch"},
 		{Name: "keyboard", Label: "Reached by keyboard", Value: "Acme", State: "focus"},
 		{Name: "rate", Label: "Hourly rate", Value: "ninety", Help: "In euros.", Error: "Enter a number, such as 95."},
+		{Name: "fee", Label: "Wrong, reached by keyboard", Value: "-5", Error: "Enter more than zero.", State: "focus"},
 		{Name: "number", Label: "Switched off", Value: "2027-001", Off: true},
 	}
 	for i := range fields {

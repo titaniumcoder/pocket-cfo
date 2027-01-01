@@ -1,6 +1,6 @@
 # Remaining components on the component page
 
-- **Status**: built, waiting for the owner's review
+- **Status**: first part approved by the owner on 2027-01-01; the two changes the owner asked for are built, waiting for their review
 - **Card**: TIT-38 in Linear, part of TIT-5
 - **Needs**: TIT-29 (done)
 
@@ -22,7 +22,9 @@ The card is not split, so there is one review.
 - A label, the field, a help text and an error. The label belongs to the field: a click on it puts
   the cursor there, and a screen reader says it.
 - A screen reader also says the help text and the error, and that the value is wrong.
-- States on the page: empty with help, filled, reached by keyboard, with an error, switched off.
+- A field with an error also has a red border. With the keyboard, a gap separates it from the ring.
+- States on the page: empty with help, filled, reached by keyboard, with an error, with an error and
+  reached by keyboard, switched off.
 
 ### Tables
 - Column headings, amounts and hours at the right with digits of equal width, a total or net row.
@@ -38,12 +40,42 @@ The card is not split, so there is one review.
   say which kind it is. A failure is marked as an alert, the others as a status.
 - A real screen reader has not been tried. Without scripts the message is already there when the page
   loads. So it is not certain that a screen reader says it by itself after the page has loaded.
-- At the right on a desktop, centred on a phone.
+- At the right on a desktop, centred on a phone, as the first thing below the top bar.
+- Each has a close button. After closing by keyboard I am on the next message's button, or the one
+  before, or at the start of the content.
+- A success disappears after 8 seconds: long enough to read a short sentence twice. It stays while
+  the mouse is on it or the keyboard is in it. Its place stays empty, so nothing moves.
+- The component page shows every state for good, so its messages stay. "Show real messages" shows
+  the same page with real ones on top, and there the success disappears.
+
+### Script or not
+
+Only the close button needs a script (`web/app.js`). The timer is plain CSS.
+
+| Way to close without script | Why not |
+|---|---|
+| `popover` with `popovertargetaction="hide"` | A popover is hidden until a button or a script opens it. The message must be there when the page arrives |
+| `command` and `commandfor` | Only open or close popovers and dialogs, so the same problem. New since December 2025 |
+| `<dialog open>` with `<form method="dialog">` | Closes without script, but a screen reader hears a dialog, not a notice. `role="status"` is not allowed on a dialog. Nothing says where the focus goes after closing |
+| A checkbox or `details` with CSS | A screen reader hears a checkbox or "expanded", not "close" |
+
+With a script, the button removes the message and keeps the keyboard focus. A double-click or a held
+key closes only one message. The server sends the button hidden and the script shows it. So without
+JavaScript, or when the script does not arrive, there is no dead button, and everything else works.
+The place of the button is kept, so nothing jumps.
+
+The disappearing is a CSS animation with a delay that ends in `visibility: hidden`, paused on hover
+and focus. The fade-in is now `@starting-style`.
+
+The policy of TIT-34 gets `script-src 'self'`. Its test "Every answer of the app carries the
+security headers" holds the policy as text, so that text got these words too. The case itself is
+unchanged.
 
 ### The automatic checks
 - Fields are now also put into the keyboard state. Their border, ring and typed text are measured,
   and a field that looks the same when reached by keyboard fails the test.
 - The accessibility check waits until a message has faded in.
+- The disappearing and the keyboard tests use real waiting or a faster clock of Chrome.
 - The two modes of the component page now stand side by side only from about 60rem, so a table has
   room in each.
 
@@ -51,12 +83,16 @@ The card is not split, so there is one review.
 
 Each one is open to change by the owner.
 
-- **No close button on messages.** The app has no scripts. A button that closes without a script
-  needs a trick that a screen reader does not understand as "close".
-- **Messages are part of the page, they do not float.** A floating message without a close button
-  would cover something for as long as the page is open.
+- **Close button on messages**, owner on 2027-01-01: "A close button with script and info level
+  messages should disappear after some seconds on their own too". And: "Also verify that we really
+  use modern CSS and tools. JavaScript is needed but last resort."
+- **Only success counts as "info level"** and disappears. The app has success, warning and error.
+- **8 seconds.** Enough for a short sentence, also for slow readers.
+- **Messages still do not float**, although `DESIGN.md` first said so. At the top right a floating
+  message covers the main button of a page. On a phone with large text it covers most of the screen.
+  It could also hide what has the focus (WCAG 2.4.11).
+- **A field with an error has a red border**, owner on 2027-01-01: "Red border too".
 - **Three kinds of message.** `DESIGN.md` has three colours with a meaning: success, warning, error.
-- **A field with an error keeps its normal border.** `DESIGN.md` names only the text and the sign.
 - **Only one-line fields.** The card names no other kind.
 - **Tables hide their headings on phones**, and each value shows the name of its column instead.
 - **Rows do nothing when pointed at**, because they cannot be clicked yet.
@@ -66,13 +102,20 @@ Each one is open to change by the owner.
 - No collapsible groups and no indented rows under a group.
 - No dialogs and no navigation.
 - No list to choose from, no text area, no checkbox.
-- No close button, and no message on any other page than the component page.
-- No new library. The three new icons are from Lucide 1.98.0, and `web/icons.html` has the notice.
+- No message on any other page than the component page.
+- No TypeScript. There is a card for it.
+- No new library. The four new icons are from Lucide 1.98.0, and `web/icons.html` has the notice.
+
+## Limits
+
+- In a background tab the time probably runs on, so a success can be missed.
+- The place of a success that has disappeared stays empty, about 70 px high.
+- A double-click is recognised by the click count of the browser. The test sends that count itself.
 
 ## Test spec
 
-Proposed by the agent. The owner confirms or changes them in the review; nothing is merged before.
-No second company, because there is no real data yet.
+The first six cases: proposed by the agent, approved by the owner in the review on 2027-01-01. No
+second company, because there is no real data yet.
 
 The cases of TIT-29 also cover the new components: readable, accessible, keyboard, large text and no
 fixed distances.
@@ -113,16 +156,68 @@ fixed distances.
 > **Expected:** I see its sign and its text. A screen reader finds the kind by name: success, warning
 > or error. An error is marked as an alert.
 
+Added after the review. **Proposed by the agent, waiting for the owner.**
+
+> **Title:** I close a message with its button
+> **Situation:** I am logged in. A success, a warning and an error are shown.
+> **Action:** I click the close button of each.
+> **Expected:** That message is gone, the others stay. The button is at least 2.5rem high and wide
+> and is called "Close message". A success still disappears after I closed the others.
+> **Must not happen:** A double-click closes two messages.
+
+> **Title:** After I close a message by keyboard, I go on from where it was
+> **Situation:** I use the app without a mouse.
+> **Action:** I close the middle message, then the others. Another time I hold Enter, and another
+> time I close after the success has disappeared.
+> **Expected:** I am on the button of the next message, or of the one before, and it can be seen.
+> After the last one I am at the start of the content, and Tab leads to the first link there.
+> **Must not happen:** Holding Enter closes more than one message.
+
+> **Title:** A success message disappears by itself, warnings and errors stay
+> **Situation:** A success, a warning and an error are shown.
+> **Action:** I wait 10 seconds.
+> **Expected:** After 5 seconds all are there. After 10 seconds the success is gone.
+> **Must not happen:** A warning or an error disappears.
+
+> **Title:** A message does not disappear while I am on it
+> **Situation:** A success message is shown.
+> **Action:** I keep the mouse on it, or the keyboard focus in it, longer than its time. Then I
+> leave it.
+> **Expected:** It stays while I am on it, and disappears afterwards.
+
+> **Title:** With less motion asked for, a message is just there and still goes away
+> **Situation:** My system asks for less motion.
+> **Action:** A page with messages appears.
+> **Expected:** They do not fade in. The success still disappears.
+
+> **Title:** Without JavaScript, or when the script does not arrive, a message has no button that does nothing
+> **Situation:** JavaScript is off in my browser, or the browser refuses the script.
+> **Action:** A page with messages appears.
+> **Expected:** I see the messages without a close button. The success still disappears.
+
+> **Title:** A message covers neither the top bar nor anything I can use
+> **Situation:** I am on a desktop, or on a phone with the text set to 200 %.
+> **Action:** A page with messages appears.
+> **Expected:** The messages are below the top bar and cover nothing. Nothing is cut off. The page
+> passes the checks for accessibility and keyboard.
+
+> **Title:** A field with an error has a red border, also when reached by keyboard
+> **Situation:** A field has an error, in light or dark mode.
+> **Action:** I look at it, then go into it.
+> **Expected:** Its border is red. With the keyboard ring around it, I still see the red border.
+> **Must not happen:** A field without an error has a red border.
+
 ## Subtasks
 
 - [x] 1. This plan with the proposed test spec
 - [x] 2. Components, component page and tests
-- [ ] 3. Review against `REVIEW.md`, then the owner's review
+- [x] 3. Review against `REVIEW.md`, then the owner's review
+- [x] 4. The two changes the owner asked for
+- [ ] 5. Owner's review of the two changes and the new cases
 
 ## Open questions
 
-- Is it right to have no close button on messages? The other way is to allow one small script.
-- Should a field with an error also have a red border?
+- Is it fine that messages do not float?
 - Do the first forms need a list to choose from or a text area already now?
 
 ## Progress log
@@ -133,3 +228,9 @@ fixed distances.
 - 2027-01-01 · review · a fresh reviewer found two tests that passed although the column names or the
   error sign were hidden; both now fail then. The message case no longer promises that a screen reader
   announces it. Hours are now at the right, and the first column of profit and loss is "Item"
+- 2027-01-01 · review · approved by the owner with two changes: close button with disappearing
+  success messages, and a red border
+- 2027-01-01 · build · both built, with eight more proposed cases; each was seen failing with a fault
+  built in on purpose
+- 2027-01-01 · review · a fresh reviewer's findings fixed: a double-click or a held Enter closed more
+  than one message; a refused script left a dead button; the keyboard test did not prove the order

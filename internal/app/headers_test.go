@@ -59,7 +59,7 @@ func TestSecurityHeaders(t *testing.T) {
 	t.Run("Every answer of the app carries the security headers", func(t *testing.T) {
 		t.Parallel()
 		want := map[string]string{
-			"Content-Security-Policy": "default-src 'none'; style-src 'self'; img-src 'self'; connect-src 'self'; " +
+			"Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; " +
 				"form-action 'self' https://api.workos.com https://*.authkit.app; " +
 				"base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'",
 			"Integrity-Policy":             "blocked-destinations=(script style)",

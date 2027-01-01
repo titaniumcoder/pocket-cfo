@@ -187,7 +187,8 @@ is shown by colour alone.
 - 0.5rem radius, 0.0625rem Outline border, transparent background, 0.625rem × 0.75rem padding,
   1rem text (avoids iOS zoom). Focus: Petrol border plus a 0.1875rem ring.
 - The label is above the field in Slate Muted, a help text below it as a caption.
-- Errors: Loss Red text below the field with a small exclamation icon.
+- Errors: Loss Red border, and Loss Red text below the field with a small exclamation icon. With the
+  keyboard, a small gap separates the red border from the Petrol ring.
 - Switched off: Soft Well, dashed Slate Muted border, muted text, as for buttons.
 
 ### Ledger rows (domain-specific)
@@ -200,10 +201,14 @@ is shown by colour alone.
   issued (petrol), paid (green), overdue (red).
 
 ### Flash / toast
-- At the right on desktop, centred on phones; panel surface with a 0.25rem left
-  accent in the semantic colour and an icon. Fades in 150ms, unless the system asks for less motion.
-- It is part of the page and covers nothing. It has no close button, because the app has no scripts:
-  it is gone with the next page.
+- First on the page, below the top bar: at the right on desktop, centred on phones. Panel surface
+  with a 0.25rem left accent in the semantic colour, an icon and a close button. Fades in 150ms,
+  unless the system asks for less motion.
+- It does not float over the page, so it never covers the main button or what has the focus.
+- A success disappears by itself after 8 seconds, but not while the mouse is on it or the keyboard is
+  in it. Its place stays, so nothing moves. Warnings and errors stay until they are closed.
+- **A message that disappears is never the only place for its information.** What it says must also
+  be seen on the page, for example in the saved record.
 
 ## 5. Layout Principles
 

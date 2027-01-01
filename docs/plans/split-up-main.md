@@ -1,6 +1,6 @@
 # Split up main.go
 
-- **Status**: built, waiting for the owner's review
+- **Status**: done, approved by the owner on 2027-01-01 (#91)
 - **Card**: TIT-30 in Linear, part of TIT-5
 - **Needs**: TIT-29 (done)
 
@@ -94,7 +94,7 @@ and 7 in `not-found-page.md`.
 
 - [x] 1. Owner's review of this plan, and the test spec
 - [x] 2. Move the code and the tests, adapt the `Dockerfile`
-- [ ] 3. Review against `REVIEW.md`, then the owner's review
+- [x] 3. Review against `REVIEW.md`, then the owner's review
 
 ## Open questions
 
@@ -121,3 +121,4 @@ and 7 in `not-found-page.md`.
   (TIT-35), and a stolen cookie works until it expires, even after logging out (TIT-7)
 - 2027-01-01 · review · the owner's comments: comments that only said what the code does are gone.
   Unclear names and long functions were changed instead; `auth` has an `Authenticator`
+- 2027-01-01 · done · approved by the owner (#91)

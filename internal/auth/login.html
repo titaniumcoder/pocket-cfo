@@ -1,0 +1,9 @@
+{{define "login"}}{{template "start" "Pocket CFO"}}
+<main class="page narrow">
+<div class="panel stack centred">
+<h1 class="title marked">Pocket CFO</h1>
+{{with .Error}}{{template "error" .}}{{end}}
+<form method="post" action="/login"><button class="button primary" name="to" value="{{.To}}">Log in</button></form>
+</div>
+</main>
+{{template "end"}}{{end}}

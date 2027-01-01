@@ -1,0 +1,28 @@
+{{define "home"}}{{template "start" "Pocket CFO"}}
+{{template "bar" bar .User.Initials}}
+<main class="page">
+<div class="plain stack close">
+<h1 class="title">Hello {{.User.Name}}</h1>
+<p class="muted">This is what WorkOS told us about you.</p>
+</div>
+<div class="panel stack close">
+<h2 class="panel-title">Login</h2>
+{{template "data" .User.Login}}
+</div>
+<div class="panel stack close">
+<h2 class="panel-title">Access token</h2>
+{{template "data" .User.Token}}
+</div>
+</main>
+{{template "end"}}{{end}}
+
+{{define "not-found"}}{{template "start" "Page not found · Pocket CFO"}}
+{{template "bar" bar .User.Initials}}
+<main class="page narrow">
+<div class="panel stack centred">
+<h1 class="title">Page not found</h1>
+<p class="muted">There is nothing at this address. Check it for typing errors, or go back to the start.</p>
+{{template "link" link "/" "Back to the start"}}
+</div>
+</main>
+{{template "end"}}{{end}}

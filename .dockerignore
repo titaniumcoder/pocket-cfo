@@ -1,7 +1,9 @@
 *
 !go.mod
 !go.sum
-!*.go
-*_test.go
-!*.css
-!*.html
+!cmd
+!internal
+!web
+internal/testkit
+**/*_test.go
+**/.env*

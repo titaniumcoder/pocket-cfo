@@ -67,7 +67,10 @@ the agent asks.
 
 ## Structure
 
-- One folder per business area, such as hours, clients and invoices. Not by technical layer.
+- Programs are in `cmd/`, the code of the app in `internal/`, and files that all areas share, such as
+  the stylesheet and icons, in `web/`.
+- One folder per business area in `internal/`, such as hours, clients and invoices. Not by technical
+  layer.
 - An area holds everything it needs: rules, database access, pages and tests.
   It uses another area only through what that area offers, never through its tables.
 
@@ -77,6 +80,7 @@ the agent asks.
 - The Elixir version (`v2-elixir-unused`) is a reference. Nothing is taken over unless the
   owner asks for it.
 
-## Not decided yet
+## Code style
 
-- Code style, including comments: decided when the first code is written.
+- Code explains itself: small functions and clear names. A comment only gives a reason that the code
+  cannot show, never what the code does.

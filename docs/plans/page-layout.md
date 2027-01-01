@@ -1,6 +1,6 @@
 # Page layout
 
-- **Status**: in progress; the owner confirmed the plan, the test spec and Lucide on 2027-01-01
+- **Status**: done, live since 2027-01-01 (#87)
 - **Card**: TIT-31 in Linear, part of TIT-5
 - **Needs**: TIT-29 (done). It comes before splitting up `main.go`, TIT-30 (owner, 2027-01-01)
 
@@ -120,7 +120,7 @@ keyboard, and large text on a phone.
 
 - [x] 1. Owner's review of this plan, and the test spec
 - [x] 2. Top bar, icon and pages, with the tests from the spec; `DESIGN.md` updated
-- [ ] 3. Review against `REVIEW.md`, then the owner's review on the review server
+- [x] 3. Review against `REVIEW.md`, then the owner's review on the review server
 
 ## Open questions
 
@@ -140,3 +140,4 @@ keyboard, and large text on a phone.
   fooled, a small touch target and a tooltip that vanished when the mouse moved onto it; all fixed. The
   tooltip does not close with the Escape key, because that would need JavaScript
 - 2027-01-01 · spec · the owner added three cases for the phone
+- 2027-01-01 · done · reviewed by the owner, merged and live (#87)

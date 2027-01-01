@@ -79,7 +79,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SO
 <div class="panel stack centred">
 <h1 class="title marked">Pocket CFO</h1>
 {{with .Error}}{{template "error" .}}{{end}}
-<form method="post" action="/login">{{template "button" button "primary" "Log in"}}</form>
+<form method="post" action="/login"><button class="button primary" name="to" value="{{.To}}">Log in</button></form>
 </div>
 </main>
 {{template "end"}}{{end}}

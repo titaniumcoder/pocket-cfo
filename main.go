@@ -42,17 +42,64 @@ type app struct {
 	baseURL  string
 	cookies  cipher.AEAD
 	client   *http.Client
+	now      func() time.Time
 }
 
 func (a *app) home(w http.ResponseWriter, r *http.Request) {
-	s, _ := a.readSession(r)
-	render(w, http.StatusOK, s, "")
+	s, err := a.readSession(r)
+	if err != nil {
+		showLogin(w, http.StatusOK, "/", "")
+		return
+	}
+	show(w, http.StatusOK, "home", struct{ Session *session }{s})
+}
+
+type sessionKey struct{}
+
+// requireLogin shows the login page instead of next, unless someone is logged in.
+func (a *app) requireLogin(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		s, err := a.readSession(r)
+		if err != nil {
+			to := "/" // A form is not sent again after the login.
+			if r.Method == http.MethodGet {
+				to = r.URL.RequestURI()
+			}
+			showLogin(w, http.StatusUnauthorized, to, "")
+			return
+		}
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), sessionKey{}, s)))
+	})
+}
+
+// sessionOf works only behind requireLogin.
+func sessionOf(r *http.Request) *session {
+	return r.Context().Value(sessionKey{}).(*session)
+}
+
+// ownPage returns to if it is an address in this app, otherwise the start page.
+func ownPage(to string) string {
+	u, err := url.Parse(to)
+	path, _, _ := strings.Cut(to, "?")
+	// Browsers read a backslash like a slash, so "/\example.com" is another site too.
+	if err != nil || u.Scheme != "" || u.Host != "" || !strings.HasPrefix(to, "/") || strings.HasPrefix(to, "//") || strings.Contains(path, `\`) {
+		return "/"
+	}
+	// Nothing to see there, and whoever opens /login wants to log in.
+	if u.Path == "/login" || u.Path == "/logout" {
+		return "/"
+	}
+	return to
 }
 
 func (a *app) login(w http.ResponseWriter, r *http.Request) {
 	// The callback accepts only a login that was started in this browser.
 	state := rand.Text()
-	a.setCookie(w, stateCookie, state, 10*time.Minute)
+	to := r.FormValue("to")
+	if len(to) > 2000 { // A cookie holds about 4000 characters.
+		to = "/"
+	}
+	a.setCookie(w, stateCookie, state+"."+base64.RawURLEncoding.EncodeToString([]byte(to)), 10*time.Minute)
 	http.Redirect(w, r, workosURL+"/authorize?"+url.Values{
 		"client_id":     {a.clientID},
 		"redirect_uri":  {a.baseURL + "/auth/callback"},
@@ -64,32 +111,40 @@ func (a *app) login(w http.ResponseWriter, r *http.Request) {
 
 func (a *app) callback(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
-	state, err := r.Cookie(stateCookie)
+	var state string
+	to := "/"
+	if cookie, err := r.Cookie(stateCookie); err == nil {
+		var encoded string
+		state, encoded, _ = strings.Cut(cookie.Value, ".")
+		if decoded, err := base64.RawURLEncoding.DecodeString(encoded); err == nil {
+			to = ownPage(string(decoded))
+		}
+	}
 	a.setCookie(w, stateCookie, "", -1)
-	if err != nil || state.Value == "" || state.Value != query.Get("state") {
-		render(w, http.StatusBadRequest, nil, "This login has expired. Please log in again.")
+	if state == "" || state != query.Get("state") {
+		showLogin(w, http.StatusBadRequest, to, "This login has expired. Please log in again.")
 		return
 	}
 	if query.Get("code") == "" {
 		log.Printf("login refused: %q", query.Get("error"))
-		render(w, http.StatusBadRequest, nil, "The login did not work. Please try again.")
+		showLogin(w, http.StatusBadRequest, to, "The login did not work. Please try again.")
 		return
 	}
 
 	s, err := a.authenticate(r.Context(), query.Get("code"))
 	if err != nil {
 		log.Printf("login: %v", err)
-		render(w, http.StatusBadGateway, nil, "The login did not work. Please try again.")
+		showLogin(w, http.StatusBadGateway, to, "The login did not work. Please try again.")
 		return
 	}
 	value, err := a.seal(s)
 	if err != nil {
 		log.Printf("login: %v", err)
-		render(w, http.StatusInternalServerError, nil, "The login did not work. Please try again.")
+		showLogin(w, http.StatusInternalServerError, to, "The login did not work. Please try again.")
 		return
 	}
 	a.setCookie(w, sessionCookie, value, sessionLength)
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(w, r, to, http.StatusSeeOther)
 }
 
 func (a *app) logout(w http.ResponseWriter, r *http.Request) {
@@ -185,7 +240,7 @@ func (a *app) authenticate(ctx context.Context, code string) (*session, error) {
 		ID:       claims.SessionID,
 		Login:    string(login),
 		Token:    prettyToken.String(),
-		Expires:  time.Now().Add(sessionLength),
+		Expires:  a.now().Add(sessionLength),
 	}, nil
 }
 
@@ -214,7 +269,7 @@ func (a *app) readSession(r *http.Request) (*session, error) {
 	if err := json.Unmarshal(plain, &s); err != nil {
 		return nil, err
 	}
-	if time.Now().After(s.Expires) {
+	if !a.now().Before(s.Expires) {
 		return nil, errors.New("session has expired")
 	}
 	// Someone without a name, or a session from before there were initials.
@@ -248,15 +303,9 @@ func (a *app) setCookie(w http.ResponseWriter, name, value string, length time.D
 	})
 }
 
-func render(w http.ResponseWriter, status int, s *session, message string) {
-	name := "login"
-	if s != nil {
-		name = "home"
-	}
-	show(w, status, name, struct {
-		Session *session
-		Error   string
-	}{s, message})
+// showLogin shows the login page, which leads to the page to after the login.
+func showLogin(w http.ResponseWriter, status int, to, message string) {
+	show(w, status, "login", struct{ To, Error string }{to, message})
 }
 
 func show(w http.ResponseWriter, status int, name string, data any) {
@@ -288,18 +337,22 @@ func newApp(clientID, apiKey, baseURL string) (*app, error) {
 		baseURL:  baseURL,
 		cookies:  cookies,
 		client:   &http.Client{Timeout: 10 * time.Second},
+		now:      time.Now,
 	}, nil
 }
 
 func (a *app) routes() http.Handler {
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{$}", a.home)
-	mux.HandleFunc("GET /app.css", serveStylesheet)
-	mux.HandleFunc("GET /components", a.components)
-	mux.HandleFunc("POST /login", a.login)
-	mux.HandleFunc("GET /auth/callback", a.callback)
-	mux.HandleFunc("POST /logout", a.logout)
-	return mux
+	private := http.NewServeMux()
+	private.HandleFunc("GET /components", a.components)
+
+	public := http.NewServeMux()
+	public.HandleFunc("GET /{$}", a.home)
+	public.HandleFunc("GET /app.css", serveStylesheet)
+	public.HandleFunc("POST /login", a.login)
+	public.HandleFunc("GET /auth/callback", a.callback)
+	public.HandleFunc("POST /logout", a.logout)
+	public.Handle("/", a.requireLogin(private))
+	return public
 }
 
 func env(name, fallback string) string {

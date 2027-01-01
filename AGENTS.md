@@ -36,8 +36,8 @@ the agent asks.
 - All cases that are valid now are in `docs/specs/`, one file per business area. The overview is
   `docs/specs/README.md`. Plans only link to them.
 - Links go in both directions: a spec links to its tests and plans, and they link to the spec.
-- Each case has a title, and the test has the same title. `go run ./cmd/checkspecs` compares them, also
-  on every pull request. An area has rules with MUST, and each rule has its cases:
+- Each case has a title, and the test has the same title. The skill `/check-specs`, which only the owner
+  starts, compares them. An area has rules with MUST, and each rule has its cases:
 
   ```markdown
   ### Requirement: Rounding

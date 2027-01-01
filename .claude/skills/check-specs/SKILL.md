@@ -11,14 +11,18 @@ the app stay as they are. Breaks happen only in a **throwaway copy** in the scra
 
 ## 1. Run everything
 
-Run `go run ./cmd/checkspecs`, then `go test -count=1 -json ./...` with the output in the scratch folder. Note the
+Compare the specs with the tests by a small script in the scratch folder, not by eye. Each `#### Scenario:` title has
+exactly one test with the same title, each test has a case, and no title is there twice. Each rule has a MUST and at
+least one case, and each case has a WHEN and a THEN. What does not fit goes into part 2 of the report.
+
+Then run `go test -count=1 -json ./...` with the output in the scratch folder. Note the
 commit, and whether the project has uncommitted changes. Parse the output as JSON. There, a test has the title of its
 case with `_` instead of spaces.
 
 Run a failing test again alone. If it passes then, report it as unreliable, not as failing. Look in Linear for a card
 about it first.
 
-Done when every case has a result.
+Done when every case and every test is matched or reported, and every case has a result.
 
 ## 2. Read each case next to its test
 
@@ -83,7 +87,8 @@ as "No failing tests". Each case links to its spec.
 
 1. **In short**: the commit, how many cases, how many are proven completely, and what is new since the last report in the
    Inbox
-2. **Failing tests**, unreliable tests, cases without a test, and cases that are not true today
+2. **Failing tests**, unreliable tests, cases without a test, tests without a case, mistakes in the
+   format, and cases that are not true today
 3. **Proven gaps**: first those worth fixing, with the case, what was broken, and what the test does not look at. Then the
    small ones, one line each
 4. **Suspected gaps**: what is not checked, and why there is no proof

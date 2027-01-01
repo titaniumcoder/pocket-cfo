@@ -84,11 +84,19 @@ Two more, chosen by the owner on 2027-01-01 after the review:
 > **Action:** A form is sent to the component page, which accepts none.
 > **Expected:** I see "Page not found" with the top bar.
 
+One more, chosen by the owner on 2027-01-01 before the merge:
+
+> **Title:** When I am logged in and open /login, I am on the start page
+> **Situation:** I am logged in.
+> **Action:** I open `/login`.
+> **Expected:** I see the start page with my data.
+> **Must not happen:** "Page not found" or the login page is shown.
+
 ## Subtasks
 
 - [x] 1. Owner's review of this plan, and the test spec
 - [x] 2. The page, with the tests from the spec
-- [ ] 3. Review against `REVIEW.md`, then the owner's review
+- [x] 3. Review against `REVIEW.md`, then the owner's review
 
 ## Open questions
 
@@ -102,4 +110,4 @@ Two more, chosen by the owner on 2027-01-01 after the review:
 - 2027-01-01 · review · a fresh reviewer found that large text was only tested on the phone; fixed.
   `DESIGN.md` now names the not found page as centred, as in the picture the owner confirmed
 - 2027-01-01 · review · the owner added two cases and decided that `/login` leads to the start page
-  for somebody who is logged in
+  for somebody who is logged in; that has its own case too

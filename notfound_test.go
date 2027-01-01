@@ -125,4 +125,17 @@ func TestNotFound(t *testing.T) {
 		b.expectText("Page not found")
 		b.expectBar("after the form", "Pocket CFO", "AD", "Log out")
 	})
+
+	t.Run("When I am logged in and open /login, I am on the start page", func(t *testing.T) {
+		t.Parallel()
+		b := openBrowser(t)
+		b.logIn()
+		b.visit("/login")
+		b.expectAt("/")
+		b.expectText("Hello Ada")
+		b.expectText(ada["email"].(string))
+		if value[bool](b, `document.body.innerText.includes("Page not found") || document.querySelector("form[action='/login']") !== null`) {
+			t.Error(`"Page not found" or the login page is shown`)
+		}
+	})
 }

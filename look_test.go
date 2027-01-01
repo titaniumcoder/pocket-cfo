@@ -156,12 +156,12 @@ func TestLook(t *testing.T) {
 			send(page.SetFontSizes, page.SetFontSizesParams{FontSizes: &page.FontSizes{Standard: 32, Fixed: 26}}),
 		)
 		b.open("/", "light")
-		b.expectNothingCutOff("login page")
+		b.expectNothingCutOff("login page", phoneWidth)
 		b.logIn()
 		b.open("/", "light")
-		b.expectNothingCutOff("home page")
+		b.expectNothingCutOff("home page", phoneWidth)
 		b.open("/components", "light")
-		b.expectNothingCutOff("component page")
+		b.expectNothingCutOff("component page", phoneWidth)
 	})
 
 	t.Run("No fixed distances", func(t *testing.T) {
@@ -438,7 +438,7 @@ func (b *browser) expectKeyboard(where string) {
 	}
 }
 
-func (b *browser) expectNothingCutOff(where string) {
+func (b *browser) expectNothingCutOff(where string, width int) {
 	b.t.Helper()
 	if size := value[string](b, `getComputedStyle(document.documentElement).fontSize`); size != "32px" {
 		b.t.Fatalf("%s: text is %s, not 200 %%", where, size)
@@ -457,7 +457,7 @@ func (b *browser) expectNothingCutOff(where string) {
 			if (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1) problems.push("does not fit: " + name);
 		}
 		return problems;
-	})()`, phoneWidth)) {
+	})()`, width)) {
 		b.t.Errorf("%s: %s", where, p)
 	}
 }

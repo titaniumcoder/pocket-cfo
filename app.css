@@ -84,7 +84,11 @@
     text-size-adjust: 100%;
   }
 
+  /* As tall as the screen, so a narrow page can be in the middle of what the bar leaves. */
   body {
+    display: flex;
+    flex-direction: column;
+    min-block-size: var(--screen);
     margin: 0;
     overflow-wrap: anywhere;
   }
@@ -159,7 +163,7 @@
 
     &.narrow {
       max-inline-size: calc(var(--width-narrow) + 2 * var(--page-space));
-      min-block-size: var(--screen);
+      flex: 1;
       align-content: center;
     }
   }

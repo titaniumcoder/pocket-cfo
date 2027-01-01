@@ -206,7 +206,7 @@ is shown by colour alone.
 ### Grid & Structure
 - Four kinds of page, extended as needed: **single card** (login, errors), **form** (one medium
   column), **list** (full width) and **overview** (full width with a side column). After the login
-  each starts with its title left and its main button right.
+  each starts with its title left and its main button right; only the not found page is centred.
 - Max content width **77.5rem**, centred. Auth and other single-task pages use a
   narrow **26.25rem** card centred on the page.
 - Desktop dashboards: main column plus a 16.25rem side column from 53.75rem up.
@@ -215,7 +215,8 @@ is shown by colour alone.
 - 0.25rem base unit. Page padding 2rem × 1.25rem, shrinking to 4% of the width on narrow screens.
 
 ### Alignment & Visual Balance
-- Text left-aligned; numbers right-aligned; titles never centred except on auth pages.
+- Text left-aligned; numbers right-aligned; titles never centred except on auth pages and
+  the not found page.
 
 ### Responsive Behavior & Touch
 - Mobile-first breakpoints at 37.5rem and 56.25rem. Tables collapse into stacked

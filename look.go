@@ -30,11 +30,13 @@ var templates = template.Must(template.New("").Funcs(template.FuncMap{
 	"kinds": func() []button {
 		return []button{{Kind: "primary", Label: "Main"}, {Kind: "secondary", Label: "Secondary"}, {Kind: "danger", Label: "Dangerous"}}
 	},
-	"button":    func(kind, label string) button { return button{Kind: kind, Label: label} },
-	"buttonIn":  func(state, kind, label string) button { return button{Kind: kind, Label: label, State: state} },
-	"buttonOff": func(kind, label string) button { return button{Kind: kind, Label: label, Off: true} },
-	"link":      func(to, label string) link { return link{To: to, Label: label} },
-	"linkIn":    func(state, label string) link { return link{To: "#", Label: label, State: state} },
+	"button":     func(kind, label string) button { return button{Kind: kind, Label: label} },
+	"buttonIn":   func(state, kind, label string) button { return button{Kind: kind, Label: label, State: state} },
+	"buttonOff":  func(kind, label string) button { return button{Kind: kind, Label: label, Off: true} },
+	"link":       func(to, label string) link { return link{To: to, Label: label} },
+	"bar":        func(initials string) bar { return bar{Initials: initials} },
+	"barExample": func(initials string) bar { return bar{Initials: initials, Example: true} },
+	"linkIn":     func(state, label string) link { return link{To: "#", Label: label, State: state} },
 }).Parse(templateText))
 
 // State shows a button or link as hover, pressed or focus. Only the component page sets it.
@@ -45,6 +47,12 @@ type button struct {
 
 type link struct {
 	To, Label, State string
+}
+
+// Example is a bar that only shows how it looks: its button does not log out.
+type bar struct {
+	Initials string
+	Example  bool
 }
 
 func serveStylesheet(w http.ResponseWriter, r *http.Request) {
@@ -142,9 +150,13 @@ func luminance(hex string) float64 {
 }
 
 func (a *app) components(w http.ResponseWriter, r *http.Request) {
-	if _, err := a.readSession(r); err != nil {
+	s, err := a.readSession(r)
+	if err != nil {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
-	show(w, http.StatusOK, "components", modes)
+	show(w, http.StatusOK, "components", struct {
+		Session *session
+		Modes   []mode
+	}{s, modes})
 }

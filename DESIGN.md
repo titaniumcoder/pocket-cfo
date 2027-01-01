@@ -1,93 +1,93 @@
 ---
 name: Pocket CFO
 colors:
-  background: '#f4f5f7'
-  on-background: '#1a1a1a'
+  background: '#f3f6f6'
   surface: '#ffffff'
-  on-surface: '#1a1a1a'
-  surface-container: '#eef0f3'
-  on-surface-variant: '#6b7684'
-  outline: '#cccccc'
-  outline-variant: '#e3e5e9'
-  primary: '#1a73e8'
+  on-surface: '#142124'
+  surface-container: '#e9efef'
+  on-surface-variant: '#4d6064'
+  outline: '#72868a'
+  outline-variant: '#d9e2e2'
+  primary: '#0b6175'
+  primary-hover: '#084d5e'
+  primary-pressed: '#063c4a'
   on-primary: '#ffffff'
-  primary-container: '#e3eefc'
-  on-primary-container: '#1a53b0'
-  success: '#1a7f37'
-  on-success: '#ffffff'
-  success-container: '#e3f1e7'
-  error: '#dd3333'
+  primary-container: '#d9edf2'
+  on-primary-container: '#0a4b5b'
+  success: '#2c6a12'
+  success-container: '#e6f2dd'
+  error: '#b3261e'
   on-error: '#ffffff'
-  error-container: '#fbe7e7'
-  warning: '#8a5a00'
-  warning-container: '#f9efd9'
+  error-container: '#fbe8e6'
+  warning: '#815000'
+  warning-container: '#faf0d9'
 colors-dark:
-  background: '#15171a'
-  on-background: '#eaeaea'
-  surface: '#1c1f23'
-  on-surface: '#eaeaea'
-  surface-container: '#24282d'
-  on-surface-variant: '#8b96a5'
-  outline: '#3d4248'
-  outline-variant: '#2a2e33'
-  primary: '#8ab0f2'
-  on-primary: '#0d1b33'
-  primary-container: '#1e2c44'
-  on-primary-container: '#8ab0f2'
-  success: '#46d369'
-  on-success: '#0b2414'
-  success-container: '#16301f'
-  error: '#f87171'
+  background: '#0f1719'
+  surface: '#172124'
+  on-surface: '#e8eff0'
+  surface-container: '#212d31'
+  on-surface-variant: '#9db0b4'
+  outline: '#708689'
+  outline-variant: '#2b383c'
+  primary: '#74cbe0'
+  primary-hover: '#8fd8ea'
+  primary-pressed: '#a8e2f0'
+  on-primary: '#06252d'
+  primary-container: '#12343e'
+  on-primary-container: '#9cdcec'
+  success: '#93d36e'
+  success-container: '#20301a'
+  error: '#ff9088'
   on-error: '#2b0b0b'
-  error-container: '#3a1c1c'
-  warning: '#e8c168'
-  warning-container: '#33291a'
+  error-container: '#3d1e1b'
+  warning: '#e9c46e'
+  warning-container: '#342a18'
 typography:
   page-title:
     fontFamily: system-ui
-    fontSize: 26px
+    fontSize: 1.625rem
     fontWeight: '700'
-    lineHeight: 32px
+    lineHeight: 2rem
     letterSpacing: -0.01em
   panel-title:
     fontFamily: system-ui
-    fontSize: 17px
+    fontSize: 1.0625rem
     fontWeight: '700'
-    lineHeight: 24px
+    lineHeight: 1.5rem
   section-label:
     fontFamily: system-ui
-    fontSize: 13px
+    fontSize: 0.8125rem
     fontWeight: '600'
-    lineHeight: 16px
+    lineHeight: 1rem
     letterSpacing: 0.06em
     textTransform: uppercase
   body:
     fontFamily: system-ui
-    fontSize: 16px
+    fontSize: 1rem
     fontWeight: '400'
-    lineHeight: 24px
+    lineHeight: 1.5rem
   figure:
     fontFamily: system-ui
-    fontSize: 16px
+    fontSize: 1rem
     fontWeight: '500'
-    lineHeight: 24px
+    lineHeight: 1.5rem
     fontFeature: tabular-nums
   caption:
     fontFamily: system-ui
-    fontSize: 12px
+    fontSize: 0.75rem
     fontWeight: '400'
-    lineHeight: 16px
+    lineHeight: 1rem
 rounded:
-  sm: 6px
-  md: 8px
-  lg: 14px
-  full: 9999px
+  sm: 0.375rem
+  md: 0.5rem
+  lg: 0.875rem
+  full: 999rem
 spacing:
-  unit: 4px
-  page-x: 20px
-  page-y: 32px
-  panel: 24px
-  stack: 28px
+  unit: 0.25rem
+  page-x: 1.25rem
+  page-y: 2rem
+  panel: 1.5rem
+  stack: 1.75rem
 ---
 
 # Design System: Pocket CFO
@@ -97,7 +97,7 @@ spacing:
 Pocket CFO is a private finance cockpit for a one-person company: the books,
 invoices, hours and spending of a freelancer, read every day and edited rarely.
 The look is **calm, quiet and precise**. Soft cool-grey canvas, white panels
-with hairline borders, one confident blue for action, and colour otherwise
+with hairline borders, one confident petrol for action, and colour otherwise
 reserved for meaning: green for money in, red for money out or danger, amber
 for "look at this soon". Nothing decorates; every pixel either carries a figure
 or helps you find one.
@@ -110,116 +110,123 @@ citizens and follow the system setting unless the user picks one.
 ## 2. Color Palette & Roles
 
 ### Primary Foundation
-- **Cool Paper Grey** (`#f4f5f7` / dark `#15171a`): page background.
-- **Panel White** (`#ffffff` / dark `#1c1f23`): cards, panels, dialogs.
-- **Soft Well** (`#eef0f3` / dark `#24282d`): hover rows, zebra stripes, input wells.
-- **Hairline** (`#e3e5e9` / dark `#2a2e33`): panel borders and dividers.
+- **Cool Paper Grey** (`#f3f6f6` / dark `#0f1719`): page background.
+- **Panel White** (`#ffffff` / dark `#172124`): cards, panels, dialogs.
+- **Soft Well** (`#e9efef` / dark `#212d31`): hover rows, zebra stripes, input wells.
+- **Hairline** (`#d9e2e2` / dark `#2b383c`): panel borders and dividers.
 
 ### Accent & Interactive
-- **Ledger Blue** (`#1a73e8` / dark `#8ab0f2`): primary buttons, links, focus
+- **Petrol** (`#0b6175` / dark `#74cbe0`): primary buttons, links, focus
   rings, the active nav pill. The only saturated colour without a semantic meaning.
-- **Ink Blue** (`#1a53b0`): text on blue-tinted containers (issued badges).
+- **Deep Petrol** (`#0a4b5b`): text on petrol-tinted containers (issued badges).
 
 ### Typography & Text Hierarchy
-- **Ink** (`#1a1a1a` / dark `#eaeaea`): body text and figures.
-- **Slate Muted** (`#6b7684` / dark `#8b96a5`): labels, captions, secondary text.
+- **Ink** (`#142124` / dark `#e8eff0`): body text and figures.
+- **Slate Muted** (`#4d6064` / dark `#9db0b4`): labels, captions, secondary text.
 
 ### Functional States
-- **Profit Green** (`#1a7f37` / dark `#46d369`): income, positive net, success.
-- **Loss Red** (`#dd3333` / dark `#f87171`): expenses over plan, errors, destructive actions.
-- **Amber Notice** (`#8a5a00` on `#f9efd9` / dark `#e8c168`): warnings, expiring keys, drafts that need attention.
+- **Profit Green** (`#2c6a12` / dark `#93d36e`): income, positive net, success.
+- **Loss Red** (`#b3261e` / dark `#ff9088`): expenses over plan, errors, destructive actions.
+- **Amber Notice** (`#815000` on `#faf0d9` / dark `#e9c46e`): warnings, expiring keys, drafts that need attention.
 
-Semantic colours appear as tinted containers (about 12% opacity of the hue) with
-the full colour as text or border, never as large solid fills.
+Semantic colours appear as tinted containers with the full colour as text or border, never as
+large solid fills.
+
+### Contrast
+Text has a contrast of at least 4.5:1 against what is behind it, large text, borders of controls
+and the focus ring at least 3:1, in both modes. Text is never made lighter with opacity. Nothing
+is shown by colour alone.
 
 ## 3. Typography Rules
 
 ### Hierarchy & Weights
 - One family: the platform **system-ui** sans (no web-font download), which
   keeps the app instant and native on every device.
-- Page titles 26px bold; panel titles 17px bold; section labels 13px semibold,
-  UPPERCASE with 0.06em tracking at 55% opacity; body 16px regular; captions 12px.
+- Page titles 1.625rem bold; panel titles 1.0625rem bold; section labels 0.8125rem semibold,
+  UPPERCASE with 0.06em tracking in Slate Muted; body 1rem regular; captions 0.75rem.
 - **All figures use `font-variant-numeric: tabular-nums`**, right-aligned in
   tables, so decimals line up.
 
 ### Spacing Principles
 - Body line height 1.5; titles tighter (1.2).
-- Labels sit close above their content (6px) and far from the previous block (24px).
+- Labels sit close above their content (0.375rem) and far from the previous block (1.5rem).
 
 ## 4. Component Stylings
 
 ### Buttons
-- **Primary**: Ledger Blue fill, white text, 8px radius, 10px × 16px padding,
-  semibold. Hover darkens ~8%, active presses 1px down, 150ms transitions,
-  visible 2px focus ring offset by 2px.
-- **Secondary**: panel background, hairline border, ink text; hover fills Soft Well.
+- **Primary**: Petrol fill, white text, 0.5rem radius, 0.5rem × 1rem padding,
+  at least 2.75rem tall, semibold. Hover and pressed have their own colours, 150ms transitions,
+  visible 0.125rem focus ring offset by 0.125rem.
+- **Secondary**: panel background, Outline border, ink text; hover fills Soft Well, pressed
+  is darker with a thicker Slate Muted border.
 - **Ghost**: no border, muted text, hover Soft Well.
-- **Danger**: Loss Red text on transparent; solid red only inside a confirm step.
+- **Danger**: Loss Red text and border; hover and pressed stay tinted, pressed with a
+  thicker border; solid red only inside a confirm step.
 - **Provider buttons** (e.g. "Continue with GitHub"): full-width, ink fill
-  (`#1a1a1a`, dark `#eaeaea` with dark text), provider mark on the left.
+  (`#142124`, dark `#e8eff0` with dark text), provider mark on the left.
 
 ### Cards & Panels
-- Panel White, 1px hairline border, **14px radius**, 24px padding, no shadow at
-  rest. Panels stack with 28px gaps. A panel title row holds the title left and
+- Panel White, 0.0625rem hairline border, **0.875rem radius**, 1.5rem padding, no shadow at
+  rest. Panels stack with 1.75rem gaps. A panel title row holds the title left and
   quiet controls right.
 
 ### Navigation
-- A top bar: product name left, a row of **pill links** (UPPERCASE, 13px,
-  0.06em tracking, 55% opacity) centre/right; the active pill gets Soft Well
-  background and full opacity. User avatar (28px circle) and a log-out ghost
+- A top bar: product name left, a row of **pill links** (UPPERCASE, 0.8125rem,
+  0.06em tracking, Slate Muted) centre/right; the active pill gets Soft Well
+  background and Ink text. User avatar (1.75rem circle) and a log-out ghost
   button at the far right.
 - On phones the pills scroll horizontally; no hamburger.
 
 ### Inputs & Forms
-- 8px radius, 1px Outline border, transparent background, 10px × 12px padding,
-  16px text (avoids iOS zoom). Focus: Ledger Blue border plus a 3px 20%-blue ring.
+- 0.5rem radius, 0.0625rem Outline border, transparent background, 0.625rem × 0.75rem padding,
+  1rem text (avoids iOS zoom). Focus: Petrol border plus a 0.1875rem ring.
 - Errors: Loss Red text below the field with a small exclamation icon.
 
 ### Ledger rows (domain-specific)
 - A three-column grid: label, plan/hours (muted), amount (tabular, right). Group
-  headers are bold and collapsible; child rows are indented 32px at 70% opacity.
+  headers are bold and collapsible; child rows are indented 2rem in Slate Muted.
   Net rows carry a tinted green or red container.
 
 ### Status badges
-- Pill-shaped, 12px semibold text on a 12%-tint of their colour: draft (slate),
-  issued (blue), paid (green), overdue (red).
+- Pill-shaped, 0.75rem semibold text on the container of their colour: draft (slate),
+  issued (petrol), paid (green), overdue (red).
 
 ### Flash / toast
-- Top-right on desktop, top-centre on phones; panel surface with a 4px left
+- Top-right on desktop, top-centre on phones; panel surface with a 0.25rem left
   accent in the semantic colour, an icon, and a close button. Fades in 150ms.
 
 ## 5. Layout Principles
 
 ### Grid & Structure
-- Max content width **1240px**, centred. Auth and other single-task pages use a
-  narrow **420px** card centred on the page.
-- Desktop dashboards: main column plus a 260px side column from 860px up.
+- Max content width **77.5rem**, centred. Auth and other single-task pages use a
+  narrow **26.25rem** card centred on the page.
+- Desktop dashboards: main column plus a 16.25rem side column from 53.75rem up.
 
 ### Whitespace Strategy
-- 4px base unit. Page padding 32px × 20px (24px × 16px on tablet, 16px × 12px on phone).
+- 0.25rem base unit. Page padding 2rem × 1.25rem (1.5rem × 1rem on tablet, 1rem × 0.75rem on phone).
 
 ### Alignment & Visual Balance
 - Text left-aligned; numbers right-aligned; titles never centred except on auth pages.
 
 ### Responsive Behavior & Touch
-- Mobile-first breakpoints at 600px and 900px. Tables collapse into stacked
-  rows below 600px; touch targets at least 40px tall.
+- Mobile-first breakpoints at 37.5rem and 56.25rem. Tables collapse into stacked
+  rows below 37.5rem; touch targets at least 2.5rem tall.
 
 ## 6. Design System Notes for Stitch Generation
 
 ### Language to Use
 "Calm private-banking dashboard, cool grey canvas, white rounded panels with
-hairline borders, one clear blue accent, tabular figures, no decoration."
+hairline borders, one clear petrol accent, tabular figures, no decoration."
 
 ### Color References
-Cool Paper Grey `#f4f5f7`, Panel White `#ffffff`, Ledger Blue `#1a73e8`,
-Profit Green `#1a7f37`, Loss Red `#dd3333`, Amber Notice `#8a5a00`, Ink `#1a1a1a`,
-Slate Muted `#6b7684`.
+Cool Paper Grey `#f3f6f6`, Panel White `#ffffff`, Petrol `#0b6175`,
+Profit Green `#2c6a12`, Loss Red `#b3261e`, Amber Notice `#815000`, Ink `#142124`,
+Slate Muted `#4d6064`.
 
 ### Component Prompts
-- "A centred 420px login card on a cool grey page: app name, a short line of
+- "A centred 26.25rem login card on a cool grey page: app name, a short line of
   muted text, a full-width black 'Continue with GitHub' button, a divider
-  reading 'or', and an email field with a blue 'Send me a login link' button."
+  reading 'or', and an email field with a petrol 'Send me a login link' button."
 - "A finance panel titled 'Profit & loss 2026' with a ledger of income and
   expense groups, amounts right-aligned in tabular figures, net row tinted green."
 

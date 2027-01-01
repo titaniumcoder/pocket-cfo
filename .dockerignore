@@ -1,3 +1,7 @@
 *
 !go.mod
-!main.go
+!go.sum
+!*.go
+*_test.go
+!*.css
+!*.html

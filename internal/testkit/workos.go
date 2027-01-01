@@ -9,7 +9,6 @@ import (
 	"sync/atomic"
 )
 
-// workosStub answers instead of the real WorkOS.
 type workosStub struct {
 	user    map[string]any
 	refuses atomic.Bool

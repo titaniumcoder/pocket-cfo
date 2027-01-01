@@ -1,4 +1,3 @@
-// Package app puts the business areas together and decides which addresses are public.
 package app
 
 import (
@@ -15,37 +14,35 @@ var pagesText string
 var pages = ui.NewPages(pagesText)
 
 type app struct {
-	auth *auth.Auth
+	authenticator *auth.Authenticator
 }
 
-// New returns the whole app.
 func New(config auth.Config) (http.Handler, error) {
-	au, err := auth.New(config)
+	authenticator, err := auth.New(config)
 	if err != nil {
 		return nil, err
 	}
-	a := &app{auth: au}
+	a := &app{authenticator: authenticator}
 
 	private := http.NewServeMux()
 	private.HandleFunc("GET /components", components)
-	// Whoever is logged in already has nothing to do there.
 	private.Handle("GET /login", http.RedirectHandler("/", http.StatusSeeOther))
 	private.HandleFunc("/", notFound)
 
 	public := http.NewServeMux()
 	public.HandleFunc("GET /{$}", a.home)
 	public.HandleFunc("GET /app.css", ui.ServeStylesheet)
-	public.HandleFunc("POST /login", au.Start)
-	public.HandleFunc("GET /auth/callback", au.Callback)
-	public.HandleFunc("POST /logout", au.Logout)
-	public.Handle("/", au.Require(private))
+	public.HandleFunc("POST /login", authenticator.Start)
+	public.HandleFunc("GET /auth/callback", authenticator.Callback)
+	public.HandleFunc("POST /logout", authenticator.Logout)
+	public.Handle("/", authenticator.Require(private))
 	return public, nil
 }
 
 func (a *app) home(w http.ResponseWriter, r *http.Request) {
-	user, ok := a.auth.User(r)
+	user, ok := a.authenticator.User(r)
 	if !ok {
-		auth.ShowPage(w, http.StatusOK, "/", "")
+		auth.ShowLoginPage(w, http.StatusOK, "/", "")
 		return
 	}
 	pages.Show(w, http.StatusOK, "home", struct{ User auth.User }{user})

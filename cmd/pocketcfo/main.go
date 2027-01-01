@@ -1,4 +1,3 @@
-// Command pocketcfo is the web app.
 package main
 
 import (

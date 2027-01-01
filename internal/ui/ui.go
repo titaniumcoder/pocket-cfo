@@ -1,4 +1,3 @@
-// Package ui holds the components that all pages are made of, and the page that shows them.
 package ui
 
 import (
@@ -35,18 +34,14 @@ var components = template.Must(template.New("").Funcs(template.FuncMap{
 	"linkIn":     func(state, label string) link { return link{To: "#", Label: label, State: state} },
 }).Parse(web.Icons + componentsText))
 
-// Pages are the pages of one area.
 type Pages struct {
 	templates *template.Template
 }
 
-// NewPages reads pages that may use all components. It is for pages that are built in, so a
-// mistake in them shows at the first start.
 func NewPages(text string) Pages {
 	return Pages{template.Must(template.Must(components.Clone()).Parse(text))}
 }
 
-// Show writes the page with this name.
 func (p Pages) Show(w http.ResponseWriter, status int, name string, data any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
@@ -56,7 +51,6 @@ func (p Pages) Show(w http.ResponseWriter, status int, name string, data any) {
 	}
 }
 
-// State shows a button or link as hover, pressed or focus. Only the component page sets it.
 type button struct {
 	Kind, Label, State string
 	Off                bool
@@ -66,13 +60,11 @@ type link struct {
 	To, Label, State string
 }
 
-// Example is a bar that only shows how it looks: its button does not log out.
 type bar struct {
 	Initials string
 	Example  bool
 }
 
-// ServeStylesheet answers with the stylesheet.
 func ServeStylesheet(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/css; charset=utf-8")
 	if r.URL.Query().Get("v") == stylesheetVersion {

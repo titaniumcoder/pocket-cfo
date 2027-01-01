@@ -2,6 +2,7 @@ package auth
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -14,8 +15,7 @@ import (
 
 const workosURL = "https://api.workos.com/user_management"
 
-// authorizeURL is the login page of WorkOS. It sends state back with the answer.
-func (a *Auth) authorizeURL(state string) string {
+func (a *Authenticator) authorizeURL(state string) string {
 	return workosURL + "/authorize?" + url.Values{
 		"client_id":     {a.config.ClientID},
 		"redirect_uri":  {a.config.BaseURL + "/auth/callback"},
@@ -25,16 +25,69 @@ func (a *Auth) authorizeURL(state string) string {
 	}.Encode()
 }
 
-// logoutURL ends the session at WorkOS and leads back to the start page.
-func (a *Auth) logoutURL(sessionID string) string {
+func (a *Authenticator) logoutURL(sessionID string) string {
 	return workosURL + "/sessions/logout?" + url.Values{
 		"session_id": {sessionID},
 		"return_to":  {a.config.BaseURL + "/"},
 	}.Encode()
 }
 
-// authenticate exchanges the code from the callback for the user's data.
-func (a *Auth) authenticate(ctx context.Context, code string) (*session, error) {
+func (a *Authenticator) authenticate(ctx context.Context, code string) (*session, error) {
+	answer, err := a.exchangeCode(ctx, code)
+	if err != nil {
+		return nil, err
+	}
+	var user struct {
+		Email     string `json:"email"`
+		FirstName string `json:"first_name"`
+		LastName  string `json:"last_name"`
+		Picture   string `json:"profile_picture_url"`
+	}
+	if err := json.Unmarshal(answer.User, &user); err != nil {
+		return nil, fmt.Errorf("read user: %w", err)
+	}
+	token, err := tokenContent(answer.AccessToken)
+	if err != nil {
+		return nil, fmt.Errorf("read access token: %w", err)
+	}
+	var claims struct {
+		SessionID string `json:"sid"`
+	}
+	if err := json.Unmarshal(token, &claims); err != nil {
+		return nil, fmt.Errorf("read access token: %w", err)
+	}
+
+	login, err := json.MarshalIndent(map[string]any{
+		"authentication_method": answer.Method,
+		"user":                  answer.User,
+	}, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	var prettyToken bytes.Buffer
+	if err := json.Indent(&prettyToken, token, "", "  "); err != nil {
+		return nil, err
+	}
+	return &session{
+		User: User{
+			Name:     cmp.Or(user.FirstName, user.Email),
+			Initials: firstLetter(user.FirstName) + firstLetter(user.LastName),
+			Avatar:   user.Picture,
+			Login:    string(login),
+			Token:    prettyToken.String(),
+		},
+		ID:      claims.SessionID,
+		Expires: a.config.Now().Add(sessionLength),
+	}, nil
+}
+
+type workosAnswer struct {
+	User        json.RawMessage `json:"user"`
+	Method      string          `json:"authentication_method"`
+	AccessToken string          `json:"access_token"`
+}
+
+func (a *Authenticator) exchangeCode(ctx context.Context, code string) (*workosAnswer, error) {
 	body, err := json.Marshal(map[string]string{
 		"client_id":     a.config.ClientID,
 		"client_secret": a.config.APIKey,
@@ -57,65 +110,18 @@ func (a *Auth) authenticate(ctx context.Context, code string) (*session, error) 
 	if res.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("WorkOS answered %s", res.Status)
 	}
-
-	var answer struct {
-		User        json.RawMessage `json:"user"`
-		Method      string          `json:"authentication_method"`
-		AccessToken string          `json:"access_token"`
-	}
+	var answer workosAnswer
 	if err := json.NewDecoder(res.Body).Decode(&answer); err != nil {
 		return nil, fmt.Errorf("read WorkOS answer: %w", err)
 	}
-	var user struct {
-		Email     string `json:"email"`
-		FirstName string `json:"first_name"`
-		LastName  string `json:"last_name"`
-		Picture   string `json:"profile_picture_url"`
-	}
-	if err := json.Unmarshal(answer.User, &user); err != nil {
-		return nil, fmt.Errorf("read user: %w", err)
-	}
+	return &answer, nil
+}
 
-	// The token comes straight from WorkOS over HTTPS, so its signature needs no check here.
-	parts := strings.Split(answer.AccessToken, ".")
+// The token comes straight from WorkOS over HTTPS, so its signature needs no check here.
+func tokenContent(token string) ([]byte, error) {
+	parts := strings.Split(token, ".")
 	if len(parts) != 3 {
-		return nil, errors.New("access token is not a JWT")
+		return nil, errors.New("not a JWT")
 	}
-	token, err := base64.RawURLEncoding.DecodeString(parts[1])
-	if err != nil {
-		return nil, fmt.Errorf("read access token: %w", err)
-	}
-	var claims struct {
-		SessionID string `json:"sid"`
-	}
-	if err := json.Unmarshal(token, &claims); err != nil {
-		return nil, fmt.Errorf("read access token: %w", err)
-	}
-
-	login, err := json.MarshalIndent(map[string]any{
-		"authentication_method": answer.Method,
-		"user":                  answer.User,
-	}, "", "  ")
-	if err != nil {
-		return nil, err
-	}
-	var prettyToken bytes.Buffer
-	if err := json.Indent(&prettyToken, token, "", "  "); err != nil {
-		return nil, err
-	}
-	name := user.FirstName
-	if name == "" {
-		name = user.Email
-	}
-	return &session{
-		User: User{
-			Name:     name,
-			Initials: firstLetter(user.FirstName) + firstLetter(user.LastName),
-			Avatar:   user.Picture,
-			Login:    string(login),
-			Token:    prettyToken.String(),
-		},
-		ID:      claims.SessionID,
-		Expires: a.config.Now().Add(sessionLength),
-	}, nil
+	return base64.RawURLEncoding.DecodeString(parts[1])
 }

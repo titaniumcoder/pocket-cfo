@@ -119,3 +119,5 @@ and 7 in `not-found-page.md`.
 - 2027-01-01 · review · session cookie checked (owner): none of 1,323 forged versions was accepted, nor
   one with another key or after its 24 hours. Still open: it is not tied to exactly our address
   (TIT-35), and a stolen cookie works until it expires, even after logging out (TIT-7)
+- 2027-01-01 · review · the owner's comments: comments that only said what the code does are gone.
+  Unclear names and long functions were changed instead; `auth` has an `Authenticator`

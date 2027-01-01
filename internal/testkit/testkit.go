@@ -1,4 +1,3 @@
-// Package testkit starts the app with a real browser and a stub instead of WorkOS. Only tests use it.
 package testkit
 
 import (
@@ -33,31 +32,26 @@ var axe string
 //go:embed testdata/measure.js
 var measure string
 
-// PhoneWidth is the width of a small phone.
 const PhoneWidth = 360
 
-// Browser is a Chrome with its own running app.
 type Browser struct {
-	t      *testing.T
-	Ctx    context.Context
-	URL    string // Where the app is.
-	workos *workosStub
-	later  *atomic.Int64 // How far the app's clock is ahead.
+	t          *testing.T
+	Ctx        context.Context
+	URL        string
+	workos     *workosStub
+	clockAhead *atomic.Int64
 }
 
-// Ada is the WorkOS user who logs in, unless a test needs another one.
 var Ada = map[string]any{"id": "user_01TEST", "email": "ada.with.a.long.address@example.com", "first_name": "Ada", "last_name": "Dunn"}
 
-// Open starts the app and a browser.
 func Open(t *testing.T) *Browser {
 	t.Helper()
 	return OpenAs(t, Ada)
 }
 
-// OpenAs is Open with another user. Whoever logs in there is the given WorkOS user.
 func OpenAs(t *testing.T, user map[string]any) *Browser {
 	t.Helper()
-	stub, later := &workosStub{user: user}, &atomic.Int64{}
+	stub, clockAhead := &workosStub{user: user}, &atomic.Int64{}
 	server := httptest.NewUnstartedServer(nil)
 	address := "http://" + server.Listener.Addr().String()
 	handler, err := app.New(auth.Config{
@@ -65,7 +59,7 @@ func OpenAs(t *testing.T, user map[string]any) *Browser {
 		APIKey:   "key_test",
 		BaseURL:  address,
 		Client:   &http.Client{Transport: stub},
-		Now:      func() time.Time { return time.Now().Add(time.Duration(later.Load())) },
+		Now:      func() time.Time { return time.Now().Add(time.Duration(clockAhead.Load())) },
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -89,20 +83,17 @@ func OpenAs(t *testing.T, user map[string]any) *Browser {
 	}
 	ctx, cancel = context.WithTimeout(ctx, 20*time.Second)
 	t.Cleanup(cancel)
-	return &Browser{t: t, Ctx: ctx, URL: address, workos: stub, later: later}
+	return &Browser{t: t, Ctx: ctx, URL: address, workos: stub, clockAhead: clockAhead}
 }
 
-// SetClockAhead lets the app think that it is later than it is.
 func (b *Browser) SetClockAhead(by time.Duration) {
-	b.later.Store(int64(by))
+	b.clockAhead.Store(int64(by))
 }
 
-// SetWorkOSRefuses decides whether WorkOS refuses every login.
 func (b *Browser) SetWorkOSRefuses(refuses bool) {
 	b.workos.refuses.Store(refuses)
 }
 
-// LogIn goes through the app's login. Only the visit to the WorkOS page is left out.
 func (b *Browser) LogIn() {
 	b.t.Helper()
 	jar, err := cookiejar.New(nil)
@@ -133,7 +124,6 @@ func (b *Browser) LogIn() {
 	b.t.Fatalf("login failed: %s", res.Status)
 }
 
-// Open opens a page in light or dark mode.
 func (b *Browser) Open(path, mode string) {
 	b.t.Helper()
 	b.Do(
@@ -148,7 +138,6 @@ func (b *Browser) Open(path, mode string) {
 	}
 }
 
-// ExpectText checks that the page shows text.
 func (b *Browser) ExpectText(text string) {
 	b.t.Helper()
 	if all := Value[string](b, `document.body.innerText`); !strings.Contains(all, text) {
@@ -156,8 +145,6 @@ func (b *Browser) ExpectText(text string) {
 	}
 }
 
-// ExpectReadable measures the page as it is, and again with every link and button hovered,
-// pressed and reached by keyboard.
 func (b *Browser) ExpectReadable(where string) {
 	b.t.Helper()
 	const look = `[...document.querySelectorAll("a, button")].map(e => { const s = getComputedStyle(e); return s.color + s.backgroundColor + s.outline }).join()`
@@ -171,7 +158,7 @@ func (b *Browser) ExpectReadable(where string) {
 		{"pressed", []string{"hover", "active"}},
 		{"keyboard", []string{"focus", "focus-visible"}},
 	} {
-		b.Do(force(state.classes))
+		b.Do(forcePseudoClasses(state.classes))
 		Value[bool](b, `document.body.offsetWidth, document.getAnimations().forEach(a => a.finish()), true`)
 		if state.classes != nil && Value[string](b, look) == normal {
 			b.t.Fatalf("%s: nothing looks different when %s", where, state.name)
@@ -187,10 +174,9 @@ func (b *Browser) ExpectReadable(where string) {
 			b.t.Errorf("%s, %s: nothing was measured: %+v", where, state.name, got)
 		}
 	}
-	b.Do(force(nil))
+	b.Do(forcePseudoClasses(nil))
 }
 
-// ExpectAccessible runs axe-core with all rules it has switched on.
 func (b *Browser) ExpectAccessible(where string) {
 	b.t.Helper()
 	Value[bool](b, axe+"\n;true")
@@ -219,7 +205,6 @@ func (b *Browser) ExpectAccessible(where string) {
 	}
 }
 
-// ExpectKeyboard checks that the Tab key reaches everything, and that one sees where it is.
 func (b *Browser) ExpectKeyboard(where string) {
 	b.t.Helper()
 	Value[bool](b, `window.controls = [...document.querySelectorAll("a[href], button:enabled, input:enabled, select:enabled, textarea:enabled, summary")],
@@ -265,7 +250,6 @@ func (b *Browser) ExpectKeyboard(where string) {
 	}
 }
 
-// ExpectNothingCutOff needs a page with text at 200 %.
 func (b *Browser) ExpectNothingCutOff(where string, width int) {
 	b.t.Helper()
 	if size := Value[string](b, `getComputedStyle(document.documentElement).fontSize`); size != "32px" {
@@ -290,7 +274,6 @@ func (b *Browser) ExpectNothingCutOff(where string, width int) {
 	}
 }
 
-// Do runs the steps, one after the other.
 func (b *Browser) Do(steps ...chromedp.Action[chromedp.Void]) {
 	b.t.Helper()
 	if err := chromedp.Do(b.Ctx, steps...); err != nil {
@@ -298,7 +281,6 @@ func (b *Browser) Do(steps ...chromedp.Action[chromedp.Void]) {
 	}
 }
 
-// Value runs a script in the page and returns its result.
 func Value[T any](b *Browser, script string, opts ...chromedp.EvaluateOption) T {
 	b.t.Helper()
 	v, err := chromedp.Run(b.Ctx, chromedp.Evaluate[T](script, opts...))
@@ -308,7 +290,6 @@ func Value[T any](b *Browser, script string, opts ...chromedp.EvaluateOption) T 
 	return v
 }
 
-// Send makes a step out of a command to Chrome.
 func Send[P, R any](command cdp.Command[P, R], params P) chromedp.Action[chromedp.Void] {
 	return func(ctx context.Context, t *chromedp.Target) (chromedp.Void, error) {
 		_, err := cdp.Call(ctx, t, command, params)
@@ -316,8 +297,7 @@ func Send[P, R any](command cdp.Command[P, R], params P) chromedp.Action[chromed
 	}
 }
 
-// force puts every link and button into a state such as hover.
-func force(classes []string) chromedp.Action[chromedp.Void] {
+func forcePseudoClasses(classes []string) chromedp.Action[chromedp.Void] {
 	if classes == nil {
 		classes = []string{}
 	}
@@ -337,7 +317,6 @@ func force(classes []string) chromedp.Action[chromedp.Void] {
 	}
 }
 
-// OpenPhone is Open with a screen as narrow as a phone.
 func OpenPhone(t *testing.T) *Browser {
 	t.Helper()
 	b := Open(t)
@@ -345,7 +324,6 @@ func OpenPhone(t *testing.T) *Browser {
 	return b
 }
 
-// ExpectBar checks what the bar shows, and that it is at the top of the page.
 func (b *Browser) ExpectBar(where string, want ...string) {
 	b.t.Helper()
 	got := Value[struct {
@@ -361,8 +339,6 @@ func (b *Browser) ExpectBar(where string, want ...string) {
 	}
 }
 
-// LogOut clicks "Log out" and answers in place of WorkOS, which sends the browser back to the
-// app. It returns the address that WorkOS was asked for.
 func (b *Browser) LogOut() *url.URL {
 	b.t.Helper()
 	return b.ViaWorkOS("body > header button", `form[action="/login"]`, func(asked *url.URL) string {
@@ -370,8 +346,6 @@ func (b *Browser) LogOut() *url.URL {
 	})
 }
 
-// ViaWorkOS clicks something that leads to WorkOS and sends the browser to the answer instead. It
-// waits until the page there shows arrived, and returns the address that WorkOS was asked for.
 func (b *Browser) ViaWorkOS(click, arrived string, answer func(asked *url.URL) string) *url.URL {
 	b.t.Helper()
 	b.Do(Send(fetch.Enable, fetch.EnableParams{Patterns: []*fetch.RequestPattern{{URLPattern: "https://api.workos.com/*"}}}))
@@ -399,13 +373,11 @@ func (b *Browser) ViaWorkOS(click, arrived string, answer func(asked *url.URL) s
 	return nil
 }
 
-// Visit opens a page without checking anything on it.
 func (b *Browser) Visit(path string) {
 	b.t.Helper()
 	b.Do(chromedp.Navigate(b.URL + path))
 }
 
-// ClickLogIn clicks "Log in" and answers in place of WorkOS.
 func (b *Browser) ClickLogIn(arrived string) {
 	b.t.Helper()
 	b.ViaWorkOS(`form[action="/login"] button`, arrived, func(asked *url.URL) string {
@@ -413,7 +385,6 @@ func (b *Browser) ClickLogIn(arrived string) {
 	})
 }
 
-// ExpectAt checks the address.
 func (b *Browser) ExpectAt(path string) {
 	b.t.Helper()
 	if at := Value[string](b, `location.href`); at != b.URL+path {
@@ -421,7 +392,6 @@ func (b *Browser) ExpectAt(path string) {
 	}
 }
 
-// ExpectLoginPage checks that there is the login, and nothing that needs one.
 func (b *Browser) ExpectLoginPage(where string) {
 	b.t.Helper()
 	if !Value[bool](b, `document.querySelector("form[action='/login'] button")?.innerText === "Log in" && !document.querySelector("header, .mode, .data")`) {

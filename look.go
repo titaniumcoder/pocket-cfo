@@ -150,13 +150,8 @@ func luminance(hex string) float64 {
 }
 
 func (a *app) components(w http.ResponseWriter, r *http.Request) {
-	s, err := a.readSession(r)
-	if err != nil {
-		http.Redirect(w, r, "/", http.StatusSeeOther)
-		return
-	}
 	show(w, http.StatusOK, "components", struct {
 		Session *session
 		Modes   []mode
-	}{s, modes})
+	}{sessionOf(r), modes})
 }

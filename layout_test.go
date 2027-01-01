@@ -180,12 +180,21 @@ func (b *browser) expectBar(where string, want ...string) {
 // app. It returns the address that WorkOS was asked for.
 func (b *browser) logOut() *url.URL {
 	b.t.Helper()
+	return b.viaWorkOS("body > header button", `form[action="/login"]`, func(asked *url.URL) string {
+		return asked.Query().Get("return_to")
+	})
+}
+
+// viaWorkOS clicks something that leads to WorkOS and sends the browser to the answer instead. It
+// waits until the page there shows arrived, and returns the address that WorkOS was asked for.
+func (b *browser) viaWorkOS(click, arrived string, answer func(asked *url.URL) string) *url.URL {
+	b.t.Helper()
 	b.do(send(fetch.Enable, fetch.EnableParams{Patterns: []*fetch.RequestPattern{{URLPattern: "https://api.workos.com/*"}}}))
 	requests := chromedp.Events(b.ctx, fetch.RequestPaused)
-	b.do(chromedp.Click(chromedp.CSS("body > header button")))
+	b.do(chromedp.Click(chromedp.CSS(click)))
 	for request, err := range requests {
 		if err != nil {
-			b.t.Fatalf("WorkOS was not asked to log out: %v", err)
+			b.t.Fatalf("WorkOS was not asked: %v", err)
 		}
 		asked, err := url.Parse(request.Request.URL)
 		if err != nil {
@@ -195,12 +204,12 @@ func (b *browser) logOut() *url.URL {
 			send(fetch.FulfillRequest, fetch.FulfillRequestParams{
 				RequestID:       request.RequestID,
 				ResponseCode:    302,
-				ResponseHeaders: []*fetch.HeaderEntry{{Name: "Location", Value: asked.Query().Get("return_to")}},
+				ResponseHeaders: []*fetch.HeaderEntry{{Name: "Location", Value: answer(asked)}},
 			}),
-			chromedp.WaitVisible(chromedp.CSS(`form[action="/login"]`)),
+			chromedp.WaitVisible(chromedp.CSS(arrived)),
 		)
 		return asked
 	}
-	b.t.Fatal("WorkOS was not asked to log out")
+	b.t.Fatal("WorkOS was not asked")
 	return nil
 }

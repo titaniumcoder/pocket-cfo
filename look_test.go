@@ -16,6 +16,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -212,6 +213,8 @@ type browser struct {
 	t      *testing.T
 	ctx    context.Context
 	server *httptest.Server
+	workos *workos
+	later  *atomic.Int64 // How far the app's clock is ahead.
 }
 
 var ada = map[string]any{"id": "user_01TEST", "email": "ada.with.a.long.address@example.com", "first_name": "Ada", "last_name": "Dunn"}
@@ -228,7 +231,9 @@ func openBrowserAs(t *testing.T, user map[string]any) *browser {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a.client = &http.Client{Transport: workos{user}}
+	fake, later := &workos{user: user}, &atomic.Int64{}
+	a.client = &http.Client{Transport: fake}
+	a.now = func() time.Time { return time.Now().Add(time.Duration(later.Load())) }
 	server := httptest.NewServer(a.routes())
 	a.baseURL = server.URL
 	t.Cleanup(server.Close)
@@ -248,13 +253,19 @@ func openBrowserAs(t *testing.T, user map[string]any) *browser {
 	}
 	ctx, cancel = context.WithTimeout(ctx, 20*time.Second)
 	t.Cleanup(cancel)
-	return &browser{t: t, ctx: ctx, server: server}
+	return &browser{t: t, ctx: ctx, server: server, workos: fake, later: later}
 }
 
 // workos answers instead of the real WorkOS.
-type workos struct{ user map[string]any }
+type workos struct {
+	user    map[string]any
+	refuses atomic.Bool
+}
 
-func (w workos) RoundTrip(r *http.Request) (*http.Response, error) {
+func (w *workos) RoundTrip(r *http.Request) (*http.Response, error) {
+	if w.refuses.Load() {
+		return &http.Response{StatusCode: http.StatusBadRequest, Status: "400 Bad Request", Body: http.NoBody, Request: r}, nil
+	}
 	token := base64.RawURLEncoding.EncodeToString([]byte(`{"iss":"https://api.workos.com/user_management/client_test","sub":"user_01TEST","sid":"session_01TEST","exp":1767225600}`))
 	body, err := json.Marshal(map[string]any{
 		"user":                  w.user,

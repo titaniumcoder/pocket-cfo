@@ -125,8 +125,8 @@ For the owner, on the review server at http://localhost:8080, which uses WorkOS 
 
 ## Open questions
 
-- none for this card. When the marketing page comes: which page do people see after the login, if `/`
-  is the marketing page?
+- none. The marketing page is on titaniumcoder.com (owner, 2027-01-01), so `/` stays the start page of
+  the app, before and after the login.
 
 ## Progress log
 

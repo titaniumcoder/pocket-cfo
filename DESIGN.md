@@ -180,7 +180,7 @@ is shown by colour alone.
 - The menu is in the bar on wide screens: **pill links**, Slate Muted; the active one gets Soft
   Well background and Ink text. Below 37.5rem it is a bar at the bottom of the screen, where the
   active entry is Petrol with a line above it; no hamburger.
-- The login page has no bar. The later marketing page gets its own, different menu.
+- The login page has no bar.
 - Icons come from Lucide, in the colour of the text beside them.
 
 ### Inputs & Forms

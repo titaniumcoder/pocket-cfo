@@ -1,6 +1,6 @@
 # Not found page
 
-- **Status**: in progress; the owner confirmed the plan and the test spec on 2027-01-01
+- **Status**: done, live since 2027-01-01 (#89)
 - **Card**: TIT-36 in Linear, part of TIT-5
 - **Needs**: TIT-31 and TIT-32 (done)
 
@@ -111,3 +111,4 @@ One more, chosen by the owner on 2027-01-01 before the merge:
   `DESIGN.md` now names the not found page as centred, as in the picture the owner confirmed
 - 2027-01-01 · review · the owner added two cases and decided that `/login` leads to the start page
   for somebody who is logged in; that has its own case too
+- 2027-01-01 · done · merged and live (#89)

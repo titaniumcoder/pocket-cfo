@@ -362,7 +362,12 @@ func (b *Browser) LogOut() *url.URL {
 
 func (b *Browser) ViaWorkOS(click, arrived string, answer func(asked *url.URL) string) *url.URL {
 	b.t.Helper()
-	b.Do(Send(fetch.Enable, fetch.EnableParams{Patterns: []*fetch.RequestPattern{{URLPattern: "https://api.workos.com/*"}}}))
+	return b.ThroughWorkOS(click, arrived, func(asked *url.URL) (string, string) { return answer(asked), "" })
+}
+
+func (b *Browser) ThroughWorkOS(click, arrived string, answer func(asked *url.URL) (sendTo, page string)) (first *url.URL) {
+	b.t.Helper()
+	b.Do(Send(fetch.Enable, fetch.EnableParams{Patterns: []*fetch.RequestPattern{{URLPattern: "https://api.workos.com/*"}, {URLPattern: "https://*.authkit.app/*"}}}))
 	requests := chromedp.Events(b.Ctx, fetch.RequestPaused)
 	b.Do(chromedp.Click(chromedp.CSS(click)))
 	for request, err := range requests {
@@ -373,18 +378,57 @@ func (b *Browser) ViaWorkOS(click, arrived string, answer func(asked *url.URL) s
 		if err != nil {
 			b.t.Fatal(err)
 		}
-		b.Do(
-			Send(fetch.FulfillRequest, fetch.FulfillRequestParams{
-				RequestID:       request.RequestID,
-				ResponseCode:    302,
-				ResponseHeaders: []*fetch.HeaderEntry{{Name: "Location", Value: answer(asked)}},
-			}),
-			chromedp.WaitVisible(chromedp.CSS(arrived)),
-		)
-		return asked
+		if first == nil {
+			first = asked
+		}
+		sendTo, page := answer(asked)
+		response := fetch.FulfillRequestParams{RequestID: request.RequestID, ResponseCode: 302, ResponseHeaders: []*fetch.HeaderEntry{{Name: "Location", Value: sendTo}}}
+		if page != "" {
+			response.ResponseCode = 200
+			response.ResponseHeaders = []*fetch.HeaderEntry{{Name: "Content-Type", Value: "text/html"}}
+			response.Body = []byte(page)
+		}
+		b.Do(Send(fetch.FulfillRequest, response))
+		if page != "" || strings.HasPrefix(sendTo, b.URL) {
+			b.Do(chromedp.WaitVisible(chromedp.CSS(arrived)))
+			return first
+		}
 	}
 	b.t.Fatal("WorkOS was not asked")
 	return nil
+}
+
+// Alter keeps the headers of the answer, as if somebody had smuggled something into the app.
+func (b *Browser) Alter(path string, change func(body string) string) {
+	b.t.Helper()
+	b.Do(Send(fetch.Enable, fetch.EnableParams{Patterns: []*fetch.RequestPattern{{URLPattern: b.URL + path, RequestStage: fetch.RequestStageResponse}}}))
+	requests := chromedp.Events(b.Ctx, fetch.RequestPaused)
+	go func() {
+		for request, err := range requests {
+			if err != nil {
+				return
+			}
+			if err := b.alter(request, change); err != nil {
+				b.t.Errorf("change %s: %v", path, err)
+				return
+			}
+		}
+	}()
+}
+
+func (b *Browser) alter(request fetch.EventRequestPaused, change func(string) string) error {
+	got, err := chromedp.Run(b.Ctx, chromedp.Action[fetch.GetResponseBodyResult](func(ctx context.Context, t *chromedp.Target) (fetch.GetResponseBodyResult, error) {
+		return cdp.Call(ctx, t, fetch.GetResponseBody, fetch.GetResponseBodyParams{RequestID: request.RequestID})
+	}))
+	if err != nil {
+		return err
+	}
+	return chromedp.Do(b.Ctx, Send(fetch.FulfillRequest, fetch.FulfillRequestParams{
+		RequestID:       request.RequestID,
+		ResponseCode:    request.ResponseStatusCode,
+		ResponseHeaders: request.ResponseHeaders,
+		Body:            []byte(change(string(got.Body))),
+	}))
 }
 
 func (b *Browser) Visit(path string) {

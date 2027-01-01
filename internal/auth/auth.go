@@ -178,6 +178,9 @@ func startedLogin(r *http.Request) (state, to string) {
 func (a *Authenticator) Logout(w http.ResponseWriter, r *http.Request) {
 	s, err := a.readSession(r)
 	a.deleteCookie(w, sessionCookie)
+	// Never "cookies": that would delete the cookies of all of titaniumcoder.com. Not "cache": it can
+	// hold up the logout for seconds, and our pages are never cached.
+	w.Header().Set("Clear-Site-Data", `"storage"`)
 	if err != nil {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return

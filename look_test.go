@@ -11,6 +11,7 @@ import (
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
+	"os/exec"
 	"regexp"
 	"slices"
 	"strings"
@@ -201,7 +202,14 @@ func openBrowser(t *testing.T) *browser {
 	server := httptest.NewServer(a.routes())
 	t.Cleanup(server.Close)
 
-	ctx, cancel := chromedp.NewContext(t.Context())
+	options := chromedp.DefaultExecAllocatorOptions[:]
+	// On GitHub there is also a Chromium, which may not use its sandbox and does not start.
+	if chrome, err := exec.LookPath("google-chrome"); err == nil {
+		options = append(options, chromedp.ExecPath(chrome))
+	}
+	ctx, cancel := chromedp.NewExecAllocator(t.Context(), options...)
+	t.Cleanup(cancel)
+	ctx, cancel = chromedp.NewContext(ctx)
 	t.Cleanup(cancel)
 	// The first call starts the browser and must not have a time limit.
 	if err := chromedp.Do(ctx); err != nil {

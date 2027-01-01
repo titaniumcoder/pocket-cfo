@@ -11,6 +11,7 @@ import (
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"os/exec"
 	"regexp"
 	"slices"
@@ -20,7 +21,6 @@ import (
 
 	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/cdproto/css"
-	"github.com/chromedp/cdproto/dom"
 	"github.com/chromedp/cdproto/emulation"
 	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/cdproto/page"
@@ -44,6 +44,12 @@ func TestLook(t *testing.T) {
 		for _, mode := range []string{"light", "dark"} {
 			b.open("/components", mode)
 			b.expectReadable("component page, system in " + mode + " mode")
+		}
+		// Some parts look different on a phone.
+		b.do(chromedp.EmulateViewport(phoneWidth, 740, chromedp.EmulateMobile, chromedp.EmulateTouch))
+		for _, mode := range []string{"light", "dark"} {
+			b.open("/components", mode)
+			b.expectReadable("component page on a phone, system in " + mode + " mode")
 		}
 	})
 
@@ -178,6 +184,22 @@ func TestLook(t *testing.T) {
 		if !sizes.MatchString(rest) {
 			t.Fatal("the check finds no sizes at all, not even in the variables")
 		}
+		design, err := os.ReadFile("DESIGN.md")
+		if err != nil {
+			t.Fatal(err)
+		}
+		line := regexp.MustCompile(`(?m)^- Mobile-first breakpoints at .*$`).Find(design)
+		breakpoints := regexp.MustCompile(`[\d.]+rem\b`).FindAllString(string(line), -1)
+		if len(breakpoints) == 0 {
+			t.Fatal("DESIGN.md names no breakpoints")
+		}
+		// Only a condition such as (width < 37.5rem) is allowed, and only with a named width.
+		rest = regexp.MustCompile(`\(width (?:<|>=) ([\d.]+rem)\)`).ReplaceAllStringFunc(rest, func(condition string) string {
+			if slices.Contains(breakpoints, strings.Trim(strings.Fields(condition)[2], ")")) {
+				return ""
+			}
+			return condition
+		})
 		for _, found := range sizes.FindAllString(variables.ReplaceAllString(rest, ""), -1) {
 			t.Errorf("fixed size outside a variable: %s", strings.TrimSpace(found))
 		}
@@ -192,14 +214,23 @@ type browser struct {
 	server *httptest.Server
 }
 
+var ada = map[string]any{"id": "user_01TEST", "email": "ada.with.a.long.address@example.com", "first_name": "Ada", "last_name": "Dunn"}
+
 func openBrowser(t *testing.T) *browser {
+	t.Helper()
+	return openBrowserAs(t, ada)
+}
+
+// openBrowserAs starts the app and a browser. Whoever logs in there is the given WorkOS user.
+func openBrowserAs(t *testing.T, user map[string]any) *browser {
 	t.Helper()
 	a, err := newApp("client_test", "key_test", "http://app.test")
 	if err != nil {
 		t.Fatal(err)
 	}
-	a.client = &http.Client{Transport: workos{}}
+	a.client = &http.Client{Transport: workos{user}}
 	server := httptest.NewServer(a.routes())
+	a.baseURL = server.URL
 	t.Cleanup(server.Close)
 
 	options := chromedp.DefaultExecAllocatorOptions[:]
@@ -215,18 +246,18 @@ func openBrowser(t *testing.T) *browser {
 	if err := chromedp.Do(ctx); err != nil {
 		t.Fatalf("start Chrome: %v", err)
 	}
-	ctx, cancel = context.WithTimeout(ctx, time.Minute)
+	ctx, cancel = context.WithTimeout(ctx, 20*time.Second)
 	t.Cleanup(cancel)
 	return &browser{t: t, ctx: ctx, server: server}
 }
 
 // workos answers instead of the real WorkOS.
-type workos struct{}
+type workos struct{ user map[string]any }
 
-func (workos) RoundTrip(r *http.Request) (*http.Response, error) {
+func (w workos) RoundTrip(r *http.Request) (*http.Response, error) {
 	token := base64.RawURLEncoding.EncodeToString([]byte(`{"iss":"https://api.workos.com/user_management/client_test","sub":"user_01TEST","sid":"session_01TEST","exp":1767225600}`))
 	body, err := json.Marshal(map[string]any{
-		"user":                  map[string]any{"id": "user_01TEST", "email": "ada.with.a.long.address@example.com", "first_name": "Ada"},
+		"user":                  w.user,
 		"authentication_method": "GoogleOAuth",
 		"access_token":          "e30." + token + ".signature",
 	})
@@ -449,22 +480,14 @@ func force(classes []string) chromedp.Action[chromedp.Void] {
 		classes = []string{}
 	}
 	return func(ctx context.Context, t *chromedp.Target) (done chromedp.Void, err error) {
-		if _, err = cdp.Call(ctx, t, dom.Enable, dom.EnableParams{}); err != nil {
-			return
-		}
-		if _, err = cdp.Call(ctx, t, css.Enable, cdp.Empty{}); err != nil {
-			return
-		}
-		doc, err := cdp.Call(ctx, t, dom.GetDocument, dom.GetDocumentParams{})
+		// chromedp reads the document itself after each page load, which makes all earlier node
+		// ids invalid. Only the nodes that it knows are safe to use.
+		nodes, err := chromedp.Nodes(chromedp.CSSAll("a, button:enabled"))(ctx, t)
 		if err != nil {
 			return
 		}
-		found, err := cdp.Call(ctx, t, dom.QuerySelectorAll, dom.QuerySelectorAllParams{NodeID: doc.Root.NodeID, Selector: "a, button:enabled"})
-		if err != nil {
-			return
-		}
-		for _, id := range found.NodeIDs {
-			if _, err = cdp.Call(ctx, t, css.ForcePseudoState, css.ForcePseudoStateParams{NodeID: id, ForcedPseudoClasses: classes}); err != nil {
+		for _, node := range nodes {
+			if _, err = cdp.Call(ctx, t, css.ForcePseudoState, css.ForcePseudoStateParams{NodeID: node.NodeID, ForcedPseudoClasses: classes}); err != nil {
 				return
 			}
 		}

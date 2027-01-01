@@ -28,11 +28,12 @@ const (
 
 // session is what the browser keeps, encrypted, in its cookie.
 type session struct {
-	Name    string
-	ID      string
-	Login   string
-	Token   string
-	Expires time.Time
+	Name     string
+	Initials string
+	ID       string
+	Login    string
+	Token    string
+	Expires  time.Time
 }
 
 type app struct {
@@ -141,6 +142,7 @@ func (a *app) authenticate(ctx context.Context, code string) (*session, error) {
 	var user struct {
 		Email     string `json:"email"`
 		FirstName string `json:"first_name"`
+		LastName  string `json:"last_name"`
 	}
 	if err := json.Unmarshal(answer.User, &user); err != nil {
 		return nil, fmt.Errorf("read user: %w", err)
@@ -178,11 +180,12 @@ func (a *app) authenticate(ctx context.Context, code string) (*session, error) {
 		name = user.Email
 	}
 	return &session{
-		Name:    name,
-		ID:      claims.SessionID,
-		Login:   string(login),
-		Token:   prettyToken.String(),
-		Expires: time.Now().Add(sessionLength),
+		Name:     name,
+		Initials: firstLetter(user.FirstName) + firstLetter(user.LastName),
+		ID:       claims.SessionID,
+		Login:    string(login),
+		Token:    prettyToken.String(),
+		Expires:  time.Now().Add(sessionLength),
 	}, nil
 }
 
@@ -214,7 +217,18 @@ func (a *app) readSession(r *http.Request) (*session, error) {
 	if time.Now().After(s.Expires) {
 		return nil, errors.New("session has expired")
 	}
+	// Someone without a name, or a session from before there were initials.
+	if s.Initials == "" {
+		s.Initials = firstLetter(s.Name)
+	}
 	return &s, nil
+}
+
+func firstLetter(text string) string {
+	for _, r := range strings.TrimSpace(text) {
+		return strings.ToUpper(string(r))
+	}
+	return ""
 }
 
 // setCookie deletes the cookie when length is negative.

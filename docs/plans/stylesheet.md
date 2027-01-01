@@ -1,6 +1,6 @@
 # Stylesheet, colours and component page
 
-- **Status**: in review; the owner confirmed the test spec and the two test tools on 2027-01-01
+- **Status**: done, live since 2027-01-01 (#86); the owner confirmed the test spec and the two test tools on 2027-01-01
 - **Card**: TIT-29 in Linear, part of TIT-5
 - **Needs**: nothing
 
@@ -120,7 +120,9 @@ Confirmed by the owner on 2027-01-01. No second company, because there is no rea
 > **Title:** No fixed distances
 > **Situation:** The web stylesheet is finished.
 > **Action:** It is checked for fixed sizes.
-> **Expected:** They appear only where a variable gets its value.
+> **Expected:** They appear only where a variable gets its value, or in the condition for a screen
+> width. Such a width is relative and is one of those named in `DESIGN.md`. (Changed by the owner on
+> 2027-01-01 for TIT-31.)
 
 Added by the owner in the review on 2027-01-01:
 
@@ -149,7 +151,7 @@ review.
 - [x] 2. Proposals in Stitch; the owner picks the colours; `DESIGN.md` updated
 - [x] 3. `app.css`, the components and the component page, with the tests from the spec
 - [x] 4. Login page and home page use them; screenshots before and after
-- [ ] 5. Review against `REVIEW.md`, then the owner's review
+- [x] 5. Review against `REVIEW.md`, then the owner's review
 
 ## Browsers
 
@@ -181,3 +183,4 @@ review.
   server on the owner's computer before the merge; pull request opened
 - 2027-01-01 · review · the owner's remark: text without a card now lines up with the text inside the
   cards; the rule is in `DESIGN.md`
+- 2027-01-01 · merge · approved by the owner, merged and deployed (#86)

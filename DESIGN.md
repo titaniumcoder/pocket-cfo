@@ -173,11 +173,15 @@ is shown by colour alone.
   panels' outer edge.
 
 ### Navigation
-- A top bar: product name left, a row of **pill links** (UPPERCASE, 0.8125rem,
-  0.06em tracking, Slate Muted) centre/right; the active pill gets Soft Well
-  background and Ink text. User avatar (1.75rem circle) and a log-out ghost
-  button at the far right.
-- On phones the pills scroll horizontally; no hamburger.
+- A top bar on every page after the login: product name left, which leads to the start; initials
+  (2rem circle, Deep Petrol on its container) and "Log out" right. It scrolls away with the page.
+- **Log out** is a secondary button with icon and text. Below 37.5rem only the icon is shown, and
+  the text comes as a tooltip: Panel White on Ink, 0.25rem corners.
+- The menu is in the bar on wide screens: **pill links**, Slate Muted; the active one gets Soft
+  Well background and Ink text. Below 37.5rem it is a bar at the bottom of the screen, where the
+  active entry is Petrol with a line above it; no hamburger.
+- The login page has no bar. The later marketing page gets its own, different menu.
+- Icons come from Lucide, in the colour of the text beside them.
 
 ### Inputs & Forms
 - 0.5rem radius, 0.0625rem Outline border, transparent background, 0.625rem × 0.75rem padding,
@@ -200,12 +204,15 @@ is shown by colour alone.
 ## 5. Layout Principles
 
 ### Grid & Structure
+- Four kinds of page, extended as needed: **single card** (login, errors), **form** (one medium
+  column), **list** (full width) and **overview** (full width with a side column). After the login
+  each starts with its title left and its main button right.
 - Max content width **77.5rem**, centred. Auth and other single-task pages use a
   narrow **26.25rem** card centred on the page.
 - Desktop dashboards: main column plus a 16.25rem side column from 53.75rem up.
 
 ### Whitespace Strategy
-- 0.25rem base unit. Page padding 2rem × 1.25rem (1.5rem × 1rem on tablet, 1rem × 0.75rem on phone).
+- 0.25rem base unit. Page padding 2rem × 1.25rem, shrinking to 4% of the width on narrow screens.
 
 ### Alignment & Visual Balance
 - Text left-aligned; numbers right-aligned; titles never centred except on auth pages.

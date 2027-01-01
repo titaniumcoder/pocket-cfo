@@ -31,8 +31,9 @@ func New(config auth.Config) (http.Handler, error) {
 
 	public := http.NewServeMux()
 	public.HandleFunc("GET /{$}", a.home)
-	public.HandleFunc("GET /app.css", ui.ServeStylesheet)
-	public.HandleFunc("GET /app.js", ui.ServeScript)
+	for _, file := range ui.Files {
+		public.Handle("GET "+file.Path, file)
+	}
 	public.HandleFunc("POST /login", authenticator.Start)
 	public.HandleFunc("GET /auth/callback", authenticator.Callback)
 	public.HandleFunc("POST /logout", authenticator.Logout)

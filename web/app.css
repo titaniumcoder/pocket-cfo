@@ -413,7 +413,7 @@
   }
 
   /* On phones each row is a block, and every value has the name of its column beside it. */
-  @media (width < 37.5rem) {
+  @media screen and (width < 37.5rem) {
     .table {
       &, :is(caption, tbody, tfoot, tr, th) { display: block; }
 
@@ -467,7 +467,7 @@
     pointer-events: none;
 
     /* At the top of a narrow screen a message would hide the title of the page. */
-    @media (width < 37.5rem) {
+    @media screen and (width < 37.5rem) {
       position: fixed;
       inset: auto 0 0;
       block-size: auto;
@@ -493,7 +493,7 @@
       pointer-events: auto;
     }
 
-    @media (width < 37.5rem) {
+    @media screen and (width < 37.5rem) {
       inline-size: auto;
       margin-inline-start: 0;
       /* The second part is the home bar of a phone, once the page may reach below it. */
@@ -506,7 +506,7 @@
   :root:has(.message-stack > .message) main :is(a, button, input, select, textarea) {
     scroll-margin-block-start: var(--messages-height);
 
-    @media (width < 37.5rem) { scroll-margin-block: 0 var(--messages-height); }
+    @media screen and (width < 37.5rem) { scroll-margin-block: 0 var(--messages-height); }
   }
 
   .message {
@@ -541,7 +541,7 @@
       /* Its place is kept, so nothing jumps when the script shows it. */
       &[hidden] { visibility: hidden; }
 
-      @media (width < 37.5rem) {
+      @media screen and (width < 37.5rem) {
         background: transparent;
         border-color: transparent;
       }
@@ -557,7 +557,7 @@
       @starting-style { opacity: 0; }
     }
 
-    @media (width < 37.5rem) {
+    @media screen and (width < 37.5rem) {
       justify-self: stretch;
       align-self: stretch;
       max-inline-size: none;
@@ -602,7 +602,7 @@
   .tip { display: none; }
 
   /* On phones only the icon is there, and the text comes as a tooltip. */
-  @media (width < 37.5rem) {
+  @media screen and (width < 37.5rem) {
     .compact {
       min-inline-size: var(--touch);
 

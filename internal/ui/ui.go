@@ -1,11 +1,7 @@
 package ui
 
 import (
-	"crypto/sha256"
-	"crypto/sha512"
 	_ "embed"
-	"encoding/base64"
-	"encoding/hex"
 	"html/template"
 	"log"
 	"net/http"
@@ -17,27 +13,10 @@ import (
 //go:embed components.html
 var componentsText string
 
-var (
-	stylesheetVersion, stylesheetIntegrity = version(web.Stylesheet), integrity(web.Stylesheet)
-	scriptVersion, scriptIntegrity         = version(web.Script), integrity(web.Script)
-)
-
-// The version is part of the address, so a browser never shows an old file.
-func version(file []byte) string {
-	sum := sha256.Sum256(file)
-	return hex.EncodeToString(sum[:6])
-}
-
-func integrity(file []byte) string {
-	sum := sha512.Sum384(file)
-	return "sha384-" + base64.StdEncoding.EncodeToString(sum[:])
-}
-
 var components = template.Must(template.New("").Funcs(template.FuncMap{
-	"stylesheet":      func() string { return "/app.css?v=" + stylesheetVersion },
-	"integrity":       func() string { return stylesheetIntegrity },
-	"script":          func() string { return "/app.js?v=" + scriptVersion },
-	"scriptIntegrity": func() string { return scriptIntegrity },
+	"stylesheet":      func() File { return stylesheet },
+	"printStylesheet": func() File { return printStylesheet },
+	"script":          func() File { return script },
 	"kinds": func() []button {
 		return []button{{Kind: "primary", Label: "Main"}, {Kind: "secondary", Label: "Secondary"}, {Kind: "danger", Label: "Dangerous"}}
 	},
@@ -134,24 +113,4 @@ type link struct {
 type bar struct {
 	Initials string
 	Example  bool
-}
-
-func ServeStylesheet(w http.ResponseWriter, r *http.Request) {
-	serveFile(w, r, "text/css; charset=utf-8", web.Stylesheet, stylesheetVersion)
-}
-
-func ServeScript(w http.ResponseWriter, r *http.Request) {
-	serveFile(w, r, "text/javascript; charset=utf-8", web.Script, scriptVersion)
-}
-
-func serveFile(w http.ResponseWriter, r *http.Request, contentType string, file []byte, version string) {
-	w.Header().Set("Content-Type", contentType)
-	if r.URL.Query().Get("v") == version {
-		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-	} else {
-		w.Header().Set("Cache-Control", "no-cache")
-	}
-	if _, err := w.Write(file); err != nil {
-		log.Printf("write %s: %v", r.URL.Path, err)
-	}
 }

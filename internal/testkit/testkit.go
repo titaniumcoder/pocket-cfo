@@ -1,6 +1,7 @@
 package testkit
 
 import (
+	"cmp"
 	"context"
 	_ "embed"
 	"fmt"
@@ -51,13 +52,25 @@ func Open(t *testing.T) *Browser {
 
 func OpenAs(t *testing.T, user map[string]any) *Browser {
 	t.Helper()
+	return open(t, user, "")
+}
+
+// OpenLive runs the app as it runs live: it knows its https address, and speaks HTTP to the proxy
+// in front of it, which here is the test.
+func OpenLive(t *testing.T) *Browser {
+	t.Helper()
+	return open(t, Ada, "https://pocket-cfo.titaniumcoder.com")
+}
+
+func open(t *testing.T, user map[string]any, baseURL string) *Browser {
+	t.Helper()
 	stub, clockAhead := &workosStub{user: user}, &atomic.Int64{}
 	server := httptest.NewUnstartedServer(nil)
 	address := "http://" + server.Listener.Addr().String()
 	handler, err := app.New(auth.Config{
 		ClientID: "client_test",
 		APIKey:   "key_test",
-		BaseURL:  address,
+		BaseURL:  cmp.Or(baseURL, address),
 		Client:   &http.Client{Transport: stub},
 		Now:      func() time.Time { return time.Now().Add(time.Duration(clockAhead.Load())) },
 	})
@@ -94,7 +107,7 @@ func (b *Browser) SetWorkOSRefuses(refuses bool) {
 	b.workos.refuses.Store(refuses)
 }
 
-func (b *Browser) LogIn() {
+func (b *Browser) LogIn() *http.Cookie {
 	b.t.Helper()
 	jar, err := cookiejar.New(nil)
 	if err != nil {
@@ -118,10 +131,11 @@ func (b *Browser) LogIn() {
 	for _, c := range res.Cookies() {
 		if c.Name == "session" {
 			b.Do(Send(network.SetCookie, network.SetCookieParams{Name: c.Name, Value: c.Value, URL: b.URL}))
-			return
+			return c
 		}
 	}
 	b.t.Fatalf("login failed: %s", res.Status)
+	return nil
 }
 
 func (b *Browser) Open(path, mode string) {

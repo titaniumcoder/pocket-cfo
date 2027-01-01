@@ -54,6 +54,11 @@ func (a *app) home(w http.ResponseWriter, r *http.Request) {
 	show(w, http.StatusOK, "home", struct{ Session *session }{s})
 }
 
+// notFound is also for a record of another company, so nobody can tell it from a missing one.
+func (a *app) notFound(w http.ResponseWriter, r *http.Request) {
+	show(w, http.StatusNotFound, "not-found", struct{ Session *session }{sessionOf(r)})
+}
+
 type sessionKey struct{}
 
 // requireLogin shows the login page instead of next, unless someone is logged in.
@@ -344,6 +349,9 @@ func newApp(clientID, apiKey, baseURL string) (*app, error) {
 func (a *app) routes() http.Handler {
 	private := http.NewServeMux()
 	private.HandleFunc("GET /components", a.components)
+	// Whoever is logged in already has nothing to do there.
+	private.Handle("GET /login", http.RedirectHandler("/", http.StatusSeeOther))
+	private.HandleFunc("/", a.notFound)
 
 	public := http.NewServeMux()
 	public.HandleFunc("GET /{$}", a.home)

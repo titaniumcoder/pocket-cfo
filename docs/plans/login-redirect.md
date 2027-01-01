@@ -1,6 +1,6 @@
 # Login redirect and back
 
-- **Status**: in progress; the owner confirmed the plan and the test spec on 2027-01-01
+- **Status**: done, live since 2027-01-01 (#88)
 - **Card**: TIT-32 in Linear, part of TIT-5
 - **Needs**: TIT-29 and TIT-31 (done). It comes before splitting up `main.go`, TIT-30 (owner,
   2027-01-01), so the code stays in `main.go` for now.
@@ -111,6 +111,7 @@ One more, chosen by the owner on 2027-01-01 after the review:
 For the owner, on the review server at http://localhost:8080, which uses WorkOS Staging:
 
 - [x] Open `/components?from=mail` without a login, log in by email code: I am back there.
+  (Tried on the live app, not in Staging.)
 - [x] The same with GitHub.
 - [x] Log out, then click the browser's back button and open the page again: the login page appears.
 - [x] Click "Log in", go back from the WorkOS page without logging in, click "Log in" again: it works.
@@ -120,7 +121,7 @@ For the owner, on the review server at http://localhost:8080, which uses WorkOS 
 
 - [x] 1. Owner's review of this plan, and the test spec
 - [x] 2. The check in front of all pages, and the way back, with the tests from the spec
-- [ ] 3. Review against `REVIEW.md`, then the owner's review with the checklist
+- [x] 3. Review against `REVIEW.md`, then the owner's review with the checklist
 
 ## Open questions
 
@@ -138,3 +139,4 @@ For the owner, on the review server at http://localhost:8080, which uses WorkOS 
   and a page that was forgotten when its address had a backslash after the `?`; all fixed
 - 2027-01-01 · review · the owner confirmed the login with the real WorkOS Staging and added the case for
   `/login` and `/logout`
+- 2027-01-01 · done · merged and live (#88); the owner confirmed the login by email code on the live app

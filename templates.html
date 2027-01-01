@@ -102,6 +102,17 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SO
 </main>
 {{template "end"}}{{end}}
 
+{{define "not-found"}}{{template "start" "Page not found · Pocket CFO"}}
+{{template "bar" bar .Session.Initials}}
+<main class="page narrow">
+<div class="panel stack centred">
+<h1 class="title">Page not found</h1>
+<p class="muted">There is nothing at this address. Check it for typing errors, or go back to the start.</p>
+{{template "link" link "/" "Back to the start"}}
+</div>
+</main>
+{{template "end"}}{{end}}
+
 {{define "components"}}{{template "start" "Components · Pocket CFO"}}
 {{template "bar" bar .Session.Initials}}
 <main class="page">

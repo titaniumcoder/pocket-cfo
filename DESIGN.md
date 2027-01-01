@@ -201,12 +201,15 @@ is shown by colour alone.
   issued (petrol), paid (green), overdue (red).
 
 ### Flash / toast
-- First on the page, below the top bar: at the right on desktop, centred on phones. Panel surface
-  with a 0.25rem left accent in the semantic colour, an icon and a close button. Fades in 150ms,
-  unless the system asks for less motion.
-- It does not float over the page, so it never covers the main button or what has the focus.
+- Floating at the top right, centred on phones, one below the other: below the top bar, and at the
+  top of the screen when the page is scrolled. They take no place in the page. Panel surface with a
+  0.25rem left accent in the semantic colour, an icon and a close button. Fades in 150ms, unless the
+  system asks for less motion.
+- Ideally nothing lies under a message. This is not enforced. The empty area beside them can be
+  clicked, and a stack higher than 60% of the screen scrolls.
 - A success disappears by itself after 8 seconds, but not while the mouse is on it or the keyboard is
-  in it. Its place stays, so nothing moves. Warnings and errors stay until they are closed.
+  in it. Its place is then given up, but not while any message is used, so nothing moves under the
+  mouse or the keyboard. Warnings and errors stay until they are closed.
 - **A message that disappears is never the only place for its information.** What it says must also
   be seen on the page, for example in the saved record.
 

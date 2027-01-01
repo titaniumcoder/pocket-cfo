@@ -77,6 +77,8 @@
     --quick: 150ms;
     /* Long enough to read a short sentence twice. */
     --message-time: 8s;
+    /* Less than the screen, so the stack ends on it also below a high top bar. */
+    --messages-height: 60dvb;
   }
 }
 
@@ -451,15 +453,43 @@
     &.overdue { color: var(--error); background: var(--error-container); }
   }
 
-  /* They are part of the page: floating ones would cover the main button or what has the focus. */
+  /* Takes no place, so nothing in the page moves when a message comes or goes. */
   .messages {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-2);
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    block-size: 0;
+  }
+
+  .message-stack {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    margin-inline-start: auto;
+    max-block-size: var(--messages-height);
+    overflow-y: auto;
+    padding: var(--space-2) var(--page-space) 0;
+    /* The empty area beside the messages belongs to the page below. */
+    pointer-events: none;
+
+    > .message {
+      flex: none;
+      margin-block-end: var(--space-2);
+      pointer-events: auto;
+    }
+  }
+
+  /* What the keyboard reaches is scrolled out from under the messages. Not scroll-padding on the
+     page: that also moves it while somebody types. */
+  :root:has(.message-stack > .message) main :is(a, button, input, select, textarea) {
+    scroll-margin-block-start: var(--messages-height);
   }
 
   .message {
     justify-self: end;
+    align-self: flex-end;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -502,18 +532,31 @@
   }
 
   @media (width < 37.5rem) {
-    .message { justify-self: center; }
+    .message { justify-self: center; align-self: center; }
+    .message-stack { margin-inline: auto; }
   }
 
-  /* It keeps its place, so nothing moves under the pointer. */
-  .messages > .message.success {
-    animation: leave 0s var(--message-time) forwards;
-
-    &:is(:hover, :focus-within) { animation-play-state: paused; }
+  /* Two clocks: one hides a success, one gives up its place. The second also stands still while any
+     message is used, so nothing moves under the pointer or the focus. */
+  .message-stack > .message.success {
+    animation: leave 0s var(--message-time) forwards, collapse 0s var(--message-time) forwards;
   }
+
+  .message-stack:is(:hover, :focus-within) > .message.success { animation-play-state: running, paused; }
+  .message-stack > .message.success:is(:hover, :focus-within) { animation-play-state: paused; }
 
   @keyframes leave {
     to { visibility: hidden; }
+  }
+
+  @keyframes collapse {
+    to {
+      max-block-size: 0;
+      margin-block: 0;
+      padding-block: 0;
+      border-block-width: 0;
+      overflow: hidden;
+    }
   }
 
   main:focus-visible {
@@ -541,7 +584,8 @@
       & + .tip:hover {
         display: block;
         position: absolute;
-        z-index: 1;
+        /* Above the floating messages. */
+        z-index: 3;
         inset-block-start: 100%;
         border-block-start: var(--space-2) solid transparent;
         background-clip: padding-box;

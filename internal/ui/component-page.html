@@ -1,7 +1,7 @@
 {{define "components"}}{{template "start" "Components · Pocket CFO"}}
 {{template "bar" bar .Initials}}
-<main class="page">
 {{with .Messages}}{{template "messages" .}}{{end}}
+<main class="page">
 <div class="modes-title stack">
 <h1 class="title">Components</h1>
 <p class="muted">Everything Pocket CFO is made of, in light and in dark mode. {{template "link" link "/" "Back to the start"}}</p>
@@ -69,7 +69,7 @@
 
 <div class="panel stack">
 <h3 class="section-label">Messages</h3>
-<p class="muted">These stay. {{template "link" link "/components?messages" "Show real messages"}}, of which the success disappears.</p>
+<p class="muted">These stay in the page. {{template "link" link "/components?messages" "Show real messages"}}: they float at the top, and the success disappears.</p>
 {{template "message" message "success" "Saved."}}
 {{template "message" message "warning" "Your access token expires in three days."}}
 {{template "message" message "failure" "Not saved. Please try again."}}

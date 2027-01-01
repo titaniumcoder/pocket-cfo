@@ -194,37 +194,182 @@ func TestMessages(t *testing.T) {
 		}
 	})
 
-	t.Run("A message covers neither the top bar nor anything I can use", func(t *testing.T) {
+	t.Run("Messages float below the top bar and move nothing in the page", func(t *testing.T) {
 		t.Parallel()
 		b := testkit.Open(t)
 		b.LogIn()
-		check := func(where string) {
+		b.Do(chromedp.EmulateViewport(1280, 700))
+		title := func() float64 {
+			return testkit.Value[float64](b, `document.querySelector(".modes-title").getBoundingClientRect().top + scrollY`)
+		}
+		b.Visit("/components")
+		without := title()
+		b.Visit(realMessages)
+		if with := title(); with != without {
+			t.Errorf("the page starts at %v with messages and at %v without", with, without)
+		}
+		expect := func(when, script string) {
 			t.Helper()
-			b.Visit(realMessages)
-			for _, p := range testkit.Value[[]string](b, `(() => {
+			if !testkit.Value[bool](b, `(() => {
 				document.getAnimations().filter(a => a instanceof CSSTransition).forEach(a => a.finish());
-				const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-				const others = [...document.querySelectorAll("body > header, .modes-title, .mode, a, button")];
-				const messages = [...document.querySelectorAll(".messages .message")];
-				const problems = messages.flatMap(m => others.filter(o => !m.contains(o) && overlap(m.getBoundingClientRect(), o.getBoundingClientRect()))
-					.map(o => m.innerText.trim() + " covers " + o.outerHTML.slice(0, 80)));
+				const boxes = [...document.querySelectorAll(".messages .message")].map(m => m.getBoundingClientRect());
 				const bar = document.querySelector("body > header").getBoundingClientRect();
-				if (messages[0].getBoundingClientRect().top < bar.bottom) problems.push("the first message is not below the top bar");
-				return problems;
+				const usable = e => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) };
+				return `+script+`;
 			})()`) {
-				t.Errorf("%s: %s", where, p)
+				t.Errorf("%s: not so: %s", when, script)
 			}
 		}
-		check("desktop")
-		b.ExpectAccessible("page with messages")
+		expect("at the top", `boxes[0].top >= bar.bottom && boxes[0].top < bar.bottom + 30`)
+		expect("at the top", `boxes.every((r, i) => innerWidth - r.right < 40 && (i === 0 || r.top >= boxes[i - 1].bottom))`)
+		expect("at the top", `usable(document.querySelector("body > header button"))`)
+		expect("beside a message", `!document.elementFromPoint(boxes[0].left - 40, boxes[0].top + 10).closest(".messages")`)
+		testkit.Value[bool](b, `scrollTo(0, 1500), true`)
+		expect("further down", `scrollY === 1500 && boxes[0].top >= 0 && boxes[0].top < 30`)
+		testkit.Value[bool](b, `scrollTo(0, 0), true`)
+		b.Do(chromedp.Click(chromedp.CSS(".messages .warning button")))
+		if with := title(); with != without {
+			t.Errorf("after closing a message the page starts at %v, before at %v", with, without)
+		}
+
+		b.Visit(realMessages)
+		b.ExpectAccessiblePart(".messages", "the messages")
 		b.Visit(realMessages)
 		b.ExpectKeyboard("page with messages")
+
 		b.Do(
-			chromedp.EmulateViewport(testkit.PhoneWidth, 740, chromedp.EmulateMobile, chromedp.EmulateTouch),
+			chromedp.EmulateViewport(testkit.PhoneWidth, 640),
 			testkit.Send(page.SetFontSizes, page.SetFontSizesParams{FontSizes: &page.FontSizes{Standard: 32, Fixed: 26}}),
 		)
-		check("phone with large text")
-		b.ExpectNothingCutOff("page with messages", testkit.PhoneWidth)
+		b.Visit(realMessages)
+		// The wide warning is now the first message, where the tooltip appears.
+		b.Do(chromedp.Click(chromedp.CSS(".messages .success button")))
+		bar := testkit.Value[struct{ X, Y float64 }](b, `(() => { const r = document.querySelector("body > header button").getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })()`)
+		b.Do(chromedp.MouseEvent("mouseMoved", bar.X, bar.Y))
+		if !testkit.Value[bool](b, `(() => {
+			const tip = document.querySelector("body > header .tip"), r = tip.getBoundingClientRect();
+			return r.height > 0 && [r.top + 12, r.bottom - 2].every(y => document.elementFromPoint(r.x + r.width / 2, y) === tip);
+		})()`) {
+			t.Error("a message covers the tooltip of the top bar")
+		}
+		b.Visit(realMessages)
+		expect("on a phone", `document.documentElement.scrollWidth <= innerWidth && usable(document.querySelector("body > header button"))`)
+		expect("on a phone", `boxes.every(r => r.left >= 0 && r.right <= innerWidth && Math.abs(r.left - (innerWidth - r.right)) < 2)`)
+		stack := `document.querySelector(".message-stack")`
+		if !testkit.Value[bool](b, stack+`.scrollHeight > `+stack+`.clientHeight`) {
+			t.Fatal("the messages all fit, so nothing is proven about reaching them")
+		}
+		// As with a finger or a wheel on a message.
+		at := testkit.Value[struct{ X, Y float64 }](b, `(() => { const r = document.querySelector(".messages .message p").getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })()`)
+		b.Do(testkit.Send(input.DispatchMouseEvent, input.DispatchMouseEventParams{Type: input.DispatchMouseEventTypeMouseWheel, X: at.X, Y: at.Y, DeltaX: 1, DeltaY: 5000}))
+		time.Sleep(1 * time.Second)
+		expect("after scrolling the messages", `usable([...document.querySelectorAll(".messages .close")].at(-1))`)
+		b.Do(chromedp.Click(chromedp.CSS(".messages .failure button")))
+		b.Do(chromedp.Click(chromedp.CSS(".messages .warning button")))
+		b.Do(chromedp.Click(chromedp.CSS(".messages .success button")))
+		expectShown(t, b, "after closing all on a phone", "")
+	})
+
+	t.Run("A success that has disappeared leaves no gap, and nothing moves while I am on a message", func(t *testing.T) {
+		t.Parallel()
+		b := open(t)
+		top := func() float64 {
+			return testkit.Value[float64](b, `document.querySelector(".messages .warning").getBoundingClientRect().top`)
+		}
+		successTop := testkit.Value[float64](b, `document.querySelector(".messages .success").getBoundingClientRect().top`)
+		before := top()
+		at := testkit.Value[struct{ X, Y float64 }](b, `(() => { const r = document.querySelector(".messages .warning p").getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })()`)
+		b.Do(chromedp.MouseEvent("mouseMoved", at.X, at.Y))
+		speed(b, 20)
+		time.Sleep(1 * time.Second)
+		expectShown(t, b, "with the mouse on the warning", rest)
+		if got := top(); got != before {
+			t.Errorf("the warning moved under the mouse from %v to %v", before, got)
+		}
+		b.Do(chromedp.MouseEvent("mouseMoved", 1, 500))
+		time.Sleep(1 * time.Second)
+		if got := top(); got != successTop {
+			t.Errorf("after I left, the warning is at %v, not where the success was, %v", got, successTop)
+		}
+
+		speed(b, 1)
+		b.Visit(realMessages)
+		tabToTheFirstMessage(b)
+		b.Do(chromedp.KeyEvent(kb.Tab))
+		speed(b, 20)
+		time.Sleep(1 * time.Second)
+		expectShown(t, b, "with the keyboard on the warning", rest)
+		if got := top(); got != before {
+			t.Errorf("the warning moved under the keyboard from %v to %v", before, got)
+		}
+		b.Do(chromedp.KeyEvent(kb.Tab), chromedp.KeyEvent(kb.Tab)) // past the error, into the page
+		time.Sleep(1 * time.Second)
+		if got := top(); got != successTop {
+			t.Errorf("after the keyboard left, the warning is at %v, not at %v", got, successTop)
+		}
+	})
+
+	t.Run("What I reach by keyboard further down is not hidden under a message", func(t *testing.T) {
+		t.Parallel()
+		b := testkit.OpenPhone(t)
+		b.LogIn()
+		b.Visit(realMessages)
+		const target = `document.querySelector(".mode.light .field input")`
+		// The field lies behind the warning.
+		testkit.Value[bool](b, `scrollTo(0, `+target+`.getBoundingClientRect().top + scrollY - document.querySelector(".messages .warning").getBoundingClientRect().top - 10), true`)
+		if testkit.Value[bool](b, `(() => { const e = `+target+`, r = e.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === e })()`) {
+			t.Fatal("no message is over the field, so nothing is proven")
+		}
+		testkit.Value[bool](b, target+`.focus(), true`)
+		if !testkit.Value[bool](b, `(() => { const e = `+target+`, r = e.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === e })()`) {
+			t.Error("the field I am in is hidden under a message")
+		}
+		before := testkit.Value[float64](b, `scrollY`)
+		testkit.Value[bool](b, `document.querySelector(".messages .warning button").focus(), true`)
+		if got := testkit.Value[float64](b, `scrollY`); got != before {
+			t.Errorf("reaching the button of a message scrolled the page from %v to %v", before, got)
+		}
+
+		// With large text the stack scrolls, so an earlier message is out of sight.
+		b.Do(testkit.Send(page.SetFontSizes, page.SetFontSizesParams{FontSizes: &page.FontSizes{Standard: 32, Fixed: 26}}))
+		b.Visit(realMessages)
+		testkit.Value[bool](b, `scrollTo(0, 1500), document.querySelector(".messages .failure button").focus(), true`)
+		before = testkit.Value[float64](b, `scrollY`)
+		for _, earlier := range []string{"warning", "success"} {
+			b.Do(chromedp.KeyEvent(kb.Tab, chromedp.KeyModifiers(chromedp.ModifierShift)))
+			if !testkit.Value[bool](b, `(() => {
+				const e = document.activeElement, r = e.getBoundingClientRect();
+				return e.closest(".message.`+earlier+`") !== null && e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+			})()`) {
+				t.Errorf("Shift+Tab does not show me the button of the %s", earlier)
+			}
+		}
+		if got := testkit.Value[float64](b, `scrollY`); got != before {
+			t.Errorf("Shift+Tab in the messages scrolled the page from %v to %v", before, got)
+		}
+
+		b.Do(
+			testkit.Send(page.SetFontSizes, page.SetFontSizesParams{FontSizes: &page.FontSizes{Standard: 16, Fixed: 13}}),
+			chromedp.EmulateViewport(1000, 700),
+		)
+		b.Visit(realMessages)
+		// A field near the top of the screen, clicked beside the messages.
+		at := testkit.Value[struct{ X, Y float64 }](b, `(() => {
+			const field = `+target+`;
+			scrollTo(0, field.getBoundingClientRect().top + scrollY - 20);
+			const r = field.getBoundingClientRect();
+			return { x: r.x + 10, y: r.y + r.height / 2 };
+		})()`)
+		b.Do(chromedp.MouseClickXY(at.X, at.Y))
+		before = testkit.Value[float64](b, `scrollY`)
+		b.Do(chromedp.KeyEvent("a"))
+		time.Sleep(500 * time.Millisecond)
+		if got := testkit.Value[string](b, target+`.value`); got != "a" {
+			t.Fatalf("I typed into something else, the field holds %q", got)
+		}
+		if got := testkit.Value[float64](b, `scrollY`); got != before {
+			t.Errorf("typing moved the page from %v to %v", before, got)
+		}
 	})
 
 	t.Run("A field with an error has a red border, also when reached by keyboard", func(t *testing.T) {

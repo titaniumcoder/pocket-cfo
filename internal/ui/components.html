@@ -57,9 +57,10 @@
 <button type="button" class="button secondary close" aria-label="Close message" hidden>{{template "icon-x"}}</button>
 </div>{{end}}
 
-{{define "messages"}}<div class="messages">
+{{/* It goes between the top bar and the content: there it starts below the bar and stays on the screen. */}}
+{{define "messages"}}<div class="messages"><div class="message-stack">
 {{range .}}{{template "message" .}}
-{{end}}</div>{{end}}
+{{end}}</div></div>{{end}}
 
 {{define "log-out-button"}}<span class="tipped"><button class="button secondary compact{{with .}} {{.}}{{end}}" aria-label="Log out">{{template "icon-log-out"}}<span class="label">Log out</span></button><span class="tip" aria-hidden="true">Log out</span></span>{{end}}
 

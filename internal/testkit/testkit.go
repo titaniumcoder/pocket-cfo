@@ -268,6 +268,17 @@ func (b *Browser) expectReadable(where string, buttons bool) {
 
 func (b *Browser) ExpectAccessible(where string) {
 	b.t.Helper()
+	b.expectAccessible("document", where)
+}
+
+// ExpectAccessiblePart is for what floats: axe-core cannot tell the contrast of what lies below it.
+func (b *Browser) ExpectAccessiblePart(selector, where string) {
+	b.t.Helper()
+	b.expectAccessible(fmt.Sprintf("%q", selector), where)
+}
+
+func (b *Browser) expectAccessible(context, where string) {
+	b.t.Helper()
 	// A message that still fades in would be measured half transparent.
 	Value[bool](b, `document.getAnimations().forEach(a => a.finish()), true`)
 	Value[bool](b, axe+"\n;true")
@@ -278,7 +289,7 @@ func (b *Browser) ExpectAccessible(where string) {
 			FailureSummary string
 		}
 	}
-	got := Value[struct{ Violations, Incomplete, Passes []finding }](b, `axe.run(document)`, chromedp.EvalAwaitPromise)
+	got := Value[struct{ Violations, Incomplete, Passes []finding }](b, "axe.run("+context+")", chromedp.EvalAwaitPromise)
 	if len(got.Passes) == 0 {
 		b.t.Errorf("%s: nothing was checked", where)
 	}

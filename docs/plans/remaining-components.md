@@ -1,6 +1,6 @@
 # Remaining components on the component page
 
-- **Status**: first part approved by the owner on 2027-01-01; the two changes the owner asked for are built, waiting for their review
+- **Status**: approved by the owner on 2027-01-01; floating messages are built after that, waiting for the owner's review
 - **Card**: TIT-38 in Linear, part of TIT-5
 - **Needs**: TIT-29 (done)
 
@@ -40,13 +40,17 @@ The card is not split, so there is one review.
   say which kind it is. A failure is marked as an alert, the others as a status.
 - A real screen reader has not been tried. Without scripts the message is already there when the page
   loads. So it is not certain that a screen reader says it by itself after the page has loaded.
-- At the right on a desktop, centred on a phone, as the first thing below the top bar.
+- They float at the top right, centred on a phone, one below the other. At the top of the page they
+  are below the top bar. When the page is scrolled they stay at the top of the screen.
+- They take no place in the page, so nothing in it moves when one comes or goes.
+- The empty area beside them can be clicked. A stack higher than 60 % of the screen scrolls.
 - Each has a close button. After closing by keyboard I am on the next message's button, or the one
   before, or at the start of the content.
 - A success disappears after 8 seconds: long enough to read a short sentence twice. It stays while
-  the mouse is on it or the keyboard is in it. Its place stays empty, so nothing moves.
+  the mouse is on it or the keyboard is in it. Then the others move up, but not while the mouse or
+  the keyboard is on any message.
 - The component page shows every state for good, so its messages stay. "Show real messages" shows
-  the same page with real ones on top, and there the success disappears.
+  the same page with real floating ones, and there the success disappears.
 
 ### Script or not
 
@@ -64,8 +68,9 @@ key closes only one message. The server sends the button hidden and the script s
 JavaScript, or when the script does not arrive, there is no dead button, and everything else works.
 The place of the button is kept, so nothing jumps.
 
-The disappearing is a CSS animation with a delay that ends in `visibility: hidden`, paused on hover
-and focus. The fade-in is now `@starting-style`.
+The disappearing is two CSS animations with a delay, paused on hover and focus: one hides the
+message, one gives up its place. The floating is `position: sticky`. The fade-in is
+`@starting-style`. No new script.
 
 The policy of TIT-34 gets `script-src 'self'`. Its test "Every answer of the app carries the
 security headers" holds the policy as text, so that text got these words too. The case itself is
@@ -88,9 +93,17 @@ Each one is open to change by the owner.
   use modern CSS and tools. JavaScript is needed but last resort."
 - **Only success counts as "info level"** and disappears. The app has success, warning and error.
 - **8 seconds.** Enough for a short sentence, also for slow readers.
-- **Messages still do not float**, although `DESIGN.md` first said so. At the top right a floating
-  message covers the main button of a page. On a phone with large text it covers most of the screen.
-  It could also hide what has the focus (WCAG 2.4.11).
+- **Messages float**, owner on 2027-01-01: "Floating at the top right". And: "I mean if there are
+  multiple messages they will just float and ideally there is nothing but dont enforce it. Also about
+  the 8 seconds: create a new issue in linear for a later Settings page and that goes there too."
+  Read as: several messages float one below the other; ideally nothing lies under them, but this is
+  not enforced. The time stays 8 seconds until the Settings page.
+- **The stack is at most 60 % of the screen high.** CSS does not know how high the top bar is. With
+  large text the bar is high, and the rest of the stack must still be on the screen.
+- **The place of a success is given up later while any message is used**, so nothing moves under the
+  pointer. It can stay empty for up to 8 seconds after I left the messages.
+- **The page scrolls further for the keyboard** (`scroll-margin` on what is in the content), so that
+  what it reaches is not under a message.
 - **A field with an error has a red border**, owner on 2027-01-01: "Red border too".
 - **Three kinds of message.** `DESIGN.md` has three colours with a meaning: success, warning, error.
 - **Only one-line fields.** The card names no other kind.
@@ -109,13 +122,19 @@ Each one is open to change by the owner.
 ## Limits
 
 - In a background tab the time probably runs on, so a success can be missed.
-- The place of a success that has disappeared stays empty, about 70 px high.
+- A message can lie over content. It can always be closed.
+- What the keyboard reaches near the top of the page cannot be scrolled out from under a message.
+  On a phone with large text it can be hidden completely until the message is closed (WCAG 2.4.11 is
+  then not met).
+- The scrolling for the keyboard was tried in Chrome only. Safari and Firefox may not do it.
+- On paper a floating message would lie over the content. The print stylesheet must put the messages
+  back into the page.
 - A double-click is recognised by the click count of the browser. The test sends that count itself.
 
 ## Test spec
 
-The first six cases: proposed by the agent, approved by the owner in the review on 2027-01-01. No
-second company, because there is no real data yet.
+Proposed by the agent. The owner approved the first 14 cases in the review on 2027-01-01. No second
+company, because there is no real data yet.
 
 The cases of TIT-29 also cover the new components: readable, accessible, keyboard, large text and no
 fixed distances.
@@ -156,8 +175,6 @@ fixed distances.
 > **Expected:** I see its sign and its text. A screen reader finds the kind by name: success, warning
 > or error. An error is marked as an alert.
 
-Added after the review. **Proposed by the agent, waiting for the owner.**
-
 > **Title:** I close a message with its button
 > **Situation:** I am logged in. A success, a warning and an error are shown.
 > **Action:** I click the close button of each.
@@ -195,11 +212,16 @@ Added after the review. **Proposed by the agent, waiting for the owner.**
 > **Action:** A page with messages appears.
 > **Expected:** I see the messages without a close button. The success still disappears.
 
-> **Title:** A message covers neither the top bar nor anything I can use
+**Proposed by the agent, waiting for the owner.** Replaces the approved case "A message covers
+neither the top bar nor anything I can use", which no longer fits floating messages.
+
+> **Title:** Messages float below the top bar and move nothing in the page
 > **Situation:** I am on a desktop, or on a phone with the text set to 200 %.
-> **Action:** A page with messages appears.
-> **Expected:** The messages are below the top bar and cover nothing. Nothing is cut off. The page
-> passes the checks for accessibility and keyboard.
+> **Action:** A page with messages appears. I scroll, and I close them.
+> **Expected:** The messages are at the top right, on the phone centred, below the top bar and one
+> below the other. They stay on the screen when I scroll. The top bar and every message can be used.
+> Beside a message I can click the page. A tooltip of the top bar lies above the messages.
+> **Must not happen:** Something in the page moves when a message comes or goes.
 
 > **Title:** A field with an error has a red border, also when reached by keyboard
 > **Situation:** A field has an error, in light or dark mode.
@@ -207,17 +229,34 @@ Added after the review. **Proposed by the agent, waiting for the owner.**
 > **Expected:** Its border is red. With the keyboard ring around it, I still see the red border.
 > **Must not happen:** A field without an error has a red border.
 
+**Two more, proposed by the agent, waiting for the owner.**
+
+> **Title:** A success that has disappeared leaves no gap, and nothing moves while I am on a message
+> **Situation:** A success, a warning and an error are shown.
+> **Action:** I keep the mouse or the keyboard on the warning until the success has disappeared.
+> Then I leave.
+> **Expected:** The warning stays where it is. After I left, it moves up to where the success was.
+> **Must not happen:** A message moves under my mouse or my keyboard.
+
+> **Title:** What I reach by keyboard further down is not hidden under a message
+> **Situation:** I have scrolled down, and a field lies behind a message.
+> **Action:** I go to the field by keyboard. Another time I go back through the messages with
+> Shift+Tab, and another time I type into a field that I clicked near the top of the screen.
+> **Expected:** I can see the field, and the button of each message I am on.
+> **Must not happen:** Going to the button of a message scrolls the page. Typing makes it jump.
+
 ## Subtasks
 
 - [x] 1. This plan with the proposed test spec
 - [x] 2. Components, component page and tests
 - [x] 3. Review against `REVIEW.md`, then the owner's review
 - [x] 4. The two changes the owner asked for
-- [ ] 5. Owner's review of the two changes and the new cases
+- [x] 5. Owner's review of the two changes and the cases
+- [x] 6. Floating messages
+- [ ] 7. Owner's review of the floating messages and the three proposed cases
 
 ## Open questions
 
-- Is it fine that messages do not float?
 - Do the first forms need a list to choose from or a text area already now?
 
 ## Progress log
@@ -234,3 +273,8 @@ Added after the review. **Proposed by the agent, waiting for the owner.**
   built in on purpose
 - 2027-01-01 · review · a fresh reviewer's findings fixed: a double-click or a held Enter closed more
   than one message; a refused script left a dead button; the keyboard test did not prove the order
+- 2027-01-01 · review · approved by the owner with all 14 cases; the owner decided that messages float
+- 2027-01-01 · build · floating messages, without new script; the changed and new cases were seen
+  failing with a fault built in on purpose
+- 2027-01-01 · review · a fresh reviewer's findings fixed: typing and Page Down moved the page, and
+  Shift+Tab reached a hidden button; a wide message covered the "Log out" tooltip

@@ -139,6 +139,9 @@
     border-radius: var(--corner-panel);
   }
 
+  /* Text and controls without a panel start where the content of the panels starts. */
+  .plain { padding-inline: calc(var(--panel-space) + var(--line)); }
+
   .centred {
     justify-items: center;
     text-align: center;
@@ -260,7 +263,10 @@
     outline-offset: var(--ring);
   }
 
-  /* Only for the component page. An example that always shows its ring needs a stronger one when
+  /* Only for the component page: its title lines up with the content of both modes. */
+  .modes-title { padding-inline: calc(var(--page-space) + var(--panel-space) + 2 * var(--line)); }
+
+  /* An example that always shows its ring needs a stronger one when
      the keyboard really reaches it. */
   .focus:focus-visible { outline-width: var(--ring-strong); }
 

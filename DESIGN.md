@@ -169,6 +169,8 @@ is shown by colour alone.
 - Panel White, 0.0625rem hairline border, **0.875rem radius**, 1.5rem padding, no shadow at
   rest. Panels stack with 1.75rem gaps. A panel title row holds the title left and
   quiet controls right.
+- Text and controls without a panel start where the content of the panels starts, not at the
+  panels' outer edge.
 
 ### Navigation
 - A top bar: product name left, a row of **pill links** (UPPERCASE, 0.8125rem,

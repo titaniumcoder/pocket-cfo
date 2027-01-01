@@ -179,3 +179,5 @@ review.
   ones, three more test cases, pictures of more devices
 - 2027-01-01 · review · owner confirmed the wording of the three new cases; cards are tried on a review
   server on the owner's computer before the merge; pull request opened
+- 2027-01-01 · review · the owner's remark: text without a card now lines up with the text inside the
+  cards; the rule is in `DESIGN.md`

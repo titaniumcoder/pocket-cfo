@@ -54,14 +54,14 @@
 
 {{define "components"}}{{template "start" "Components · Pocket CFO"}}
 <main class="page">
-<div class="stack">
+<div class="modes-title stack">
 <h1 class="title">Components</h1>
 <p class="muted">Everything Pocket CFO is made of, in light and in dark mode. {{template "link" link "/" "Back to the start"}}</p>
 </div>
 <div class="modes">
 {{range .}}
 <section class="mode stack {{.Class}}" aria-labelledby="{{.Class}}">
-<h2 class="panel-title" id="{{.Class}}">{{.Name}}</h2>
+<h2 class="plain panel-title" id="{{.Class}}">{{.Name}}</h2>
 
 <div class="panel stack">
 <h3 class="section-label">Text</h3>
@@ -94,11 +94,13 @@
 {{template "data" "{\n  \"example\": \"Text exactly as it was received\"\n}"}}
 </div>
 
+<div class="plain stack">
 <h3 class="section-label">On the page background</h3>
 <p>Normal text and a {{template "link" link "#" "link"}}</p>
 <p class="muted">Secondary text</p>
 {{template "error" "An error"}}
 <div class="row">{{range kinds}}{{template "button" .}}{{end}}</div>
+</div>
 
 <div class="panel stack">
 <h3 class="section-label">Colours</h3>

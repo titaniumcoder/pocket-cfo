@@ -7,7 +7,8 @@ project [Pocket CFO](https://linear.app/titaniumcoder/project/pocket-cfo-f978c58
 ## How a card is built
 
 1. The agent writes a short plan for the card in `docs/plans/`. No code yet.
-2. The owner reviews the plan and writes the test spec into it.
+2. The owner reviews the plan and writes its cases into the spec of the area, in `docs/specs/`, on the
+   branch of the card.
 3. The agent implements the test spec and the code.
 4. The change is reviewed against `REVIEW.md`, and real findings are fixed.
 5. The owner reviews the code. Every card, also small ones.
@@ -32,14 +33,22 @@ the agent asks.
   structure of the code.
 - **Tests are mandatory.** A card without a test spec is not started, and it is done only
   when every case in the spec passes.
-- Each case in the spec has a title, and the test has the same title, so spec and tests can
-  be compared one by one. Starting template, to be adapted as we learn:
+- All cases that are valid now are in `docs/specs/`, one file per business area. The overview is
+  `docs/specs/README.md`. Plans only link to them.
+- Links go in both directions: a spec links to its tests and plans, and they link to the spec.
+- Each case has a title, and the test has the same title. `go run ./cmd/checkspecs` compares them, also
+  on every pull request. An area has rules with MUST, and each rule has its cases:
 
-  > **Title:** Short entries add up before rounding
-  > **Situation:** Acme has three entries of 20 minutes on 5 January. Rounding is on.
-  > **Action:** I open the hours report for January.
-  > **Expected:** 5 January shows 1 h for Acme.
-  > **Must not happen:** The entries themselves change.
+  ```markdown
+  ### Requirement: Rounding
+  The report MUST round the hours of a day, not single entries.
+
+  #### Scenario: Short entries add up before rounding
+  - **GIVEN** Acme has three entries of 20 minutes on 5 January, and rounding is on
+  - **WHEN** I open the hours report for January
+  - **THEN** 5 January shows 1 h for Acme
+  - **AND** the entries themselves do not change
+  ```
 
 - Exception: the phone trial (TIT-4) has a checklist for the owner instead of tests.
 - The look is tested on the component page, which shows every component: contrast and

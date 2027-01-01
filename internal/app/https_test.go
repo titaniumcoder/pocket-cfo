@@ -9,7 +9,7 @@ import (
 	"github.com/titaniumcoder/pocket-cfo/internal/testkit"
 )
 
-// The test spec is in docs/plans/https-only.md. Each test has the title of its case.
+// The test spec is in docs/specs/security.md. Each test has the title of its case.
 
 func TestHTTPSOnly(t *testing.T) {
 	rules := func(t *testing.T, b *testkit.Browser) map[string][]string {

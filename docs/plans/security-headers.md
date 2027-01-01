@@ -110,59 +110,9 @@ not match, so the browser refuses it, and the page has no styles until it is loa
 
 ## Test spec
 
-Proposed by the agent. The owner confirms or changes them in the review; nothing is merged before.
-No second company, because there is no real data yet.
-
-> **Title:** Every answer of the app carries the security headers
-> **Situation:** The app runs.
-> **Action:** I open pages, an address that does not exist and the stylesheet, with and without a
-> login, I log in and out, a login ends well, and WorkOS refuses one.
-> **Expected:** Every answer carries all headers of this plan.
-
-> **Title:** My browser blocks nothing of the app itself
-> **Situation:** I use Pocket CFO.
-> **Action:** I open every page, log in and log out.
-> **Expected:** Every page looks as it should.
-> **Must not happen:** The browser blocks something.
-
-> **Title:** A script or style that somebody smuggles into a page does nothing
-> **Situation:** Somebody manages to put scripts and styles into a page, written into it or from
-> another site.
-> **Action:** I open the page.
-> **Expected:** None of them has an effect.
-
-> **Title:** A script cannot turn text into parts of the page
-> **Situation:** I am on a page.
-> **Action:** A script tries to add text as HTML.
-> **Expected:** The browser refuses.
-
-> **Title:** A form on my pages cannot be sent to another site
-> **Situation:** Somebody manages to put a form into a page that sends to another site.
-> **Action:** I press its button.
-> **Expected:** I stay on the page.
-> **Must not happen:** The other site gets the form.
-
-> **Title:** Another site cannot show my app inside its page
-> **Situation:** Another site has a page with a frame for Pocket CFO.
-> **Action:** I open that page.
-> **Expected:** The frame does not show the app.
-
-> **Title:** A stylesheet that was changed on the way is not used
-> **Situation:** Somebody changes the stylesheet between the app and my browser.
-> **Action:** I open the app.
-> **Expected:** The changed stylesheet has no effect.
-
-> **Title:** Log in and log out work when WorkOS leads me through its login page
-> **Situation:** WorkOS sends me on to its login page, which has another address, as live and as
-> on my own computer.
-> **Action:** I log in, log out, and log in again while WorkOS still knows me.
-> **Expected:** Each time I arrive where I should.
-
-> **Title:** After I log out, nothing that the app stored stays in my browser
-> **Situation:** The app has stored something in the browser, and there is another cookie.
-> **Action:** I log out.
-> **Expected:** What the app stored is gone.
-> **Must not happen:** The other cookie is deleted.
+The cases are in the [security spec](../specs/security.md) and the [auth spec](../specs/auth.md).
+Approved by the owner with the merge on 2027-01-01. No second company, because there is no
+real data yet.
 
 Not covered by a test:
 

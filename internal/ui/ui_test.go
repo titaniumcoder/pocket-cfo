@@ -15,7 +15,7 @@ import (
 	"github.com/titaniumcoder/pocket-cfo/internal/testkit"
 )
 
-// The test spec is in docs/plans/stylesheet.md. Each test has the title of its case.
+// The test spec is in docs/specs/components.md. Each test has the title of its case.
 
 func TestLook(t *testing.T) {
 	t.Run("Everything on the component page is readable", func(t *testing.T) {

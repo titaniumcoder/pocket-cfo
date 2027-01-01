@@ -66,53 +66,9 @@ Approved by the owner on 2027-01-01.
 
 ## Test spec
 
+The cases are in the [pages spec](../specs/pages.md) and the [auth spec](../specs/auth.md).
 Confirmed by the owner on 2027-01-01. No second company, because there is no real
 data yet.
-
-> **Title:** Every page after the login has the top bar
-> **Situation:** I am logged in as Ada Dunn.
-> **Action:** I open the home page, and the component page.
-> **Expected:** Both show "Pocket CFO", my initials "AD" and the button to log out at the top. On a
-> phone, the button is only an icon.
-
-> **Title:** The product name leads to the start
-> **Situation:** I am logged in and on the component page.
-> **Action:** I click "Pocket CFO".
-> **Expected:** I am on the home page.
-
-> **Title:** I can log out from every page
-> **Situation:** I am logged in and on any page, also the not found page.
-> **Action:** I click "Log out" in the top bar.
-> **Expected:** I am logged out of Pocket CFO and of WorkOS. The start page shows "Log in".
-
-> **Title:** The login page has no top bar
-> **Situation:** I am not logged in.
-> **Action:** I open the app.
-> **Expected:** I see only the card with "Log in".
-> **Must not happen:** "Log out" or initials are shown.
-
-> **Title:** Someone without a name has an initial too
-> **Situation:** WorkOS knows only my email address, ada@example.com.
-> **Action:** I log in.
-> **Expected:** The top bar shows "A".
-
-Three more, chosen by the owner on 2027-01-01 after the review:
-
-> **Title:** On the phone, "Log out" is only an icon, and the text appears as a tooltip
-> **Situation:** I am logged in, on a screen as narrow as a phone.
-> **Action:** I look at the top bar, then point at the icon, then reach it by keyboard.
-> **Expected:** At first there is only the icon. Each time I point at it or reach it, "Log out"
-> appears, and it goes away when I leave.
-
-> **Title:** A screen reader says "Log out" on the phone too
-> **Situation:** I am logged in, on a screen as narrow as a phone.
-> **Action:** A screen reader reaches the icon in the top bar.
-> **Expected:** It is announced as a button named "Log out".
-
-> **Title:** The automatic accessibility check also runs at phone width
-> **Situation:** The screen is as narrow as a phone, in light and in dark mode.
-> **Action:** The check runs on the login page, the home page and the component page.
-> **Expected:** It finds nothing.
 
 The nine cases from TIT-29 stay as they are and now also cover the bar: contrast, accessibility,
 keyboard, and large text on a phone.

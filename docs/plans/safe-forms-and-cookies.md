@@ -80,51 +80,9 @@ Each point is open to change by the owner.
 
 ## Test spec
 
-Proposed by the agent. The owner confirms or changes them in the review; nothing is merged before.
-No second company, because there is no real data yet.
-
-> **Title:** Another site cannot log me out
-> **Situation:** I am logged in on the live app.
-> **Action:** I press a button on a page of another site, or of another app under
-> titaniumcoder.com. It sends the "Log out" form.
-> **Expected:** I see "Form not accepted".
-> **Must not happen:** I am logged out.
-
-> **Title:** Another site cannot send a form in my name
-> **Situation:** I use the live app, with and without a login.
-> **Action:** A page of another site sends a form to the login, to a page and to an address that
-> does not exist.
-> **Expected:** Each time I see "Form not accepted".
-
-> **Title:** On the live address my own forms work
-> **Situation:** The app runs with HTTPS, behind a proxy.
-> **Action:** I open a page, log in and log out.
-> **Expected:** I get to my page, and after "Log out" I need a login again.
-
-> **Title:** In an older browser my own forms work, and those of other sites do not
-> **Situation:** My browser only says which site a form comes from (`Origin`).
-> **Action:** "Log in" and "Log out" are sent from the app and from other sites.
-> **Expected:** From the app they work. From elsewhere they are refused, and no cookie changes.
-
-> **Title:** A refused form shows a page of Pocket CFO that leads back
-> **Situation:** I am logged in, on a desktop or a phone, in light or dark mode.
-> **Action:** Another app sends a form in my name, and I click "Back to the start".
-> **Expected:** The page passes the same checks for contrast, accessibility and keyboard as the
-> other pages, nothing is cut off with large text, and I am on the start page.
-
-> **Title:** A cookie that another app planted does not log me in
-> **Situation:** Another app under titaniumcoder.com sets cookies for all of titaniumcoder.com,
-> with somebody else's login and a started login.
-> **Action:** I open Pocket CFO, follow the link that would finish that login, and log in.
-> **Expected:** I first see the login page. The link says the login has expired. After my login I
-> see my own data.
-> **Must not happen:** I am in somebody else's account.
-
-> **Title:** The cookies of the live app belong to its address alone
-> **Situation:** The app runs with HTTPS.
-> **Action:** I log in.
-> **Expected:** Each cookie, during and after the login, is for this address only, hidden from
-> scripts and sent only over HTTPS.
+The cases are in the [security spec](../specs/security.md) and the [auth spec](../specs/auth.md).
+Approved by the owner with the merge on 2027-01-01. No second company, because there is no
+real data yet.
 
 ## Checklist on the live app
 

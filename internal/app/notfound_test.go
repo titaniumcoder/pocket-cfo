@@ -9,7 +9,7 @@ import (
 	"github.com/titaniumcoder/pocket-cfo/internal/testkit"
 )
 
-// The test spec is in docs/plans/not-found-page.md. Each test has the title of its case.
+// The test spec is in docs/specs/pages.md and auth.md. Each test has the title of its case.
 
 func TestNotFound(t *testing.T) {
 	const missing = "/does/not/exist"

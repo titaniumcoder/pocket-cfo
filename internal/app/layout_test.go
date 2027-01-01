@@ -13,7 +13,7 @@ import (
 	"github.com/titaniumcoder/pocket-cfo/internal/testkit"
 )
 
-// The test spec is in docs/plans/page-layout.md. Each test has the title of its case.
+// The test spec is in docs/specs/pages.md and auth.md. Each test has the title of its case.
 
 func TestLayout(t *testing.T) {
 	t.Run("Every page after the login has the top bar", func(t *testing.T) {

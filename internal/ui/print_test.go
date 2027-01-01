@@ -14,7 +14,7 @@ import (
 	"github.com/titaniumcoder/pocket-cfo/internal/testkit"
 )
 
-// The test spec is in docs/plans/print-stylesheet.md. Each test has the title of its case.
+// The test spec is in docs/specs/printing.md. Each test has the title of its case.
 
 const longTableRows = 12
 

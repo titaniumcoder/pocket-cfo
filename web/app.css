@@ -74,6 +74,9 @@
     --column: 15rem;
     --column-wide: 28rem;
 
+    /* Black on a dark page needs much more of it to be seen. */
+    --shadow-floating: 0 0.25rem 1rem light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.6));
+
     --quick: 150ms;
     /* Long enough to read a short sentence twice. */
     --message-time: 8s;
@@ -453,12 +456,21 @@
     &.overdue { color: var(--error); background: var(--error-container); }
   }
 
-  /* Takes no place, so nothing in the page moves when a message comes or goes. */
+  /* Takes no place, so nothing in the page moves when a message comes or goes. The empty area
+     beside the messages belongs to the page below. */
   .messages {
     position: sticky;
     inset-block-start: 0;
     z-index: 2;
     block-size: 0;
+    pointer-events: none;
+
+    /* At the top of a narrow screen a message would hide the title of the page. */
+    @media (width < 37.5rem) {
+      position: fixed;
+      inset: auto 0 0;
+      block-size: auto;
+    }
   }
 
   .message-stack {
@@ -470,14 +482,21 @@
     margin-inline-start: auto;
     max-block-size: var(--messages-height);
     overflow-y: auto;
-    padding: var(--space-2) var(--page-space) 0;
-    /* The empty area beside the messages belongs to the page below. */
-    pointer-events: none;
+    /* A scrolling box cuts off what leaves it, so the shadows get room inside. */
+    padding: var(--space-2) var(--page-space) var(--space-3);
 
     > .message {
       flex: none;
       margin-block-end: var(--space-2);
+      box-shadow: var(--shadow-floating);
       pointer-events: auto;
+    }
+
+    @media (width < 37.5rem) {
+      inline-size: auto;
+      margin-inline-start: 0;
+      /* The second part is the home bar of a phone, once the page may reach below it. */
+      padding: var(--space-3) var(--space-2) calc(var(--space-1) + env(safe-area-inset-bottom));
     }
   }
 
@@ -485,6 +504,8 @@
      page: that also moves it while somebody types. */
   :root:has(.message-stack > .message) main :is(a, button, input, select, textarea) {
     scroll-margin-block-start: var(--messages-height);
+
+    @media (width < 37.5rem) { scroll-margin-block: 0 var(--messages-height); }
   }
 
   .message {
@@ -518,6 +539,11 @@
 
       /* Its place is kept, so nothing jumps when the script shows it. */
       &[hidden] { visibility: hidden; }
+
+      @media (width < 37.5rem) {
+        background: transparent;
+        border-color: transparent;
+      }
     }
 
     &.success { --tone: var(--success); }
@@ -529,11 +555,13 @@
 
       @starting-style { opacity: 0; }
     }
-  }
 
-  @media (width < 37.5rem) {
-    .message { justify-self: center; align-self: center; }
-    .message-stack { margin-inline: auto; }
+    @media (width < 37.5rem) {
+      justify-self: stretch;
+      align-self: stretch;
+      max-inline-size: none;
+      padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+    }
   }
 
   /* Two clocks: one hides a success, one gives up its place. The second also stands still while any
@@ -579,13 +607,15 @@
 
       .label { display: none; }
 
+      /* Above the floating messages. A sample that always shows its tooltip stays under them. */
+      &:is(:hover, :focus-visible) + .tip,
+      & + .tip:hover { z-index: 3; }
+
       /* The invisible border joins it to the button, so the mouse can move onto it. */
       &:is(:hover, .hover, :focus-visible, .focus) + .tip,
       & + .tip:hover {
         display: block;
         position: absolute;
-        /* Above the floating messages. */
-        z-index: 3;
         inset-block-start: 100%;
         border-block-start: var(--space-2) solid transparent;
         background-clip: padding-box;

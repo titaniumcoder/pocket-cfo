@@ -1,6 +1,6 @@
 # Remaining components on the component page
 
-- **Status**: approved by the owner on 2027-01-01; floating messages are built after that, waiting for the owner's review
+- **Status**: approved by the owner on 2027-01-01, with all 16 cases
 - **Card**: TIT-38 in Linear, part of TIT-5
 - **Needs**: TIT-29 (done)
 
@@ -40,15 +40,18 @@ The card is not split, so there is one review.
   say which kind it is. A failure is marked as an alert, the others as a status.
 - A real screen reader has not been tried. Without scripts the message is already there when the page
   loads. So it is not certain that a screen reader says it by itself after the page has loaded.
-- They float at the top right, centred on a phone, one below the other. At the top of the page they
-  are below the top bar. When the page is scrolled they stay at the top of the screen.
+- They float one below the other, with a soft shadow. On a desktop they are at the top right: below
+  the top bar, and at the top of the screen when the page is scrolled.
+- On a phone they are at the bottom of the screen and as wide as it. The close button has no border
+  there.
 - They take no place in the page, so nothing in it moves when one comes or goes.
 - The empty area beside them can be clicked. A stack higher than 60 % of the screen scrolls.
 - Each has a close button. After closing by keyboard I am on the next message's button, or the one
   before, or at the start of the content.
 - A success disappears after 8 seconds: long enough to read a short sentence twice. It stays while
-  the mouse is on it or the keyboard is in it. Then the others move up, but not while the mouse or
-  the keyboard is on any message.
+  the mouse is on it or the keyboard is in it. Then its place is given up (on a desktop the ones
+  below move up, on a phone the ones above move down), but not while the mouse or the keyboard is on
+  any message.
 - The component page shows every state for good, so its messages stay. "Show real messages" shows
   the same page with real floating ones, and there the success disappears.
 
@@ -80,6 +83,8 @@ unchanged.
 - Fields are now also put into the keyboard state. Their border, ring and typed text are measured,
   and a field that looks the same when reached by keyboard fails the test.
 - The accessibility check waits until a message has faded in.
+- A button that is only a sign, without a border or a fill of its own, is measured by its sign: it
+  needs 3:1 against what is behind it.
 - The disappearing and the keyboard tests use real waiting or a faster clock of Chrome.
 - The two modes of the component page now stand side by side only from about 60rem, so a table has
   room in each.
@@ -98,6 +103,11 @@ Each one is open to change by the owner.
   the 8 seconds: create a new issue in linear for a later Settings page and that goes there too."
   Read as: several messages float one below the other; ideally nothing lies under them, but this is
   not enforced. The time stays 8 seconds until the Settings page.
+- **A soft shadow, only for messages**, owner on 2027-01-01. Only floating messages have it. The
+  samples on the component page lie in the page, so they have none.
+- **Messages at the bottom on phones**, owner on 2027-01-01: "There must be a better possibility on
+  the phone because that is disturbing" (a message hid the page title). From pictures of three ways:
+  "A · At the bottom".
 - **The stack is at most 60 % of the screen high.** CSS does not know how high the top bar is. With
   large text the bar is high, and the rest of the stack must still be on the screen.
 - **The place of a success is given up later while any message is used**, so nothing moves under the
@@ -123,9 +133,15 @@ Each one is open to change by the owner.
 
 - In a background tab the time probably runs on, so a success can be missed.
 - A message can lie over content. It can always be closed.
-- What the keyboard reaches near the top of the page cannot be scrolled out from under a message.
-  On a phone with large text it can be hidden completely until the message is closed (WCAG 2.4.11 is
+- What the keyboard reaches near the top of the page (on a phone: near its end) cannot be scrolled
+  out from under a message. It can be hidden completely until the message is closed (WCAG 2.4.11 is
   then not met).
+- On a phone a message can lie over a button at the bottom until it is closed.
+- A touch screen has no pointer before the tap. When a success disappears, a message above it can
+  move just as the finger goes to it.
+- The home bar of an iPhone: the viewport tag has no `viewport-fit=cover`, so Safari keeps the page
+  above it. The room the style leaves for it counts only with that. Not tried on an iPhone.
+- A bottom menu bar for phones (`DESIGN.md`, not built) needs the messages above it.
 - The scrolling for the keyboard was tried in Chrome only. Safari and Firefox may not do it.
 - On paper a floating message would lie over the content. The print stylesheet must put the messages
   back into the page.
@@ -212,15 +228,16 @@ fixed distances.
 > **Action:** A page with messages appears.
 > **Expected:** I see the messages without a close button. The success still disappears.
 
-**Proposed by the agent, waiting for the owner.** Replaces the approved case "A message covers
+**Proposed by the agent, confirmed by the owner on 2027-01-01.** Replaces the approved case "A message covers
 neither the top bar nor anything I can use", which no longer fits floating messages.
 
-> **Title:** Messages float below the top bar and move nothing in the page
-> **Situation:** I am on a desktop, or on a phone with the text set to 200 %.
+> **Title:** Messages float over the page and move nothing in it
+> **Situation:** I am on a desktop, or on a phone, also with the text set to 200 %.
 > **Action:** A page with messages appears. I scroll, and I close them.
-> **Expected:** The messages are at the top right, on the phone centred, below the top bar and one
-> below the other. They stay on the screen when I scroll. The top bar and every message can be used.
-> Beside a message I can click the page. A tooltip of the top bar lies above the messages.
+> **Expected:** On the desktop the messages are at the top right, below the top bar. On the phone
+> they are at the bottom, as wide as the screen. One lies below the other, and they stay on the screen
+> when I scroll. The top bar and every message can be used. On the desktop I can click the page beside
+> a message. A tooltip of the top bar lies above the messages.
 > **Must not happen:** Something in the page moves when a message comes or goes.
 
 > **Title:** A field with an error has a red border, also when reached by keyboard
@@ -229,19 +246,20 @@ neither the top bar nor anything I can use", which no longer fits floating messa
 > **Expected:** Its border is red. With the keyboard ring around it, I still see the red border.
 > **Must not happen:** A field without an error has a red border.
 
-**Two more, proposed by the agent, waiting for the owner.**
+**Two more, proposed by the agent, confirmed by the owner on 2027-01-01.**
 
 > **Title:** A success that has disappeared leaves no gap, and nothing moves while I am on a message
 > **Situation:** A success, a warning and an error are shown.
 > **Action:** I keep the mouse or the keyboard on the warning until the success has disappeared.
-> Then I leave.
-> **Expected:** The warning stays where it is. After I left, it moves up to where the success was.
+> Then I leave. Another time, on a phone, the success is below the warning.
+> **Expected:** The warning stays where it is. After I left, it moves up to where the success was, on
+> the phone down.
 > **Must not happen:** A message moves under my mouse or my keyboard.
 
 > **Title:** What I reach by keyboard further down is not hidden under a message
 > **Situation:** I have scrolled down, and a field lies behind a message.
 > **Action:** I go to the field by keyboard. Another time I go back through the messages with
-> Shift+Tab, and another time I type into a field that I clicked near the top of the screen.
+> Shift+Tab, and I type into a field that I clicked near a message, on a desktop and on a phone.
 > **Expected:** I can see the field, and the button of each message I am on.
 > **Must not happen:** Going to the button of a message scrolls the page. Typing makes it jump.
 
@@ -253,7 +271,8 @@ neither the top bar nor anything I can use", which no longer fits floating messa
 - [x] 4. The two changes the owner asked for
 - [x] 5. Owner's review of the two changes and the cases
 - [x] 6. Floating messages
-- [ ] 7. Owner's review of the floating messages and the three proposed cases
+- [x] 7. Messages at the bottom on phones, with a shadow
+- [x] 8. Owner's review of the floating messages and the three proposed cases
 
 ## Open questions
 
@@ -278,3 +297,6 @@ neither the top bar nor anything I can use", which no longer fits floating messa
   failing with a fault built in on purpose
 - 2027-01-01 · review · a fresh reviewer's findings fixed: typing and Page Down moved the page, and
   Shift+Tab reached a hidden button; a wide message covered the "Log out" tooltip
+- 2027-01-01 · build · on the owner's wish a shadow, and messages at the bottom on phones; the new
+  checks were seen failing with a fault built in on purpose
+- 2027-01-01 · review · floating messages approved by the owner, with the three new cases

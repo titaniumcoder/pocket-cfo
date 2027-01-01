@@ -139,7 +139,7 @@ If "Log in" or "Log out" shows "Form not accepted": revert the merge.
 ## Subtasks
 
 - [x] 1. The protection, the cookie names, the page, with the proposed tests
-- [ ] 2. Owner's review of this plan, the test spec and the code
+- [x] 2. Owner's review of this plan, the test spec and the code
 
 ## Open questions
 
@@ -154,3 +154,5 @@ If "Log in" or "Log out" shows "Form not accepted": revert the merge.
 - 2027-01-01 · fix · after combining this card with TIT-34, a test sent two requests to the real live
   app: a login with a made-up code, which was refused. The tests now use an address under
   `titaniumcoder.test`, which cannot exist on the internet
+- 2027-01-01 · merge · approved by the owner, and merged after they had logged in on the live app with
+  the headers of TIT-34 (#94)

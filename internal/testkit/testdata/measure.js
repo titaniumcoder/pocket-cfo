@@ -86,9 +86,14 @@
     const border = parse(style.borderTopColor);
     const inside = fill(e);
     const visible = parseFloat(style.borderTopWidth) > 0 && border && border.alpha > 0;
-    // A filled button is seen by its fill, the others by their border.
-    const edge = visible ? border : inside;
-    check("edge", e, edge, outside, 3);
+    const icon = e.querySelector("svg");
+    // A button that is only a sign, without a border and without a fill that stands out, is seen by
+    // its sign. A filled button is seen by its fill, the others by their border.
+    if (!visible && icon?.checkVisibility() && !e.innerText.trim() && inside && outside && contrast(inside, outside) < 3) {
+      check("sign", e, parse(getComputedStyle(icon).color), inside, 3);
+    } else {
+      check("edge", e, visible ? border : inside, outside, 3);
+    }
     edges++;
   }
 

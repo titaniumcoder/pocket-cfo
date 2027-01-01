@@ -201,10 +201,11 @@ is shown by colour alone.
   issued (petrol), paid (green), overdue (red).
 
 ### Flash / toast
-- Floating at the top right, centred on phones, one below the other: below the top bar, and at the
-  top of the screen when the page is scrolled. They take no place in the page. Panel surface with a
-  0.25rem left accent in the semantic colour, an icon and a close button. Fades in 150ms, unless the
-  system asks for less motion.
+- Floating one below the other. On desktop at the top right: below the top bar, and at the top of the
+  screen when the page is scrolled. On phones at the bottom of the screen, as wide as it. They take no
+  place in the page. Panel surface with a 0.25rem left accent in the semantic colour, an icon and a
+  close button (no border on phones). Fades in 150ms, unless the system asks for less motion.
+- A soft shadow, the exception to "no shadow": only a floating message has it.
 - Ideally nothing lies under a message. This is not enforced. The empty area beside them can be
   clicked, and a stack higher than 60% of the screen scrolls.
 - A success disappears by itself after 8 seconds, but not while the mouse is on it or the keyboard is

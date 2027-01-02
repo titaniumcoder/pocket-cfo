@@ -2,7 +2,7 @@
 
 All open cards, in the order of the blocks in [v2.md](v2.md). Moved here from Linear on 2027-01-02.
 
-- The cards keep their numbers, because plans and specs refer to them. The next new card is TIT-57.
+- The cards keep their numbers, because plans and specs refer to them. The next new card is TIT-58.
 - The owner decides which card comes next. It then gets its own plan in this folder.
 - A card is removed from this file when it is done. Its plan and its cases in `docs/specs/` stay.
 - "Needs" names the cards that must be done first.
@@ -108,11 +108,32 @@ Name, contact, address, short names for the chat.
 
 List, archive and restore.
 
-## 3. Hours from your time tracker
+## 3. Expected income and hours
+
+### TIT-57 Expected income
+
+**Needs:** TIT-6\
+**Related:** TIT-25, TIT-51
+
+An estimate of what a company will earn: an amount for each day. The rest of the app, such as the forecast, knows only this
+amount and not where it comes from.
+
+**Decided by the owner (2027-01-02)**
+
+- A time tracker is one possible source, and the only one at first. The estimate does not depend on it: later, someone could
+  just enter an amount per day, without any time tracker.
+- It has no fixed link to invoices.
+
+**To settle in the plan**
+
+- How tracked hours become an amount, for example with an hourly rate per client.
+- What is shown as long as there is no source.
 
 ### TIT-51 Connect a time tracker
 
-**Needs:** TIT-7
+**Needs:** TIT-7, TIT-57
+
+The first source for the expected income (TIT-57). Nobody has to connect one.
 
 A company connects its Toggl account with an API token, and can disconnect it again. One connection per company, token stored encrypted.
 
@@ -130,7 +151,7 @@ The company says which client each project in its time tracker belongs to. The a
 
 The history first, then regular updates. Safe to repeat: an entry is never imported twice, and entries changed or deleted in Toggl are changed or deleted here too. It stays within Toggl's hourly request limit.
 
-To decide in the plan: what happens when an entry changes in Toggl after it was invoiced. An issued invoice never changes.
+Invoices do not depend on the entries, so a later change in Toggl never touches an invoice.
 
 ### TIT-11 Time entries
 
@@ -164,7 +185,7 @@ Postponed together with the chat to the invoices.
 
 **Needs:** TIT-21
 
-The fixed actions, read by plain code, no AI yet: list open and overdue invoices, draft from hours, mark as paid, look up one of your own clients. No recording of hours; that happens in the time tracker.
+The fixed actions, read by plain code, no AI yet: list open and overdue invoices, draft an invoice, mark as paid, look up one of your own clients. No recording of hours; that happens in the time tracker.
 
 ### TIT-16 Chat app
 
@@ -180,13 +201,15 @@ One small model call that picks an action, daily limit per company.
 
 ### TIT-21 Company and invoice
 
+**Needs:** TIT-9\
 **Related:** TIT-40
 
-Company profile, tax rules, draft from hours, PDF, issue, paid.
+Company profile, tax rules, draft, PDF, issue, paid.
+
+**Decided by the owner (2027-01-02):** an invoice is based on what the user enters, never on time tracking. Tracked hours can at
+most be a proposal that the user takes over or changes.
 
 Outline only. It is cut into smaller cards when it comes up.
-
-**Needs:** the block "Hours from your time tracker"
 
 ### TIT-42 Take over the invoice PDF from version 1
 
@@ -249,13 +272,11 @@ Outline only. It is cut into smaller cards when it comes up.
 
 ### TIT-25 Forecast
 
-**Needs:** TIT-21, TIT-24
+**Needs:** TIT-21, TIT-24, TIT-57
 
 Budget, salary, taxes, "yours today".
 
 Outline only. It is cut into smaller cards when it comes up.
-
-**Needs:** also the block "Hours from your time tracker"
 
 ## 9. Portal
 

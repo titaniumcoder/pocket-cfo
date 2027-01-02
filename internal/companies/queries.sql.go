@@ -7,6 +7,8 @@ package companies
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const addCompany = `-- name: AddCompany :one
@@ -21,27 +23,17 @@ func (q *Queries) AddCompany(ctx context.Context, name string) (Company, error) 
 }
 
 const addUser = `-- name: AddUser :execrows
-insert into users (workos_id, email, first_name, last_name, avatar_url)
-values ($1, $2, nullif($3::text, ''), nullif($4::text, ''), nullif($5::text, ''))
+insert into users (workos_id, email) values ($1, $2)
 on conflict (workos_id) do nothing
 `
 
 type AddUserParams struct {
-	WorkosID  string
-	Email     string
-	FirstName string
-	LastName  string
-	AvatarUrl string
+	WorkosID string
+	Email    string
 }
 
 func (q *Queries) AddUser(ctx context.Context, arg AddUserParams) (int64, error) {
-	result, err := q.db.Exec(ctx, addUser,
-		arg.WorkosID,
-		arg.Email,
-		arg.FirstName,
-		arg.LastName,
-		arg.AvatarUrl,
-	)
+	result, err := q.db.Exec(ctx, addUser, arg.WorkosID, arg.Email)
 	if err != nil {
 		return 0, err
 	}
@@ -72,8 +64,31 @@ func (q *Queries) CompaniesByName(ctx context.Context, name string) ([]Company, 
 	return items, nil
 }
 
+const saveLogin = `-- name: SaveLogin :exec
+update users
+set email = $1, avatar_url = nullif($2::text, ''), last_login_at = $3::timestamptz
+where workos_id = $4
+`
+
+type SaveLoginParams struct {
+	Email     string
+	AvatarUrl string
+	At        pgtype.Timestamptz
+	WorkosID  string
+}
+
+func (q *Queries) SaveLogin(ctx context.Context, arg SaveLoginParams) error {
+	_, err := q.db.Exec(ctx, saveLogin,
+		arg.Email,
+		arg.AvatarUrl,
+		arg.At,
+		arg.WorkosID,
+	)
+	return err
+}
+
 const userByWorkOSID = `-- name: UserByWorkOSID :one
-select id, workos_id, email, first_name, last_name, avatar_url, created_at from users where workos_id = $1
+select id, workos_id, email, first_name, last_name, avatar_url, last_login_at, created_at from users where workos_id = $1
 `
 
 func (q *Queries) UserByWorkOSID(ctx context.Context, workosID string) (User, error) {
@@ -86,6 +101,7 @@ func (q *Queries) UserByWorkOSID(ctx context.Context, workosID string) (User, er
 		&i.FirstName,
 		&i.LastName,
 		&i.AvatarUrl,
+		&i.LastLoginAt,
 		&i.CreatedAt,
 	)
 	return i, err

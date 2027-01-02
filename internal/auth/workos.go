@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/titaniumcoder/pocket-cfo/internal/companies"
 	"github.com/titaniumcoder/pocket-cfo/internal/db"
@@ -52,14 +53,8 @@ func (a *Authenticator) authenticate(ctx context.Context, code string) (*session
 	if err := json.Unmarshal(answer.User, &user); err != nil {
 		return nil, fmt.Errorf("read user: %w", err)
 	}
-	if err := a.saveUser(ctx, companies.AddUserParams{
-		WorkosID:  user.ID,
-		Email:     user.Email,
-		FirstName: user.FirstName,
-		LastName:  user.LastName,
-		AvatarUrl: user.Picture,
-	}); err != nil {
-		return nil, fmt.Errorf("save user: %w", err)
+	if err := a.saveLogin(ctx, user.ID, user.Email, user.Picture); err != nil {
+		return nil, fmt.Errorf("save login: %w", err)
 	}
 	token, err := tokenContent(answer.AccessToken)
 	if err != nil {
@@ -96,11 +91,20 @@ func (a *Authenticator) authenticate(ctx context.Context, code string) (*session
 	}, nil
 }
 
-// saveUser leaves a user who is already there as they are. Who may log in is decided by WorkOS.
-func (a *Authenticator) saveUser(ctx context.Context, user companies.AddUserParams) error {
+// saveLogin does not take over the name: the user enters it in the app, and WorkOS should know as
+// little as possible. Who may log in is decided by WorkOS.
+func (a *Authenticator) saveLogin(ctx context.Context, workosID, email, picture string) error {
 	return a.database.Transaction(ctx, db.NoCompany, func(tx pgx.Tx) error {
-		_, err := companies.New(tx).AddUser(ctx, user)
-		return err
+		users := companies.New(tx)
+		if _, err := users.AddUser(ctx, companies.AddUserParams{WorkosID: workosID, Email: email}); err != nil {
+			return err
+		}
+		return users.SaveLogin(ctx, companies.SaveLoginParams{
+			WorkosID:  workosID,
+			Email:     email,
+			AvatarUrl: picture,
+			At:        pgtype.Timestamptz{Time: a.config.Now(), Valid: true},
+		})
 	})
 }
 

@@ -115,20 +115,23 @@ WorkOS too, and leave nothing of the app in the browser.
 The app MUST save everyone who logs in as a user, once. WorkOS decides who may log in.
 
 #### Scenario: When I log in for the first time, I am saved as a user
-- **GIVEN** I am not a user yet
+- **GIVEN** I am not a user yet, and WorkOS knows my email address, my name and my picture
 - **WHEN** I log in
-- **THEN** I am saved with my email address, first name, last name and the address of my picture
+- **THEN** I am saved with my email address, the address of my picture and the time of this login
+- **AND** my name is not taken over from WorkOS
 
 #### Scenario: When I log in again, I am still the same user
-- **GIVEN** I logged in once and logged out
+- **GIVEN** I logged in once and logged out, and my email address and my picture at WorkOS have changed since
 - **WHEN** I log in again
 - **THEN** I am there only once
+- **AND** my email address and the address of my picture are the new ones
+- **AND** the time of my last login is the time of this login
 
-#### Scenario: Someone without a name and a picture can log in and is saved
+#### Scenario: Someone without a picture can log in and is saved
 - **GIVEN** WorkOS knows only my email address
 - **WHEN** I log in
 - **THEN** I see the start page
-- **AND** I am saved without a name and a picture
+- **AND** I am saved without a picture
 
 ### Requirement: The login cookies
 The cookies of a login MUST belong to the address of the app alone.

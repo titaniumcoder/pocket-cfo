@@ -44,11 +44,11 @@ func TestUsers(t *testing.T) {
 	t.Run("The same login cannot become two users", func(t *testing.T) {
 		t.Parallel()
 		database := testkit.Database(t)
-		if !addUser(t, database, companies.AddUserParams{WorkosID: "user_ada", Email: "ada@example.com", FirstName: "Ada"}) {
+		if !addUser(t, database, companies.AddUserParams{WorkosID: "user_ada", Email: "ada@example.com"}) {
 			t.Fatal("Ada was not added")
 		}
 		ada := userWithLogin(t, database, "user_ada")
-		if addUser(t, database, companies.AddUserParams{WorkosID: "user_ada", Email: "eve@example.com", FirstName: "Eve"}) {
+		if addUser(t, database, companies.AddUserParams{WorkosID: "user_ada", Email: "eve@example.com"}) {
 			t.Error("the second user was added")
 		}
 		if now := userWithLogin(t, database, "user_ada"); now != ada {

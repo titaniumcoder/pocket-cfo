@@ -15,11 +15,12 @@ type Company struct {
 }
 
 type User struct {
-	ID        pgtype.UUID
-	WorkosID  string
-	Email     string
-	FirstName pgtype.Text
-	LastName  pgtype.Text
-	AvatarUrl pgtype.Text
-	CreatedAt pgtype.Timestamptz
+	ID          pgtype.UUID
+	WorkosID    string
+	Email       string
+	FirstName   pgtype.Text
+	LastName    pgtype.Text
+	AvatarUrl   pgtype.Text
+	LastLoginAt pgtype.Timestamptz
+	CreatedAt   pgtype.Timestamptz
 }

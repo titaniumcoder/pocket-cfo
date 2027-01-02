@@ -5,9 +5,13 @@ insert into companies (name) values ($1) returning *;
 select * from companies where name = $1 order by id;
 
 -- name: AddUser :execrows
-insert into users (workos_id, email, first_name, last_name, avatar_url)
-values (@workos_id, @email, nullif(@first_name::text, ''), nullif(@last_name::text, ''), nullif(@avatar_url::text, ''))
+insert into users (workos_id, email) values ($1, $2)
 on conflict (workos_id) do nothing;
+
+-- name: SaveLogin :exec
+update users
+set email = @email, avatar_url = nullif(@avatar_url::text, ''), last_login_at = @at::timestamptz
+where workos_id = @workos_id;
 
 -- name: UserByWorkOSID :one
 select * from users where workos_id = $1;

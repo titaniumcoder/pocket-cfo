@@ -10,7 +10,7 @@ import (
 )
 
 type workosStub struct {
-	user    map[string]any
+	user    atomic.Pointer[map[string]any]
 	refuses atomic.Bool
 }
 
@@ -20,7 +20,7 @@ func (w *workosStub) RoundTrip(r *http.Request) (*http.Response, error) {
 	}
 	token := base64.RawURLEncoding.EncodeToString([]byte(`{"iss":"https://api.workos.com/user_management/client_test","sub":"user_01TEST","sid":"session_01TEST","exp":1767225600}`))
 	body, err := json.Marshal(map[string]any{
-		"user":                  w.user,
+		"user":                  w.user.Load(),
 		"authentication_method": "GoogleOAuth",
 		"access_token":          "e30." + token + ".signature",
 	})

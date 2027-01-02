@@ -33,6 +33,8 @@ Nothing. No page uses the database yet.
 - Who may log in is decided by WorkOS, where sign-up is off. Our app saves everyone who logs in as a user and refuses
   nobody itself.
 - First name, last name and picture are columns of their own, and all three may be missing.
+- **The name is not taken from WorkOS**, which should know as little as possible. It stays empty until it can be entered
+  in the app.
 
 ## What is built
 
@@ -109,12 +111,12 @@ Nothing. No page uses the database yet.
 | Table | Columns | Postgres itself enforces |
 |---|---|---|
 | `companies` | id, name, created at | the name is not empty |
-| `users` | id, WorkOS id, email, first name, last name, address of the picture, created at | each WorkOS id exists only once |
+| `users` | id, WorkOS id, email, first name, last name, address of the picture, last login, created at | each WorkOS id exists only once |
 
 - They are in the new area `internal/companies`, with queries to add and find them.
 - The app may read, add and change rows in them, not delete.
-- **The login saves the user**, if they are not there yet. Later logins change nothing, also when the name has changed
-  at WorkOS. If the user cannot be saved, the login fails with the usual message.
+- **The login saves the user**, if they are not there yet. Each login also takes over the email address and the address
+  of the picture, and sets the time of the last login, which helps when something goes wrong. If the user cannot be saved, the login fails with the usual message.
 - The address of the picture is only stored. The app still shows initials, and its security rules do not load pictures
   from other sites.
 - Who belongs to which company, and the row-level security, stay in TIT-6.
@@ -339,3 +341,4 @@ Suggested checks by hand, before and after the merge:
 - 2027-01-02 · code · the owner's wish: the running app connects already now, and the browser tests run with the database
 - 2027-01-02 · code · the owner's review: the login saves the user, WorkOS alone decides who gets in; names and picture
   as columns of their own
+- 2027-01-02 · code · the owner's review: each login updates email, picture and last login; no name from WorkOS

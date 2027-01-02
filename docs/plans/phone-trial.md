@@ -1,6 +1,7 @@
 # Phone trial
 
-- **Status**: planned, not started; waits for the owner's go
+- **Status**: postponed to the invoices, together with the chat (2027-01-02). Written when the chat
+  was meant to record hours; to be revised before it starts
 - **Card**: TIT-4 in Linear
 - **Needs**: nothing
 

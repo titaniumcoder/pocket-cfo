@@ -1,7 +1,7 @@
 # HTTPS only
 
 - **Status**: done, live since 2027-01-01 (#92)
-- **Card**: TIT-33 in Linear, part of TIT-5
+- **Card**: TIT-33, part of TIT-5
 - **Needs**: nothing. TIT-34 adds the other security headers in the same place.
 
 ## Goal

@@ -1,7 +1,7 @@
 # Login redirect and back
 
 - **Status**: done, live since 2027-01-01 (#88)
-- **Card**: TIT-32 in Linear, part of TIT-5
+- **Card**: TIT-32, part of TIT-5
 - **Needs**: TIT-29 and TIT-31 (done). It comes before splitting up `main.go`, TIT-30 (owner,
   2027-01-01), so the code stays in `main.go` for now.
 

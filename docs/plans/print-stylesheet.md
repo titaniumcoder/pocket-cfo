@@ -1,7 +1,7 @@
 # Print stylesheet
 
 - **Status**: done, live since 2027-01-01 (#97)
-- **Card**: TIT-40 in Linear, part of TIT-5
+- **Card**: TIT-40, part of TIT-5
 - **Needs**: TIT-38 (done)
 
 ## Goal

@@ -1,7 +1,7 @@
 # Page layout
 
 - **Status**: done, live since 2027-01-01 (#87)
-- **Card**: TIT-31 in Linear, part of TIT-5
+- **Card**: TIT-31, part of TIT-5
 - **Needs**: TIT-29 (done). It comes before splitting up `main.go`, TIT-30 (owner, 2027-01-01)
 
 ## Goal

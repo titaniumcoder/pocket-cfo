@@ -1,7 +1,7 @@
 # All test specs in one place
 
 - **Status**: built, waiting for the owner's review
-- **Card**: [TIT-46](https://linear.app/titaniumcoder/issue/TIT-46), first of two cards
+- **Card**: TIT-46, first of two cards
 - **Needs**: TIT-48
 
 ## Goal

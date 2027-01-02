@@ -1,7 +1,7 @@
 # Not found page
 
 - **Status**: done, live since 2027-01-01 (#89)
-- **Card**: TIT-36 in Linear, part of TIT-5
+- **Card**: TIT-36, part of TIT-5
 - **Needs**: TIT-31 and TIT-32 (done)
 
 ## Goal

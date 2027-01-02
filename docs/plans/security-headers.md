@@ -1,7 +1,7 @@
 # Security headers
 
 - **Status**: done, live since 2027-01-01 (#93)
-- **Card**: TIT-34 in Linear, part of TIT-5
+- **Card**: TIT-34, part of TIT-5
 - **Needs**: TIT-33 (done)
 
 ## Goal

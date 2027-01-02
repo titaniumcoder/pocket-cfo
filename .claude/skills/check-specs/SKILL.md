@@ -19,7 +19,7 @@ Then run `go test -count=1 -json ./...` with the output in the scratch folder. N
 commit, and whether the project has uncommitted changes. Parse the output as JSON. There, a test has the title of its
 case with `_` instead of spaces.
 
-Run a failing test again alone. If it passes then, report it as unreliable, not as failing. Look in Linear for a card
+Run a failing test again alone. If it passes then, report it as unreliable, not as failing. Look in `docs/plans/backlog.md` for a card
 about it first.
 
 Done when every case and every test is matched or reported, and every case has a result.

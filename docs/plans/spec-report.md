@@ -1,7 +1,7 @@
 # Check the specs against the tests, with a report
 
 - **Status**: built, waiting for the owner's review
-- **Card**: [TIT-46](https://linear.app/titaniumcoder/issue/TIT-46), second of two cards
+- **Card**: TIT-46, second of two cards
 - **Needs**: nothing, the first card is live (#100)
 
 ## Goal

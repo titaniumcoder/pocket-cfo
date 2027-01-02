@@ -11,16 +11,13 @@ All open cards, in the order of the blocks in [v2.md](v2.md). Moved here from Li
 
 ### TIT-6 Companies and tenant locks
 
-**Related:** TIT-37
+**Related:** TIT-28, TIT-37
 
 Memberships, row-level security, the two-company test helper. The tables for users and companies are there since TIT-55.
 
-**Decided by the owner (2027-01-02):** a user always belongs to a company. Today the login saves a user without one.
-
-**To settle in the plan**
-
-- Which company a new user gets at the first login.
-- How the first user and the first company, which are already live, are linked.
+**Decided by the owner (2027-01-02):** a user always belongs to a company, and can later belong to several, with a
+different role in each. Today the login saves a user without one, and the first user and company are not linked yet. How a new
+user gets a company is part of the sign-up (TIT-28).
 
 ### TIT-7 Login, remaining part
 
@@ -312,7 +309,13 @@ Registration, terms, privacy.
 
 Outline only. It is cut into smaller cards when it comes up.
 
-**Needs:** the block "Base"
+**Needs:** the block "Base"\
+**Related:** TIT-6
+
+**Decided by the owner (2027-01-02):** there are two ways for someone who signs up.
+
+- **Unknown**: they can create a new company.
+- **Known**, because a company has invited them: the user already exists and is linked to that company directly.
 
 ## Go-live
 

@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/titaniumcoder/pocket-cfo/internal/db"
 	"github.com/titaniumcoder/pocket-cfo/internal/ui"
 )
 
@@ -57,13 +58,14 @@ type Config struct {
 
 type Authenticator struct {
 	config        Config
+	database      *db.DB
 	cookies       cipher.AEAD
 	secure        bool
 	sessionCookie string
 	stateCookie   string
 }
 
-func New(config Config) (*Authenticator, error) {
+func New(config Config, database *db.DB) (*Authenticator, error) {
 	if config.ClientID == "" || config.APIKey == "" {
 		return nil, errors.New("WORKOS_CLIENT_ID and WORKOS_API_KEY must be set")
 	}
@@ -77,7 +79,7 @@ func New(config Config) (*Authenticator, error) {
 	if err != nil {
 		return nil, err
 	}
-	a := &Authenticator{config: config, cookies: cookies, sessionCookie: "session", stateCookie: "login_state"}
+	a := &Authenticator{config: config, database: database, cookies: cookies, sessionCookie: "session", stateCookie: "login_state"}
 	// Another app under titaniumcoder.com can set cookies for all of it. A browser takes a __Host-
 	// cookie only from this very address over HTTPS. Not on localhost: not every browser accepts
 	// Secure cookies there.

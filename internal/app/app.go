@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/titaniumcoder/pocket-cfo/internal/auth"
+	"github.com/titaniumcoder/pocket-cfo/internal/db"
 	"github.com/titaniumcoder/pocket-cfo/internal/ui"
 )
 
@@ -17,8 +18,8 @@ type app struct {
 	authenticator *auth.Authenticator
 }
 
-func New(config auth.Config) (http.Handler, error) {
-	authenticator, err := auth.New(config)
+func New(config auth.Config, database *db.DB) (http.Handler, error) {
+	authenticator, err := auth.New(config, database)
 	if err != nil {
 		return nil, err
 	}

@@ -5,12 +5,12 @@
 Who I am and what I may see: logging in and out, getting back to the page I wanted, and refusing logins
 that are not mine.
 
-- Tests: [auth_test.go](../../internal/auth/auth_test.go), [headers_test.go](../../internal/app/headers_test.go),
+- Tests: [auth_test.go](../../internal/auth/auth_test.go), [users_test.go](../../internal/auth/users_test.go), [headers_test.go](../../internal/app/headers_test.go),
   [forms_test.go](../../internal/app/forms_test.go), [layout_test.go](../../internal/app/layout_test.go),
   [notfound_test.go](../../internal/app/notfound_test.go)
 - Plans: [login redirect and back](../plans/login-redirect.md), [security headers](../plans/security-headers.md),
   [safe forms and cookies](../plans/safe-forms-and-cookies.md), [page layout](../plans/page-layout.md),
-  [not found page](../plans/not-found-page.md)
+  [not found page](../plans/not-found-page.md), [database](../plans/database.md)
 
 ## Requirements
 
@@ -110,6 +110,28 @@ WorkOS too, and leave nothing of the app in the browser.
 - **WHEN** I log out
 - **THEN** what the app stored is gone
 - **AND** the other cookie is not deleted
+
+### Requirement: Who logs in is a user
+The app MUST save everyone who logs in as a user, once. WorkOS decides who may log in.
+
+#### Scenario: When I log in for the first time, I am saved as a user
+- **GIVEN** I am not a user yet, and WorkOS knows my email address, my name and my picture
+- **WHEN** I log in
+- **THEN** I am saved with my email address, the address of my picture and the time of this login
+- **AND** my name is not taken over from WorkOS
+
+#### Scenario: When I log in again, I am still the same user
+- **GIVEN** I logged in once and logged out, and my email address and my picture at WorkOS have changed since
+- **WHEN** I log in again
+- **THEN** I am there only once
+- **AND** my email address and the address of my picture are the new ones
+- **AND** the time of my last login is the time of this login
+
+#### Scenario: Someone without a picture can log in and is saved
+- **GIVEN** WorkOS knows only my email address
+- **WHEN** I log in
+- **THEN** I see the start page
+- **AND** I am saved without a picture
 
 ### Requirement: The login cookies
 The cookies of a login MUST belong to the address of the app alone.

@@ -1,0 +1,17 @@
+# After a change to a migration or a queries.sql:
+#   go run ./cmd/migrate
+#   podman run --rm --network host -v "$PWD:/src" -w /src docker.io/sqlc/sqlc:1.32.0 generate
+version: "2"
+sql:
+  - engine: postgresql
+    schema: internal/db/migrations
+    queries: internal/companies/queries.sql
+    database:
+      uri: postgres://pocketcfo_owner:local@localhost:5432/pocketcfo_dev
+    rules: [sqlc/db-prepare]
+    gen:
+      go:
+        package: companies
+        out: internal/companies
+        sql_package: pgx/v5
+        omit_unused_structs: true

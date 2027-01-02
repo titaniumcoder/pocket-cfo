@@ -5,6 +5,7 @@ import (
 	"context"
 	_ "embed"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
@@ -72,7 +73,11 @@ func OpenLive(t *testing.T) *Browser {
 
 func open(t *testing.T, user map[string]any, baseURL string) *Browser {
 	t.Helper()
-	stub, clockAhead := &workosStub{user: user}, &atomic.Int64{}
+	// Two tests that add the same login at the same time would wait for each other.
+	user = maps.Clone(user)
+	user["id"] = fmt.Sprintf("%s_%s", user["id"], t.Name())
+	stub, clockAhead := &workosStub{}, &atomic.Int64{}
+	stub.user.Store(&user)
 	server := httptest.NewUnstartedServer(nil)
 	address := "http://" + server.Listener.Addr().String()
 	handler, err := app.New(auth.Config{
@@ -81,7 +86,7 @@ func open(t *testing.T, user map[string]any, baseURL string) *Browser {
 		BaseURL:  cmp.Or(baseURL, address),
 		Client:   &http.Client{Transport: stub},
 		Now:      func() time.Time { return time.Now().Add(time.Duration(clockAhead.Load())) },
-	})
+	}, Database(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -543,4 +548,11 @@ func (b *Browser) ExpectLoginPage(where string) {
 	if !Value[bool](b, `document.querySelector("form[action='/login'] button")?.innerText === "Log in" && !document.querySelector("header, .mode, .data")`) {
 		b.t.Errorf("%s: this is not the login page: %s", where, Value[string](b, `document.body.innerText.slice(0, 200)`))
 	}
+}
+
+// ChangeAtWorkOS changes what WorkOS knows about the user, from the next login on.
+func (b *Browser) ChangeAtWorkOS(field string, value any) {
+	user := maps.Clone(*b.workos.user.Load())
+	user[field] = value
+	b.workos.user.Store(&user)
 }

@@ -6,6 +6,7 @@ same title.
 | Area | What it covers |
 |---|---|
 | [Auth](auth.md) | logging in and out, getting back to the page I wanted, foreign logins and cookies |
+| [Companies](companies.md) | which companies and users there are |
 | [Security](security.md) | HTTPS, forms from other sites, what a page may load and do |
 | [Pages](pages.md) | the top bar, and addresses that do not exist |
 | [Components](components.md) | readable, accessible, sizes, form fields, tables, status badges, messages |

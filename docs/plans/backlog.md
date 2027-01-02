@@ -26,7 +26,7 @@ Memberships, row-level security, the two-company test helper. The tables for use
 **Needs:** TIT-6\
 **Related:** TIT-32, TIT-39, TIT-44
 
-Users in our database, the 90-day session, sign out a lost device.
+The 90-day session, sign out a lost device. Users are saved at the login since TIT-55.
 
 ### TIT-8 Change history
 

@@ -3,6 +3,9 @@ primary_region = 'fra'
 
 [build]
 
+[deploy]
+  release_command = '/migrate'
+
 [env]
   PORT = '8080'
   BASE_URL = 'https://pocket-cfo.titaniumcoder.com'

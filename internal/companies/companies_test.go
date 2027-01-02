@@ -44,12 +44,13 @@ func TestUsers(t *testing.T) {
 	t.Run("The same login cannot become two users", func(t *testing.T) {
 		t.Parallel()
 		database := testkit.Database(t)
-		ada, err := addUser(t, database, companies.AddUserParams{WorkosID: "user_ada", Email: "ada@example.com", Name: "Ada Dunn"})
-		if err != nil {
-			t.Fatal(err)
+		if !addUser(t, database, companies.AddUserParams{WorkosID: "user_ada", Email: "ada@example.com", FirstName: "Ada"}) {
+			t.Fatal("Ada was not added")
 		}
-		_, err = addUser(t, database, companies.AddUserParams{WorkosID: "user_ada", Email: "eve@example.com", Name: "Eve"})
-		expectRefusedBy(t, err, "users_workos_id_key")
+		ada := userWithLogin(t, database, "user_ada")
+		if addUser(t, database, companies.AddUserParams{WorkosID: "user_ada", Email: "eve@example.com", FirstName: "Eve"}) {
+			t.Error("the second user was added")
+		}
 		if now := userWithLogin(t, database, "user_ada"); now != ada {
 			t.Errorf("Ada is now %v, was %v", now, ada)
 		}
@@ -80,13 +81,17 @@ func companiesNamed(t *testing.T, database *db.DB, name string) (found []compani
 	return found
 }
 
-func addUser(t *testing.T, database *db.DB, user companies.AddUserParams) (added companies.User, err error) {
+func addUser(t *testing.T, database *db.DB, user companies.AddUserParams) bool {
 	t.Helper()
-	err = database.Transaction(t.Context(), db.NoCompany, func(tx pgx.Tx) (err error) {
+	var added int64
+	err := database.Transaction(t.Context(), db.NoCompany, func(tx pgx.Tx) (err error) {
 		added, err = companies.New(tx).AddUser(t.Context(), user)
 		return err
 	})
-	return added, err
+	if err != nil {
+		t.Fatal(err)
+	}
+	return added == 1
 }
 
 func userWithLogin(t *testing.T, database *db.DB, workosID string) (found companies.User) {

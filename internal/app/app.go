@@ -16,15 +16,14 @@ var pages = ui.NewPages(pagesText)
 
 type app struct {
 	authenticator *auth.Authenticator
-	database      *db.DB
 }
 
 func New(config auth.Config, database *db.DB) (http.Handler, error) {
-	authenticator, err := auth.New(config)
+	authenticator, err := auth.New(config, database)
 	if err != nil {
 		return nil, err
 	}
-	a := &app{authenticator: authenticator, database: database}
+	a := &app{authenticator: authenticator}
 
 	private := http.NewServeMux()
 	private.HandleFunc("GET /components", components)

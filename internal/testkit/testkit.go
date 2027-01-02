@@ -5,6 +5,7 @@ import (
 	"context"
 	_ "embed"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
@@ -72,6 +73,9 @@ func OpenLive(t *testing.T) *Browser {
 
 func open(t *testing.T, user map[string]any, baseURL string) *Browser {
 	t.Helper()
+	// Two tests that add the same login at the same time would wait for each other.
+	user = maps.Clone(user)
+	user["id"] = fmt.Sprintf("%s_%s", user["id"], t.Name())
 	stub, clockAhead := &workosStub{user: user}, &atomic.Int64{}
 	server := httptest.NewUnstartedServer(nil)
 	address := "http://" + server.Listener.Addr().String()

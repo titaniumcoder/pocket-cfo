@@ -20,27 +20,32 @@ func (q *Queries) AddCompany(ctx context.Context, name string) (Company, error) 
 	return i, err
 }
 
-const addUser = `-- name: AddUser :one
-insert into users (workos_id, email, name) values ($1, $2, $3) returning id, workos_id, email, name, created_at
+const addUser = `-- name: AddUser :execrows
+insert into users (workos_id, email, first_name, last_name, avatar_url)
+values ($1, $2, nullif($3::text, ''), nullif($4::text, ''), nullif($5::text, ''))
+on conflict (workos_id) do nothing
 `
 
 type AddUserParams struct {
-	WorkosID string
-	Email    string
-	Name     string
+	WorkosID  string
+	Email     string
+	FirstName string
+	LastName  string
+	AvatarUrl string
 }
 
-func (q *Queries) AddUser(ctx context.Context, arg AddUserParams) (User, error) {
-	row := q.db.QueryRow(ctx, addUser, arg.WorkosID, arg.Email, arg.Name)
-	var i User
-	err := row.Scan(
-		&i.ID,
-		&i.WorkosID,
-		&i.Email,
-		&i.Name,
-		&i.CreatedAt,
+func (q *Queries) AddUser(ctx context.Context, arg AddUserParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addUser,
+		arg.WorkosID,
+		arg.Email,
+		arg.FirstName,
+		arg.LastName,
+		arg.AvatarUrl,
 	)
-	return i, err
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const companiesByName = `-- name: CompaniesByName :many
@@ -68,7 +73,7 @@ func (q *Queries) CompaniesByName(ctx context.Context, name string) ([]Company, 
 }
 
 const userByWorkOSID = `-- name: UserByWorkOSID :one
-select id, workos_id, email, name, created_at from users where workos_id = $1
+select id, workos_id, email, first_name, last_name, avatar_url, created_at from users where workos_id = $1
 `
 
 func (q *Queries) UserByWorkOSID(ctx context.Context, workosID string) (User, error) {
@@ -78,7 +83,9 @@ func (q *Queries) UserByWorkOSID(ctx context.Context, workosID string) (User, er
 		&i.ID,
 		&i.WorkosID,
 		&i.Email,
-		&i.Name,
+		&i.FirstName,
+		&i.LastName,
+		&i.AvatarUrl,
 		&i.CreatedAt,
 	)
 	return i, err

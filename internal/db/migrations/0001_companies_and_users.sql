@@ -11,7 +11,9 @@ create table users (
   id uuid primary key default uuidv7(),
   workos_id text not null unique,
   email text not null,
-  name text not null,
+  first_name text,
+  last_name text,
+  avatar_url text,
   created_at timestamptz not null default now()
 );
 

@@ -30,7 +30,9 @@ Nothing. No page uses the database yet.
 - The plan, the four new dependencies, the three cases of the spec, and that the generated code is stored in the
   repo.
 - The live database gets one company and one user, the owner, so that the work can start.
-- Until sign-up is open, only someone who is already a user in our database may log in. Built in TIT-7.
+- Who may log in is decided by WorkOS, where sign-up is off. Our app saves everyone who logs in as a user and refuses
+  nobody itself.
+- First name, last name and picture are columns of their own, and all three may be missing.
 
 ## What is built
 
@@ -107,11 +109,14 @@ Nothing. No page uses the database yet.
 | Table | Columns | Postgres itself enforces |
 |---|---|---|
 | `companies` | id, name, created at | the name is not empty |
-| `users` | id, WorkOS id, email, name, created at | each WorkOS id exists only once |
+| `users` | id, WorkOS id, email, first name, last name, address of the picture, created at | each WorkOS id exists only once |
 
 - They are in the new area `internal/companies`, with queries to add and find them.
 - The app may read, add and change rows in them, not delete.
-- No page uses them yet, and the login does not fill them (TIT-7).
+- **The login saves the user**, if they are not there yet. Later logins change nothing, also when the name has changed
+  at WorkOS. If the user cannot be saved, the login fails with the usual message.
+- The address of the picture is only stored. The app still shows initials, and its security rules do not load pictures
+  from other sites.
 - Who belongs to which company, and the row-level security, stay in TIT-6.
 
 ### 6. Postgres here and on GitHub
@@ -144,6 +149,8 @@ Nothing. No page uses the database yet.
   so all its requests see each other's changes and nothing stays.
 - All browsers of one test use the same transaction, so two users in a test see the same data. It takes the
   requests one after the other.
+- Ada has another WorkOS id in each test. Otherwise tests that run at the same time would wait for each other, because
+  a login exists only once.
 - **Tests do not depend on each other's data.** A test may rely on the demo data, and adds everything else
   itself.
 - The app in the tests uses `pocketcfo_app`, as it does live, so the locks are on in every test.
@@ -282,13 +289,14 @@ The last line was tried with a container here, not on Fly.
       MIGRATION_DATABASE_URL='postgres://<owner role>:…@…/…?sslmode=require'
    ```
 
-**After the deployment**, in Neon's SQL editor, the first company and user. The WorkOS id is in the WorkOS dashboard
-under Users and starts with `user_`. These values are not in the repo, because it is public.
+**After the deployment**
 
-```sql
-insert into companies (name) values ('…');
-insert into users (workos_id, email, name) values ('user_…', '…', '…');
-```
+1. Log out and log in again. That saves you as the first user.
+2. In Neon's SQL editor, add the first company. Its name is not in the repo, because it is public:
+
+   ```sql
+   insert into companies (name) values ('…');
+   ```
 
 That the user belongs to the company is added in TIT-6, with the memberships.
 
@@ -298,13 +306,14 @@ That the user belongs to the company is added in TIT-6, with the memberships.
 ## What is not built
 
 - No memberships, no row-level security and no business tables yet (TIT-6).
-- No saving of users at the login, and no check of the login against our users (TIT-7).
+- No check of the login against our users: WorkOS decides who may log in.
 - No copy of the live data on the computer.
 - The other old secrets of the Elixir version on Fly stay, until the owner wants them gone.
 
 ## Test spec
 
 [Companies](../specs/companies.md), three cases. No page uses the tables yet, so their tests call the area directly.
+[Auth](../specs/auth.md), "Who logs in is a user", three cases suggested by the agent, for the owner to confirm.
 
 No second company yet: nothing belongs to a company before TIT-6.
 
@@ -328,3 +337,5 @@ Suggested checks by hand, before and after the merge:
 - 2027-01-02 · code · built. Tried besides the tests: migrations from the real image; an owner role like Neon's, which
   the app refuses; a faulty migration, which leaves nothing behind; the new tests fail without the database's rules
 - 2027-01-02 · code · the owner's wish: the running app connects already now, and the browser tests run with the database
+- 2027-01-02 · code · the owner's review: the login saves the user, WorkOS alone decides who gets in; names and picture
+  as columns of their own

@@ -11,6 +11,11 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/titaniumcoder/pocket-cfo/internal/companies"
+	"github.com/titaniumcoder/pocket-cfo/internal/db"
 )
 
 const workosURL = "https://api.workos.com/user_management"
@@ -38,6 +43,7 @@ func (a *Authenticator) authenticate(ctx context.Context, code string) (*session
 		return nil, err
 	}
 	var user struct {
+		ID        string `json:"id"`
 		Email     string `json:"email"`
 		FirstName string `json:"first_name"`
 		LastName  string `json:"last_name"`
@@ -45,6 +51,15 @@ func (a *Authenticator) authenticate(ctx context.Context, code string) (*session
 	}
 	if err := json.Unmarshal(answer.User, &user); err != nil {
 		return nil, fmt.Errorf("read user: %w", err)
+	}
+	if err := a.saveUser(ctx, companies.AddUserParams{
+		WorkosID:  user.ID,
+		Email:     user.Email,
+		FirstName: user.FirstName,
+		LastName:  user.LastName,
+		AvatarUrl: user.Picture,
+	}); err != nil {
+		return nil, fmt.Errorf("save user: %w", err)
 	}
 	token, err := tokenContent(answer.AccessToken)
 	if err != nil {
@@ -79,6 +94,14 @@ func (a *Authenticator) authenticate(ctx context.Context, code string) (*session
 		ID:      claims.SessionID,
 		Expires: a.config.Now().Add(sessionLength),
 	}, nil
+}
+
+// saveUser leaves a user who is already there as they are. Who may log in is decided by WorkOS.
+func (a *Authenticator) saveUser(ctx context.Context, user companies.AddUserParams) error {
+	return a.database.Transaction(ctx, db.NoCompany, func(tx pgx.Tx) error {
+		_, err := companies.New(tx).AddUser(ctx, user)
+		return err
+	})
 }
 
 type workosAnswer struct {

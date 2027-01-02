@@ -18,6 +18,8 @@ type User struct {
 	ID        pgtype.UUID
 	WorkosID  string
 	Email     string
-	Name      string
+	FirstName pgtype.Text
+	LastName  pgtype.Text
+	AvatarUrl pgtype.Text
 	CreatedAt pgtype.Timestamptz
 }

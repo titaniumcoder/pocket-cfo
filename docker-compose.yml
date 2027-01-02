@@ -1,0 +1,22 @@
+name: pocket-cfo
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pocketcfo_owner
+      POSTGRES_PASSWORD: local
+      POSTGRES_DB: pocketcfo_dev
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - postgres:/var/lib/postgresql
+      - ./internal/db/first-start.sql:/docker-entrypoint-initdb.d/first-start.sql:ro
+    healthcheck:
+      # Over the network, because during its first start Postgres answers only inside the container.
+      test: pg_isready -h 127.0.0.1 -U pocketcfo_owner -d pocketcfo_test
+      interval: 1s
+      retries: 60
+
+volumes:
+  postgres:

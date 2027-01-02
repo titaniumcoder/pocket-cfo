@@ -19,6 +19,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2 # the commit before, to compare the migrations
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -36,8 +38,24 @@ jobs:
         uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           version: v2.16.0
+      - name: Merged migrations are unchanged
+        run: |
+          changed=$(git diff --name-only --no-renames --diff-filter=a HEAD^1 -- 'internal/db/migrations/*.sql')
+          if [ -n "$changed" ]; then
+            echo "These migrations are merged already. Put the change into a new one:"
+            echo "$changed"
+            exit 1
+          fi
+      - name: Start Postgres
+        run: docker compose up -d --wait
       - name: Tests
         run: go test -race ./...
+      - name: Queries match the database
+        run: |
+          go run ./cmd/migrate
+          for check in diff vet; do
+            docker run --rm --network host -v "$PWD:/src" -w /src sqlc/sqlc:1.32.0 $check
+          done
 
   deploy:
     needs: check

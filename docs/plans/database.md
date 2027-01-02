@@ -1,6 +1,7 @@
 # Database
 
-- **Status**: plan, reworked after the owner's third review, waits for the fourth
+- **Status**: built, waits for the owner's review
+- **Spec**: [companies](../specs/companies.md)
 - **Card**: TIT-55
 - **Needs**: nothing
 
@@ -24,6 +25,13 @@ Nothing. No page uses the database yet.
   Neon's console ([docs](https://neon.com/docs/manage/roles)). With it, our second lock would do nothing,
   and nobody would notice.
 
+## Decided by the owner (2027-01-02)
+
+- The plan, the four new dependencies, the three cases of the spec, and that the generated code is stored in the
+  repo.
+- The live database gets one company and one user, the owner, so that the work can start.
+- Until sign-up is open, only someone who is already a user in our database may log in. Built in TIT-7.
+
 ## What is built
 
 ### 1. Two roles
@@ -37,6 +45,8 @@ Nothing. No page uses the database yet.
 - **The app checks its own role on every new connection.** If the role can get around row-level security
   or owns a table, the app refuses to work with the database. So a wrong setting cannot switch the lock off
   unnoticed.
+- `cmd/migrate` also connects once with the app's address. A wrong role or address therefore stops the
+  deployment, and not the app.
 - **Both addresses are secrets on Fly**, because the table changes run there: `DATABASE_URL` for the app and
   `MIGRATION_DATABASE_URL` for the owner role. Fly gives every secret to every machine of an app
   ([docs](https://fly.io/docs/apps/secrets/)), so the running app could read the second one too. It never
@@ -83,9 +93,10 @@ Nothing. No page uses the database yet.
 
 - We write SQL, and `sqlc` writes the Go functions and types for it. Each area has its own `queries.sql` and
   its own generated code.
-- **The check on GitHub makes sure that code and database match.** It takes the test database, built from the
+- **The check on GitHub makes sure that code and database match.** It builds the development database from the
   migrations, lets `sqlc` compare the generated code with it (`sqlc diff`), and has Postgres check every
   query (`sqlc vet`). If anything differs, the pull request cannot be merged.
+- It is not the test database, because the tests can only run once the generated code exists.
 - `sqlc` is not installed and not part of the app. It runs in its own container with a fixed version, the
   same here and on GitHub.
 
@@ -242,26 +253,54 @@ The last line was tried with a container here, not on Fly.
 
 ## Needed from the owner
 
-- The OK for the four lines above.
-- Making the role `pocketcfo_app` at Neon and putting the two addresses in place on Fly, before the
-  merge. The agent prepares the commands; the passwords are never in the chat or the repo.
-- Typing the `sudo` password once, when Postgres is started here for the first time.
+**Before the merge.** Without these, the deployment stops and the old version keeps running.
+
+1. In Neon's SQL editor, look whether the database is empty. This must show no rows:
+
+   ```sql
+   select schemaname, tablename from pg_tables where schemaname not in ('pg_catalog', 'information_schema');
+   ```
+
+2. There, make the role for the app, with a long password of your own:
+
+   ```sql
+   create role pocketcfo_app login password '…';
+   ```
+
+3. Put both addresses on Fly. They are the direct ones, without `-pooler` in the name. With a space in front, most
+   shells do not keep the command:
+
+   ```sh
+    fly secrets set -a pocket-cfo-v2 \
+      DATABASE_URL='postgres://pocketcfo_app:…@…/…?sslmode=require' \
+      MIGRATION_DATABASE_URL='postgres://<owner role>:…@…/…?sslmode=require'
+   ```
+
+**After the deployment**, in Neon's SQL editor, the first company and user. The WorkOS id is in the WorkOS dashboard
+under Users and starts with `user_`. These values are not in the repo, because it is public.
+
+```sql
+insert into companies (name) values ('…');
+insert into users (workos_id, email, name) values ('user_…', '…', '…');
+```
+
+That the user belongs to the company is added in TIT-6, with the memberships.
+
+**Here**, Postgres is started once, with the `sudo` password: `sudo docker compose up -d --wait`. Then
+`go run ./cmd/migrate` and `go run ./cmd/seed` fill the development database.
 
 ## What is not built
 
 - No memberships, no row-level security and no business tables yet (TIT-6).
-- No saving of users at the login (TIT-7).
+- No saving of users at the login, and no check of the login against our users (TIT-7).
+- The running app does not open a connection yet, because no page needs one. The first page or login that does gets
+  it, in TIT-6 or TIT-7, and with it the browser tests. Until then only `cmd/migrate` and the new tests connect.
 - No copy of the live data on the computer.
 - The other old secrets of the Elixir version on Fly stay, until the owner wants them gone.
 
 ## Test spec
 
-The owner writes it. All existing cases must pass, now with a database behind the app. Suggested new cases,
-for the simple test the owner asked for:
-
-- A company that I add is there when I look for it
-- A company without a name is refused
-- The same login cannot become two users
+[Companies](../specs/companies.md), three cases. No page uses the tables yet, so their tests call the area directly.
 
 No second company yet: nothing belongs to a company before TIT-6.
 
@@ -270,22 +309,6 @@ Suggested checks by hand, before and after the merge:
 - [ ] With the address of the standard role, the app refuses to use the database
 - [ ] A table change with a mistake stops the deployment, and the live app keeps running
 - [ ] After the deployment, the live database has the list of table changes
-
-## Open questions
-
-1. **Is the generated code stored in the repo?** Either way, the check on GitHub compares it with the
-   database.
-
-   | | Stored | Not stored |
-   |---|---|---|
-   | Build and deployment | need only Go | also need `sqlc` and a database |
-   | After a fresh copy of the repo | builds at once | generate first |
-   | Review | shows what really runs, but is longer; GitHub can fold it up | shorter, but the code is not seen |
-   | Forgotten to generate | the check fails | cannot happen |
-
-   Recommended: stored, and folded up in reviews.
-
-How far back live data can be restored, and the backup, are now TIT-56.
 
 ## Progress log
 
@@ -297,3 +320,6 @@ How far back live data can be restored, and the backup, are now TIT-56.
   databases. Tried on Postgres 18
 - 2027-01-02 · plan · the owner's third review: goose also loads the demo data, for the tests and for
   development. Tried on Postgres 18
+- 2027-01-02 · plan · approved and merged (#105); first company and user, and who may log in, decided
+- 2027-01-02 · code · built. Tried besides the tests: migrations from the real image; an owner role like Neon's, which
+  the app refuses; a faulty migration, which leaves nothing behind; the new tests fail without the database's rules

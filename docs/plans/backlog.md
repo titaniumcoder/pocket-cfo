@@ -28,6 +28,8 @@ Memberships, row-level security, the two-company test helper. The tables for use
 
 Users in our database, the 90-day session, sign out a lost device.
 
+**Decided by the owner (2027-01-02):** until sign-up is open (TIT-28), a login is allowed only for someone who is already a user in our database.
+
 ### TIT-8 Change history
 
 **Needs:** TIT-6

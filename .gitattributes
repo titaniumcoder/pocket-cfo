@@ -1,0 +1,3 @@
+internal/companies/db.go linguist-generated
+internal/companies/models.go linguist-generated
+internal/companies/*.sql.go linguist-generated

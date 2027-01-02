@@ -5,5 +5,7 @@
 !internal
 !web
 internal/testkit
+internal/db/seeds
+cmd/seed
 **/*_test.go
 **/.env*

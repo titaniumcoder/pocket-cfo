@@ -1,6 +1,6 @@
 # Database
 
-- **Status**: plan, reworked after the owner's first review, waits for the second
+- **Status**: plan, reworked after the owner's second review, waits for the third
 - **Card**: TIT-55
 - **Needs**: nothing
 
@@ -37,26 +37,43 @@ Nothing. No page uses the database yet.
 - **The app checks its own role on every new connection.** If the role can get around row-level security
   or owns a table, the app refuses to work with the database. So a wrong setting cannot switch the lock off
   unnoticed.
-- The app never gets the address of the owner role. It is a secret on GitHub, not on Fly.
+- **Both addresses are secrets on Fly**, because the table changes run there: `DATABASE_URL` for the app and
+  `MIGRATION_DATABASE_URL` for the owner role. Fly gives every secret to every machine of an app
+  ([docs](https://fly.io/docs/apps/secrets/)), so the running app could read the second one too. It never
+  does. The locks protect against mistakes in our code, not against someone who has taken over the machine.
 
 ### 2. Changes to the tables
 
 - **Tool: goose** (proposal, see "Which tool for the table changes"). Used as a library.
 - Numbered SQL files in `internal/db/migrations/`, such as `0001_companies_and_users.sql`. Each runs once,
   in order, each in its own transaction. Only forward: a mistake is fixed with the next file.
+- **Only migrations change the structure of a database**, live, here and in the tests. Never by hand, never
+  by the app. This is now a rule in `AGENTS.md`.
 - A small program, `cmd/migrate`, starts goose with these files. Two runs at the same time wait for each
   other.
-- GitHub runs it after the checks and before the deployment. If it fails, nothing is deployed and the old
-  version keeps running.
+- **Fly runs it as the release command**, as with Phoenix. It starts once per deployment, in a temporary
+  machine with the new image, directly before the app's machines are replaced. If it fails, Fly stops the
+  deployment and the old version keeps running ([docs](https://fly.io/docs/reference/configuration/#run-one-off-commands-before-releasing-a-deployment)).
+
+  ```toml
+  [deploy]
+    release_command = '/migrate'
+  ```
+
+- The `Dockerfile` also builds `/migrate`, and its `ENTRYPOINT` becomes `CMD`. Fly does not replace an
+  `ENTRYPOINT`, so the release command would otherwise start the app instead of the table changes.
+- Here, the same program changes the development database.
 - **A file that is already merged is never changed.** goose does not notice that, so the check on GitHub
   refuses such a pull request.
-- **For a moment the old version works with the new tables.** So a column is first added and used, and
+- **For a moment the old version still works with the new tables**, until its machines are replaced. So a column is first added and used, and
   removed only in a later pull request.
 
 ### 3. The connection
 
 - `internal/db` opens the connections and runs something in a transaction. The areas use it; it knows no
   area itself.
+- **Every transaction sets the company, also when there is none.** Then nothing can be left over from an
+  earlier one, not even in the tests, where many requests share one transaction (see "Tests").
 - At most 5 connections per machine, and unused ones are closed after a minute, before Neon goes to sleep.
 - Connects directly, not through Neon's pooler: the app has its own pool, and there are at most 10
   connections.
@@ -66,7 +83,7 @@ Nothing. No page uses the database yet.
 
 - We write SQL, and `sqlc` writes the Go functions and types for it. Each area has its own `queries.sql` and
   its own generated code.
-- **The check on GitHub makes sure that code and database match.** It builds an empty database from the
+- **The check on GitHub makes sure that code and database match.** It takes the test database, built from the
   migrations, lets `sqlc` compare the generated code with it (`sqlc diff`), and has Postgres check every
   query (`sqlc vet`). If anything differs, the pull request cannot be merged.
 - `sqlc` is not installed and not part of the app. It runs in its own container with a fixed version, the
@@ -84,14 +101,33 @@ Nothing. No page uses the database yet.
 - No page uses them yet, and the login does not fill them (TIT-7).
 - Who belongs to which company, and the row-level security, stay in TIT-6.
 
-### 6. Tests
+### 6. Postgres here and on GitHub
 
-- Every test gets its own empty database, a copy of one with all tables. Tests stay independent and run at
-  the same time.
+- A `docker-compose.yml` in the repo starts Postgres 18, reachable only from this computer. The data stays
+  when it is stopped.
+- There are two databases in it: `pocketcfo_dev` for working with the app, and `pocketcfo_test` for the
+  tests. The role `pocketcfo_app` is made at the first start.
+- Docker needs `sudo` here. It is started once, in a window where the owner types the password, and Docker
+  then starts it again by itself.
+- The check on GitHub uses the same file, so both places run the same Postgres.
+
+### 7. Tests
+
+- **At the start of a test run** the migrations fill `pocketcfo_test`, followed by a small fixed set of data.
+  If the migrations or that data have changed since the last run, the database is emptied and built again.
+  So a change of branch leaves nothing behind.
+- **Every test runs in one transaction that is rolled back at the end.** The app in the test works inside it,
+  so all its requests see each other's changes and nothing stays.
+- **Tests do not depend on each other's data.** A test may rely on the fixed set, and adds everything else
+  itself.
 - The app in the tests uses `pocketcfo_app`, as it does live, so the locks are on in every test.
-- Here, Postgres 18 runs in a container with Podman, which needs no `sudo`, and only in memory. On GitHub
-  it is a service of the check.
 - Without Postgres the tests fail with a message that says how to start it. They are never skipped.
+
+Two limits of one transaction per test:
+
+- Postgres' own clock stands still in it. Two rows added in one test have the same `created_at`.
+- It cannot show what happens when two people save at the same moment. A test for that saves for real and
+  cleans up after itself. None is needed in this card.
 
 ## Rules for all later tables
 
@@ -138,7 +174,6 @@ Tried on 2027-01-02 on a real Postgres 18, outside the project:
 | a record of A points to a client of B | refused |
 | after the transaction, on the same connection | 0 rows |
 | a role like Neon's standard role | **sees all rows** |
-| 20 test databases, 8 at a time, in memory | 0.15 seconds |
 
 Without `nullif`, the query after a transaction ends with an error instead of 0 rows, because Postgres
 leaves an empty text behind.
@@ -166,6 +201,21 @@ Tried on 2027-01-02 with goose 3.30.2, sqlc 1.32.0 and Postgres 18, outside the 
 | a company without a name | refused by Postgres |
 | a new column in the migrations, but missing in the database | `sqlc diff` fails |
 
+Tried on 2027-01-02 for the tests, with the compose file and its two databases:
+
+| Tried | Result |
+|---|---|
+| two test programs start at the same time | one builds the database, the other waits and uses it |
+| building it, with two small migrations | 0.2 seconds, and nothing to do in the next run |
+| a changed migration | the database is built again |
+| a refused row, then more work in the same test | works |
+| 50 requests at the same time in one test | all 50 saved, one after the other |
+| after all tests | only the fixed data is left |
+| a request without a company, after one with a company, in the same test | **sees the rows of that company**, unless every transaction sets the company; then 0 rows |
+| a release command with our `ENTRYPOINT` | starts the app, not the command; with `CMD` it works |
+
+The last line was tried with a container here, not on Fly.
+
 ## Needs the owner's OK
 
 | What | For | Without it | Removing it later |
@@ -173,17 +223,17 @@ Tried on 2027-01-02 with goose 3.30.2, sqlc 1.32.0 and Postgres 18, outside the 
 | `pgx` (library) | talking to Postgres | Go has only a general interface and always needs a driver | hard: every area uses it |
 | `goose` (library) | the table changes | about 100 lines of our own | easy: the files are plain SQL |
 | `sqlc` (tool, in a container) | Go code from our SQL | writing that code by hand | easy: the generated code is ordinary Go |
-| Postgres image, with Podman | tests here | installing Postgres on the computer | easy |
-| Postgres as a service on GitHub | tests there | none | easy |
+| Postgres image, in `docker-compose.yml` | working and testing here, and the check on GitHub | installing Postgres on the computer | easy |
 
 `pgx` brings five more packages: `pgpassfile`, `pgservicefile` and `puddle`, and from the Go team `x/sync` and
 `x/text`. `goose` adds `interpolate` and `multierr`.
 
 ## Needed from the owner
 
-- The OK for the five lines above.
-- Making the role `pocketcfo_app` at Neon and putting the two addresses in place, on Fly and on GitHub. The
-  agent prepares the commands; the passwords are never in the chat or the repo.
+- The OK for the four lines above.
+- Making the role `pocketcfo_app` at Neon and putting the two addresses in place on Fly, before the
+  merge. The agent prepares the commands; the passwords are never in the chat or the repo.
+- Typing the `sudo` password once, when Postgres is started here for the first time.
 
 ## What is not built
 
@@ -230,3 +280,6 @@ How far back live data can be restored, and the backup, are now TIT-56.
 - 2027-01-02 · plan · written; the tenant lock and the test databases tried on Postgres 18
 - 2027-01-02 · plan · the owner's review: a standard tool for the table changes (goose proposed), `sqlc` and two
   first tables in this card, restore and backup as their own card. Tried together on Postgres 18
+- 2027-01-02 · plan · the owner's second review: Fly runs the table changes as release command, one test
+  database with a transaction per test that is rolled back, Postgres from a `docker-compose.yml` with two
+  databases. Tried on Postgres 18

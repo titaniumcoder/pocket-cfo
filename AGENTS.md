@@ -66,6 +66,11 @@ the agent asks.
   missing, the agent asks for it. Not needed as long as there is no access to real data
   (until TIT-6).
 
+## Database
+
+- **Only migrations change the structure of a database**: live, in development and in the tests. Never by
+  hand, and never by the app.
+
 ## Dependencies
 
 - Every new library, tool or outside service needs the owner's OK first, also for tests and

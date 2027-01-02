@@ -408,16 +408,22 @@ From the owner's review of the test report for TIT-46 on 2027-01-01.
 - "After I close a message by keyboard, I go on from where it was"
 - "Messages float over the page and move nothing in it"
 
-### TIT-49 Login tests sometimes fail when the computer is very busy
+### TIT-49 Some browser tests sometimes fail without a reason
 
 A test that fails without a reason can block a merge, and we learn to ignore it.
 
-Seen on 2027-01-01 and 2027-01-02, only on the owner's computer under heavy load, also on `v2` at 8b23bd3. On GitHub, the last 20 runs on `v2` were green.
+**Login tests**, seen on 2027-01-01 and 2027-01-02, only on the owner's computer under heavy load, also on `v2` at 8b23bd3.
 
 - "When the login fails, I can try again and still get to my page": `Could not find node with given id (-32000)`, at the log out after a successful login. Probably the test clicks while the page is still changing. Not proven yet.
 - "The way back never leads to another site": failed once after 24.8 seconds. A browser in the tests has 20 seconds, and this test logs in and out eight times.
 
 To repeat it: build the tests of `internal/auth` with `-race` and run them eight times at the same time, four rounds each. 3 of the 8 runs failed that way.
+
+**A test of the messages**, seen on 2027-01-02, also on GitHub: it stopped the deployment of #108, which only changed docs. The second run was green.
+
+- "A message says what kind it is, also to a screen reader": `the sign of success is not shown`, sometimes for all signs. Perhaps the test looks before the page is fully drawn. Not proven yet.
+
+To repeat it: build the tests of `internal/ui` with `-race` and run this one three times at the same time, six rounds each. 1 of 6 such runs failed.
 
 ### TIT-50 Tests notice the mistakes from the spec report
 

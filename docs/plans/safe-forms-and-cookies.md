@@ -1,7 +1,7 @@
 # Safe forms and cookies
 
 - **Status**: done, live since 2027-01-01 (#94)
-- **Card**: TIT-35 in Linear, part of TIT-5
+- **Card**: TIT-35, part of TIT-5
 - **Needs**: TIT-34 (done)
 
 ## Goal

@@ -1,8 +1,8 @@
 # Working rules for Pocket CFO v2
 
 v2 is a durable application. The owner is involved in every step. The plan as a whole is
-in `docs/plans/v2.md`, the design in `DESIGN.md`. The cards and their status are in Linear,
-project [Pocket CFO](https://linear.app/titaniumcoder/project/pocket-cfo-f978c5824df3).
+in `docs/plans/v2.md`, the design in `DESIGN.md`. The open cards are
+in `docs/plans/backlog.md`.
 
 ## How a card is built
 

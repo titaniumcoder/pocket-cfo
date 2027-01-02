@@ -1,7 +1,7 @@
 # Stylesheet, colours and component page
 
 - **Status**: done, live since 2027-01-01 (#86); the owner confirmed the test spec and the two test tools on 2027-01-01
-- **Card**: TIT-29 in Linear, part of TIT-5
+- **Card**: TIT-29, part of TIT-5
 - **Needs**: nothing
 
 ## Goal

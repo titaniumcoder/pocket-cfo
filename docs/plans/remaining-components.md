@@ -1,7 +1,7 @@
 # Remaining components on the component page
 
 - **Status**: done, live since 2027-01-01 (#95); the owner confirmed all 16 cases
-- **Card**: TIT-38 in Linear, part of TIT-5
+- **Card**: TIT-38, part of TIT-5
 - **Needs**: TIT-29 (done)
 
 ## Goal

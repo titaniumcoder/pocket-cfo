@@ -1,7 +1,7 @@
 # Split up main.go
 
 - **Status**: done, approved by the owner on 2027-01-01 (#91)
-- **Card**: TIT-30 in Linear, part of TIT-5
+- **Card**: TIT-30, part of TIT-5
 - **Needs**: TIT-29 (done)
 
 ## Goal

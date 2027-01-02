@@ -2,7 +2,7 @@
 
 All open cards, in the order of the blocks in [v2.md](v2.md). Moved here from Linear on 2027-01-02.
 
-- The cards keep their numbers, because plans and specs refer to them. The next new card is TIT-56.
+- The cards keep their numbers, because plans and specs refer to them. The next new card is TIT-57.
 - The owner decides which card comes next. It then gets its own plan in this folder.
 - A card is removed from this file when it is done. Its plan and its cases in `docs/specs/` stay.
 - "Needs" names the cards that must be done first.
@@ -12,14 +12,14 @@ All open cards, in the order of the blocks in [v2.md](v2.md). Moved here from Li
 ### TIT-55 Database
 
 Connection, table changes at every deployment, a real Postgres in the tests, and a role for the app that cannot get
-around the tenant locks. No business tables yet. Plan: [database.md](database.md).
+around the tenant locks. Companies and users are the first tables. Plan: [database.md](database.md).
 
 ### TIT-6 Companies and tenant locks
 
 **Needs:** TIT-55\
 **Related:** TIT-37
 
-Users, companies, memberships, row-level security, the two-company test helper.
+Memberships, row-level security, the two-company test helper. The tables for users and companies come with TIT-55.
 
 ### TIT-7 Login, remaining part
 
@@ -312,6 +312,24 @@ Registration, terms, privacy.
 Outline only. It is cut into smaller cards when it comes up.
 
 **Needs:** the block "Base"
+
+## Go-live
+
+### TIT-56 Restore and backup of the live data
+
+**Needs:** TIT-55
+
+Before real data is in the live database (owner, 2027-01-02):
+
+- **How far back it can be restored.** Neon keeps 1 day now; our plan allows up to 7, for $0.20 per GB a month.
+  Recommended: 7 days.
+- **A second copy outside Neon.** Restoring works only as long as the Neon account does.
+
+**To settle in the plan**
+
+- Where the copy is kept, in the EU, how often it is made, how long it is kept, and who can read it.
+- How we notice that a backup did not work.
+- Restoring is tried once for real before go-live.
 
 ## Without a block
 

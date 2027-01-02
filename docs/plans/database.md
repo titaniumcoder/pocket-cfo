@@ -1,6 +1,6 @@
 # Database
 
-- **Status**: plan, reworked after the owner's second review, waits for the third
+- **Status**: plan, reworked after the owner's third review, waits for the fourth
 - **Card**: TIT-55
 - **Needs**: nothing
 
@@ -111,14 +111,25 @@ Nothing. No page uses the database yet.
   then starts it again by itself.
 - The check on GitHub uses the same file, so both places run the same Postgres.
 
-### 7. Tests
+### 7. Demo data
 
-- **At the start of a test run** the migrations fill `pocketcfo_test`, followed by a small fixed set of data.
-  If the migrations or that data have changed since the last run, the database is emptied and built again.
+- SQL files in `internal/db/seeds/`, next to the migrations, such as `0001_companies.sql` with two companies.
+  They only add data and never change the structure.
+- **goose loads them too.** It can run files without noting them as done
+  (`WithDisableVersioning`, which its docs recommend for this). So they run again each time, and are written
+  so that a second run adds nothing twice.
+- The same data is in both databases: the tests load it themselves, and a small program, `cmd/seed`, loads it
+  into the development database.
+- **Never live.** The image for Fly contains neither the files nor `cmd/seed`.
+
+### 8. Tests
+
+- **At the start of a test run** the migrations build `pocketcfo_test`, followed by the demo data.
+  If the migrations or the demo data have changed since the last run, the database is emptied and built again.
   So a change of branch leaves nothing behind.
 - **Every test runs in one transaction that is rolled back at the end.** The app in the test works inside it,
   so all its requests see each other's changes and nothing stays.
-- **Tests do not depend on each other's data.** A test may rely on the fixed set, and adds everything else
+- **Tests do not depend on each other's data.** A test may rely on the demo data, and adds everything else
   itself.
 - The app in the tests uses `pocketcfo_app`, as it does live, so the locks are on in every test.
 - Without Postgres the tests fail with a message that says how to start it. They are never skipped.
@@ -210,7 +221,8 @@ Tried on 2027-01-02 for the tests, with the compose file and its two databases:
 | a changed migration | the database is built again |
 | a refused row, then more work in the same test | works |
 | 50 requests at the same time in one test | all 50 saved, one after the other |
-| after all tests | only the fixed data is left |
+| after all tests | only the demo data is left |
+| demo data loaded twice with goose | nothing twice, and the list of migrations is untouched |
 | a request without a company, after one with a company, in the same test | **sees the rows of that company**, unless every transaction sets the company; then 0 rows |
 | a release command with our `ENTRYPOINT` | starts the app, not the command; with `CMD` it works |
 
@@ -283,3 +295,5 @@ How far back live data can be restored, and the backup, are now TIT-56.
 - 2027-01-02 · plan · the owner's second review: Fly runs the table changes as release command, one test
   database with a transaction per test that is rolled back, Postgres from a `docker-compose.yml` with two
   databases. Tried on Postgres 18
+- 2027-01-02 · plan · the owner's third review: goose also loads the demo data, for the tests and for
+  development. Tried on Postgres 18

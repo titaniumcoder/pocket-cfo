@@ -81,7 +81,7 @@ func open(t *testing.T, user map[string]any, baseURL string) *Browser {
 		BaseURL:  cmp.Or(baseURL, address),
 		Client:   &http.Client{Transport: stub},
 		Now:      func() time.Time { return time.Now().Add(time.Duration(clockAhead.Load())) },
-	})
+	}, Database(t))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/titaniumcoder/pocket-cfo/internal/auth"
+	"github.com/titaniumcoder/pocket-cfo/internal/db"
 	"github.com/titaniumcoder/pocket-cfo/internal/ui"
 )
 
@@ -15,14 +16,15 @@ var pages = ui.NewPages(pagesText)
 
 type app struct {
 	authenticator *auth.Authenticator
+	database      *db.DB
 }
 
-func New(config auth.Config) (http.Handler, error) {
+func New(config auth.Config, database *db.DB) (http.Handler, error) {
 	authenticator, err := auth.New(config)
 	if err != nil {
 		return nil, err
 	}
-	a := &app{authenticator: authenticator}
+	a := &app{authenticator: authenticator, database: database}
 
 	private := http.NewServeMux()
 	private.HandleFunc("GET /components", components)

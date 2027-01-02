@@ -87,6 +87,8 @@ Nothing. No page uses the database yet.
 - At most 5 connections per machine, and unused ones are closed after a minute, before Neon goes to sleep.
 - Connects directly, not through Neon's pooler: the app has its own pool, and there are at most 10
   connections.
+- **The app connects when it starts**, although no page needs the database yet (owner, 2027-01-02). If it cannot, or if
+  the role is wrong, it stops with a message. After the app was asleep, the first page also waits for Neon to wake up.
 - No regular check that asks the database whether it is alive. It would keep Neon awake day and night.
 
 ### 4. Queries with sqlc
@@ -140,13 +142,17 @@ Nothing. No page uses the database yet.
   So a change of branch leaves nothing behind.
 - **Every test runs in one transaction that is rolled back at the end.** The app in the test works inside it,
   so all its requests see each other's changes and nothing stays.
+- All browsers of one test use the same transaction, so two users in a test see the same data. It takes the
+  requests one after the other.
 - **Tests do not depend on each other's data.** A test may rely on the demo data, and adds everything else
   itself.
 - The app in the tests uses `pocketcfo_app`, as it does live, so the locks are on in every test.
 - Without Postgres the tests fail with a message that says how to start it. They are never skipped.
 
-Two limits of one transaction per test:
+Three limits of one transaction per test:
 
+- If a browser leaves a page while the app is still asking the database, the connection closes, and with it the
+  data of the test. This matters from the first page on that uses the database (TIT-6).
 - Postgres' own clock stands still in it. Two rows added in one test have the same `created_at`.
 - It cannot show what happens when two people save at the same moment. A test for that saves for real and
   cleans up after itself. None is needed in this card.
@@ -293,8 +299,6 @@ That the user belongs to the company is added in TIT-6, with the memberships.
 
 - No memberships, no row-level security and no business tables yet (TIT-6).
 - No saving of users at the login, and no check of the login against our users (TIT-7).
-- The running app does not open a connection yet, because no page needs one. The first page or login that does gets
-  it, in TIT-6 or TIT-7, and with it the browser tests. Until then only `cmd/migrate` and the new tests connect.
 - No copy of the live data on the computer.
 - The other old secrets of the Elixir version on Fly stay, until the owner wants them gone.
 
@@ -323,3 +327,4 @@ Suggested checks by hand, before and after the merge:
 - 2027-01-02 · plan · approved and merged (#105); first company and user, and who may log in, decided
 - 2027-01-02 · code · built. Tried besides the tests: migrations from the real image; an owner role like Neon's, which
   the app refuses; a faulty migration, which leaves nothing behind; the new tests fail without the database's rules
+- 2027-01-02 · code · the owner's wish: the running app connects already now, and the browser tests run with the database

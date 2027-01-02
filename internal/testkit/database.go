@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5"
 	_ "github.com/jackc/pgx/v5/stdlib"
 
 	"github.com/titaniumcoder/pocket-cfo/internal/db"
@@ -23,31 +23,69 @@ const (
 	testDatabaseOwner = "postgres://pocketcfo_owner:local@localhost:5432/pocketcfo_test"
 )
 
-var testDatabase = sync.OnceValues(func() (*pgxpool.Pool, error) {
-	ctx := context.Background()
-	if err := buildTestDatabase(ctx); err != nil {
-		return nil, err
-	}
-	return db.Connect(ctx, testDatabaseApp)
-})
+var builtOnce = sync.OnceValue(func() error { return buildTestDatabase(context.Background()) })
 
-// Database has the demo data. What the test changes in it is rolled back at the end.
+var databases sync.Map
+
+// Database has the demo data. What the test changes in it is rolled back at the end. All browsers
+// of a test, and the test itself, use the same one.
 func Database(t *testing.T) *db.DB {
 	t.Helper()
-	pool, err := testDatabase()
-	if err != nil {
+	if database, ok := databases.Load(t); ok {
+		return database.(*db.DB)
+	}
+	if err := builtOnce(); err != nil {
 		t.Fatalf("The tests need Postgres. Start it with: sudo docker compose up -d --wait\n%v", err)
 	}
-	tx, err := pool.Begin(t.Context())
+	pool, err := db.Connect(context.Background(), testDatabaseApp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	tx, err := pool.Begin(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
+		databases.Delete(t)
 		if err := tx.Rollback(context.Background()); err != nil {
 			t.Errorf("roll back the test: %v", err)
 		}
 	})
-	return db.New(tx)
+	database := db.New(&oneAtATime{tx: tx})
+	databases.Store(t, database)
+	return database
+}
+
+// The app answers requests at the same time, but a transaction can do only one thing at a time.
+type oneAtATime struct {
+	busy sync.Mutex
+	tx   pgx.Tx
+}
+
+func (o *oneAtATime) Begin(ctx context.Context) (pgx.Tx, error) {
+	o.busy.Lock()
+	tx, err := o.tx.Begin(ctx)
+	if err != nil {
+		o.busy.Unlock()
+		return nil, err
+	}
+	return &turn{Tx: tx, done: sync.OnceFunc(o.busy.Unlock)}, nil
+}
+
+type turn struct {
+	pgx.Tx
+	done func()
+}
+
+func (t *turn) Commit(ctx context.Context) error {
+	defer t.done()
+	return t.Tx.Commit(ctx)
+}
+
+func (t *turn) Rollback(ctx context.Context) error {
+	defer t.done()
+	return t.Tx.Rollback(ctx)
 }
 
 func buildTestDatabase(ctx context.Context) error {

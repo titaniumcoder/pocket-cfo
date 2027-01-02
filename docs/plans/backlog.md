@@ -9,17 +9,18 @@ All open cards, in the order of the blocks in [v2.md](v2.md). Moved here from Li
 
 ## 1. Base
 
-### TIT-55 Database
-
-Connection, table changes at every deployment, a real Postgres in the tests, and a role for the app that cannot get
-around the tenant locks. Companies and users are the first tables. Plan: [database.md](database.md).
-
 ### TIT-6 Companies and tenant locks
 
-**Needs:** TIT-55\
 **Related:** TIT-37
 
-Memberships, row-level security, the two-company test helper. The tables for users and companies come with TIT-55.
+Memberships, row-level security, the two-company test helper. The tables for users and companies are there since TIT-55.
+
+**Decided by the owner (2027-01-02):** a user always belongs to a company. Today the login saves a user without one.
+
+**To settle in the plan**
+
+- Which company a new user gets at the first login.
+- How the first user and the first company, which are already live, are linked.
 
 ### TIT-7 Login, remaining part
 
@@ -316,8 +317,6 @@ Outline only. It is cut into smaller cards when it comes up.
 ## Go-live
 
 ### TIT-56 Restore and backup of the live data
-
-**Needs:** TIT-55
 
 Before real data is in the live database (owner, 2027-01-02):
 

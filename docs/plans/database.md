@@ -1,6 +1,6 @@
 # Database
 
-- **Status**: built, waits for the owner's review
+- **Status**: done, live since 2027-01-02 (#106)
 - **Spec**: [companies](../specs/companies.md)
 - **Card**: TIT-55
 - **Needs**: nothing
@@ -342,3 +342,4 @@ Suggested checks by hand, before and after the merge:
 - 2027-01-02 · code · the owner's review: the login saves the user, WorkOS alone decides who gets in; names and picture
   as columns of their own
 - 2027-01-02 · code · the owner's review: each login updates email, picture and last login; no name from WorkOS
+- 2027-01-02 · live · merged (#106); Fly ran the migration, and the app connected with its own role

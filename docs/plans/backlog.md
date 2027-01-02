@@ -2,15 +2,21 @@
 
 All open cards, in the order of the blocks in [v2.md](v2.md). Moved here from Linear on 2027-01-02.
 
-- The cards keep their numbers, because plans and specs refer to them. The next new card is TIT-55.
+- The cards keep their numbers, because plans and specs refer to them. The next new card is TIT-56.
 - The owner decides which card comes next. It then gets its own plan in this folder.
 - A card is removed from this file when it is done. Its plan and its cases in `docs/specs/` stay.
 - "Needs" names the cards that must be done first.
 
 ## 1. Base
 
+### TIT-55 Database
+
+Connection, table changes at every deployment, a real Postgres in the tests, and a role for the app that cannot get
+around the tenant locks. No business tables yet. Plan: [database.md](database.md).
+
 ### TIT-6 Companies and tenant locks
 
+**Needs:** TIT-55\
 **Related:** TIT-37
 
 Users, companies, memberships, row-level security, the two-company test helper.
